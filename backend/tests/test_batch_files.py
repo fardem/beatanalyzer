@@ -1,6 +1,10 @@
 """The Windows batch files: an unescaped & in echo or title runs the rest of the line as a command."""
 
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -40,6 +44,42 @@ class BatchFileTests(unittest.TestCase):
                     if stripped.endswith("(") and not stripped.startswith("::") and not stripped.lower().startswith("rem"):
                         depth += 1
         self.assertEqual(bad, [])
+
+    def test_no_bare_file_name_inside_blocks(self):
+        # cmd puts %~1 and %NAME% in before it reads the block: a ")" in the value ends it
+        bad = []
+        for bat in sorted(ROOT.glob("*.bat")):
+            depth = 0
+            for no, line in enumerate(bat.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                stripped = line.strip()
+                if stripped.startswith(")"):
+                    depth -= 1
+                if depth > 0 and re.search(r"%~\w*\d|%(?!DATE%|TIME%)[A-Za-z_]+%", re.sub(r'"[^"]*"', "", stripped)):
+                    bad.append(f"{bat.name}:{no}: {stripped}")
+                if stripped.endswith("(") and not re.match(r"(?i)@?echo\b|::|rem\b", stripped):
+                    depth += 1
+        self.assertEqual(bad, [])
+
+    @unittest.skipUnless(os.name == "nt", "needs cmd.exe")
+    def test_run_cli_with_difficult_file_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(ROOT / "run_cli.bat", tmp)
+            os.mkdir(os.path.join(tmp, "backend"))
+            Path(tmp, "backend", "analyze_cli.py").write_text(
+                "import os, sys\nprint('GOT', os.path.basename(sys.argv[1]))\nsys.exit('broken' in sys.argv[1])\n")
+
+            def run(name, there=True):
+                song = Path(tmp, name)
+                if there:
+                    song.write_bytes(b"x")
+                return subprocess.run(["cmd", "/c", ".\\run_cli.bat", str(song)], cwd=tmp,
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout
+            for name in ("Song (Remix).mp3", "Simon & Garfunkel (Live).mp3", "100% pure! (feat. X).mp3"):
+                out = run(name)
+                self.assertIn(f"GOT {name}", out)
+                self.assertIn("Done.", out)
+            self.assertNotIn("Done.", run("broken (1).mp3"))
+            self.assertIn("File not found", run("missing (1).mp3", there=False))
 
     def test_install_checks_beat_this_and_numpy(self):
         text = (ROOT / "install_and_run.bat").read_text(encoding="utf-8")
