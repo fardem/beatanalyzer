@@ -155,6 +155,8 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
     return () => clearTimeout(timer);
   }, [evidence, result, fixRange]);
   const preview = suggestion && suggestion.ops.length > 0 ? suggestion.preview : null;
+  // the applied suggestion stays clickable until the next one is computed: a double click applies it only once
+  const appliedRef = useRef<FixSuggestion | null>(null);
 
   const activeFoldedBar: FoldedBarData | null = useMemo(() => {
     if (!evidence) return null;
@@ -836,7 +838,11 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => onApplyOps(suggestion.ops)}
+                        onClick={() => {
+                          if (appliedRef.current === suggestion) return;
+                          appliedRef.current = suggestion;
+                          onApplyOps(suggestion.ops);
+                        }}
                         className="shrink-0 px-2.5 py-1 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold cursor-pointer"
                       >
                         {t('web.evidence.suggest_apply')}
