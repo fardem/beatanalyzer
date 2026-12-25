@@ -103,3 +103,12 @@ test('marker JSON names BeatAnalyzer and its version', () => {
   assert.equal(data.generator.name, 'BeatAnalyzer');
   assert.match(String(data.generator.version), /^\d+\.\d+\.\d+|dev$/);
 });
+
+test('librosa instead of md_beat_this: the JSON names the model that was chosen', () => {
+  const engineInfo = { id: 'librosa' as const, device: null, gpu: null, fallbackReason: 'not_installed' as const };
+  const engine = (more: object) => JSON.parse(generateResolveMarkerJson({ ...s, engineInfo, ...more })).engine;
+  assert.deepEqual(engine({ selectedModel: 'md_beat_this' }), { ...engineInfo, requestedModel: 'md_beat_this' });
+  assert.deepEqual(engine({ selectedModel: 'beat_this' }), engineInfo);
+  const md = { ...engineInfo, id: 'md_beat_this' as const, fallbackReason: null };
+  assert.deepEqual(engine({ selectedModel: 'md_beat_this', engineInfo: md }), md);
+});
