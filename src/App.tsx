@@ -201,8 +201,11 @@ export default function App() {
       setResult(shown);
       setSmoothBars(smooth); // only now: a failed re-analysis leaves box and slider as they were
       setProtect(protectValue);
-      if (playerRef.current) {
-        playerRef.current.loadBuffer(audioBuffer, shown.beats);
+      if (opts.reanalysis) {
+        playerRef.current?.updateBeats(shown.beats);
+        setActiveBeat((prev) => shown.beats.find((b) => b.time === prev?.time) ?? null);   // same beat, new bar number
+      } else {
+        playerRef.current?.loadBuffer(audioBuffer, shown.beats);
       }
       return true;
     } catch (err: unknown) {
