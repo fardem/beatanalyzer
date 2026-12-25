@@ -12,6 +12,7 @@ import {
 import { BackendHealth } from '../utils/localBackend';
 import { FfmpegDirControl } from './FfmpegDirControl';
 import { useI18n } from '../i18n';
+import { Dialog } from './Dialog';
 
 interface NonCommercialNoticeModalProps {
   onConfirm: () => void;
@@ -46,13 +47,7 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-150"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="nc-modal-title"
-    >
-      <div className="relative w-full max-w-xl rounded-2xl bg-slate-900 border border-amber-700/60 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <Dialog label={t('web.nc.title')} className="max-w-xl max-h-[90vh] border-amber-700/60" onClose={onCancel}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-amber-950/25">
           <div className="flex items-center gap-2.5">
@@ -60,7 +55,7 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
               <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="nc-modal-title" className="text-sm sm:text-base font-bold text-white">
+              <h2 className="text-sm sm:text-base font-bold text-white">
                 {t('web.nc.title')}
               </h2>
               <p className="text-[11px] text-amber-300/90 font-medium">
@@ -220,7 +215,6 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };

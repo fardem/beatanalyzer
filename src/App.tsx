@@ -30,7 +30,7 @@ import { hasTempoDrift } from './utils/beatStats';
 import { barFeatures, computeSongStructure } from './utils/songStructure';
 import { CueMark, placeCues } from './utils/cues';
 import { findWork, putWork, removeWork, SavedWork } from './utils/savedWork';
-import { isTextField } from './utils/keyboard';
+import { shortcutsOff } from './utils/keyboard';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';
 import { ExportModal } from './components/ExportModal';
@@ -454,7 +454,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTextField(e.target)) return;
+      if (shortcutsOff(e.target)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Space' && resultRef.current) {
         e.preventDefault();

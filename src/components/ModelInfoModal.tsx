@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, ExternalLink, Cpu, GitBranch, Layers, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { Dialog } from './Dialog';
 
 interface ModelInfoModalProps {
   onClose: () => void;
@@ -9,8 +10,7 @@ interface ModelInfoModalProps {
 export const ModelInfoModal: React.FC<ModelInfoModalProps> = ({ onClose }) => {
   const { t } = useI18n();
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+    <Dialog label={t('web.info.title')} className="max-w-2xl max-h-[88vh] border-slate-800" onClose={onClose}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-2">
@@ -127,7 +127,6 @@ export const ModelInfoModal: React.FC<ModelInfoModalProps> = ({ onClose }) => {
             {t('web.common.close')}
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };

@@ -7,3 +7,8 @@ export function isTextField(target: EventTarget | null): boolean {
   if (el.tagName === 'INPUT') return !NOT_TEXT.includes((el as HTMLInputElement).type);
   return el.tagName === 'TEXTAREA' || el.isContentEditable === true;
 }
+
+export const isDialogOpen = (): boolean => document.querySelector('dialog[open]') !== null;
+
+/** No key of the page while the user types or a dialog is open. */
+export const shortcutsOff = (target: EventTarget | null): boolean => isTextField(target) || isDialogOpen();

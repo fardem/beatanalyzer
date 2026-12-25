@@ -3,6 +3,7 @@ import { X, Terminal, Check, Copy, Laptop, FolderGit2, PlayCircle, Cpu } from 'l
 import { BackendHealth } from '../utils/localBackend';
 import { FfmpegDirControl } from './FfmpegDirControl';
 import { useI18n } from '../i18n';
+import { Dialog } from './Dialog';
 
 interface LocalSetupModalProps {
   onClose: () => void;
@@ -25,8 +26,7 @@ export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <Dialog label={t('web.setup.title')} className="max-w-2xl max-h-[90vh] border-slate-800" onClose={onClose}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-2">
@@ -167,7 +167,6 @@ export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
             {t('web.common.ok')}
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };

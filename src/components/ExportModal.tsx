@@ -27,6 +27,7 @@ import {
   Info,
   AlertTriangle,
 } from 'lucide-react';
+import { Dialog } from './Dialog';
 
 interface ExportModalProps {
   result: AnalysisResult;
@@ -82,8 +83,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <Dialog label={t('web.export.title')} className="max-w-2xl max-h-[90vh] border-slate-800" onClose={onClose}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-2">
@@ -371,7 +371,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
