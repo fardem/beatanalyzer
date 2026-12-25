@@ -27,10 +27,10 @@ import {
   saveLayout,
 } from './utils/panelLayout';
 import { hasTempoDrift } from './utils/beatStats';
-import { barFeatures, computeSongStructure } from './utils/songStructure';
+import { barFeatures, computeSongStructure, stepBeat } from './utils/songStructure';
 import { CueMark, placeCues } from './utils/cues';
 import { findWork, putWork, removeWork, SavedWork } from './utils/savedWork';
-import { shortcutsOff } from './utils/keyboard';
+import { isUndoKey, shortcutsOff, stepKey } from './utils/keyboard';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';
 import { FileDrop } from './components/FileDrop';
@@ -448,11 +448,34 @@ export default function App() {
     });
   };
 
+  // arrow keys: to the beat (or "1") before or after the playhead; table and display follow also while paused
+  const handleStep = useCallback((dir: -1 | 1, downbeat: boolean) => {
+    const r = resultRef.current;
+    if (!r) return;
+    const beat = stepBeat(r.beats, playerRef.current?.getCurrentTime() ?? 0, dir, downbeat, isPlaying);
+    if (!beat) return;
+    handleSeek(beat.time);
+    setActiveBeat(beat);
+  }, [handleSeek, isPlaying]);
+
   useEffect(() => {
+    if (!result) return;
     const onKey = (e: KeyboardEvent) => {
       if (shortcutsOff(e.target)) return;
+      const step = stepKey(e);
+      if (step) {
+        e.preventDefault();
+        handleStep(step.dir, step.downbeat);
+        return;
+      }
+      if (isUndoKey(e)) {
+        if (gridOpsRef.current.length === 0) return;
+        e.preventDefault();
+        handleUndoGrid();
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === 'Space' && resultRef.current) {
+      if (e.code === 'Space') {
         e.preventDefault();
         if (isPlaying) handlePause();
         else handlePlay();
@@ -463,7 +486,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleAddCue, handlePause, handlePlay, isPlaying]);
+  }, [handleAddCue, handlePause, handlePlay, handleStep, handleUndoGrid, isPlaying, result]);
 
   const markerExtras = useMemo(
     () => ({
@@ -703,7 +726,28 @@ export default function App() {
                   );
                 case 'player':
                   return (
-                    <PanelShell key={id} {...common} title={t('web.layout.player')} icon={<PlayCircle className="text-indigo-400" />}>
+                    <PanelShell
+                      key={id}
+                      {...common}
+                      title={t('web.layout.player')}
+                      icon={<PlayCircle className="text-indigo-400" />}
+                      help={
+                        <DiagramInfoTooltip
+                          buttonLabel={t('web.player.keys_title')}
+                          help={{
+                            title: t('web.player.keys_title'),
+                            summary: t('web.player.keys_summary'),
+                            items: [
+                              { color: 'indigo', text: t('web.player.keys_play') },
+                              { color: 'cyan', text: t('web.player.keys_step') },
+                              { color: 'yellow', text: t('web.player.keys_cue') },
+                              { color: 'amber', text: t('web.player.keys_undo') },
+                            ],
+                            actionTip: t('web.player.keys_tip'),
+                          }}
+                        />
+                      }
+                    >
                       <PlayerControls
                         isPlaying={isPlaying}
                         currentTime={currentTime}

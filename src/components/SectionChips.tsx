@@ -19,13 +19,16 @@ export const SectionChips: React.FC<SectionChipsProps> = ({ activeIndex, childre
   const suppressClick = useRef(false);
   const lastSwipe = useRef(0);
   const [edges, setEdges] = useState({ left: false, right: false });
+  const shown = useRef(edges);   // no setEdges without a change: a held arrow key would run into React's update limit
 
   const updateEdges = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     const left = el.scrollLeft > 2;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-    setEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    if (shown.current.left === left && shown.current.right === right) return;
+    shown.current = { left, right };
+    setEdges(shown.current);
   }, []);
 
   useEffect(() => {

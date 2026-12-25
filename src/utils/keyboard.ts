@@ -12,3 +12,15 @@ export const isDialogOpen = (): boolean => document.querySelector('dialog[open]'
 
 /** No key of the page while the user types or a dialog is open. */
 export const shortcutsOff = (target: EventTarget | null): boolean => isTextField(target) || isDialogOpen();
+
+/** Arrow left / right: one beat back or forward, with Shift from "1" to "1". Sliders, radio buttons and lists keep them. */
+export function stepKey(e: KeyboardEvent): { dir: -1 | 1; downbeat: boolean } | null {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return null;
+  const el = e.target as HTMLInputElement | null;
+  if (el?.tagName === 'SELECT' || (el?.tagName === 'INPUT' && (el.type === 'range' || el.type === 'radio'))) return null;
+  return { dir: e.key === 'ArrowLeft' ? -1 : 1, downbeat: e.shiftKey };
+}
+
+/** Ctrl+Z (Mac: Cmd+Z), by the letter: Z and Y are swapped on a German keyboard. */
+export const isUndoKey = (e: KeyboardEvent): boolean =>
+  (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z';

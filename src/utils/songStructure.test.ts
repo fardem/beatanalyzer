@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { song } from './testFixtures';
-import { barFeatures, computeSongStructure, nearestBeatIndex } from './songStructure';
+import { barFeatures, computeSongStructure, nearestBeatIndex, stepBeat } from './songStructure';
 
 const SR = 22050;
 const C_MAJOR = [261.63, 329.63, 392.0];
@@ -105,4 +105,13 @@ test('nearest beat and nearest "1"', () => {
   assert.equal(s.beats[nearestBeatIndex(s.beats, 1.2)].time, 1.0);
   assert.equal(s.beats[nearestBeatIndex(s.beats, 1.2, true)].time, 0.5);
   assert.equal(s.beats[nearestBeatIndex(s.beats, 2.1, true)].time, 2.5);
+});
+
+test('next and previous beat or "1", also while the song plays on', () => {
+  const { beats } = song(8);   // 0.5, 1.0 ... 4.0 s, a "1" at 0.5 and 2.5
+  const at = (...a: [number, -1 | 1, boolean?, boolean?]) => stepBeat(beats, ...a)?.time ?? null;
+  assert.deepEqual([at(0, 1), at(1.0, 1), at(1.2, 1), at(4.0, 1)], [0.5, 1.5, 1.5, null]);
+  assert.deepEqual([at(1.0, -1), at(1.2, -1), at(0.5, -1)], [0.5, 1.0, null]);
+  assert.deepEqual([at(0.5, 1, true), at(3.0, -1, true)], [2.5, 2.5]);
+  assert.deepEqual([at(1.35, -1, false, true), at(1.45, -1, false, true)], [0.5, 1.0]);   // playing: the last 0.4 s do not count
 });

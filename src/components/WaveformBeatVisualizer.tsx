@@ -1001,6 +1001,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
 
   const handleMinimapMouseDown = (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur();   // preventDefault leaves the focus on a slider: free the arrow keys
     const rect = minimapCanvasRef.current?.getBoundingClientRect();
     if (!rect || rect.width <= 0) return;
 
