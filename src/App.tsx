@@ -570,7 +570,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main className="flex-1 max-w-[1900px] w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         {!result ? (
           <UploadZone
             onFileSelected={handleFileSelected}
@@ -613,7 +613,7 @@ export default function App() {
                     if (startedAt !== null) handleCancel();
                     else handleFileSelected(lastFileRef.current!.file, lastFileRef.current!.name, { reanalysis: true, ops: [] });
                   }}
-                  className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                  className="text-[12px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
                 >
                   {t(startedAt !== null ? 'web.common.cancel' : 'web.app.browser_redo')}
                 </button>
@@ -631,7 +631,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowMdSetupModal(true)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
                 >
                   <Settings className="w-3 h-3" />
                   <span>{t('web.app.setup')}</span>
@@ -796,7 +796,7 @@ export default function App() {
                       title={t('web.structure.title')}
                       icon={<Activity className="text-emerald-400" />}
                       extra={
-                        <span className="text-[11px] text-slate-500 truncate hidden sm:inline">
+                        <span className="text-[12px] text-slate-400 truncate hidden sm:inline">
                           {t('web.structure.subtitle')}
                         </span>
                       }
@@ -823,7 +823,7 @@ export default function App() {
                       title={t('web.evidence.title')}
                       icon={<Layers className="text-emerald-400" />}
                       extra={
-                        <span className="text-[11px] text-slate-500 truncate hidden sm:inline">
+                        <span className="text-[12px] text-slate-400 truncate hidden sm:inline">
                           {t('web.evidence.subtitle')}
                         </span>
                       }
@@ -881,7 +881,7 @@ export default function App() {
                   type="button"
                   onClick={() => updateLayout(() => defaultLayout())}
                   title={t('web.layout.reset_tip')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   {t('web.layout.reset')}

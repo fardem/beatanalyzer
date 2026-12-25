@@ -30,14 +30,14 @@ export const ModelInfoModal: React.FC<ModelInfoModalProps> = ({ onClose }) => {
           {/* Research Box */}
           <div className="p-4 rounded-xl bg-cyan-950/30 border border-cyan-800/50 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-cyan-400">
                 {t('web.info.standard')}
               </span>
               <a
                 href="https://github.com/CPJKU/beat_this"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] text-cyan-300 hover:text-white font-medium underline"
+                className="flex items-center gap-1 text-[12px] text-cyan-300 hover:text-white font-medium underline"
               >
                 <span>GitHub</span>
                 <ExternalLink className="w-3 h-3" />
@@ -54,14 +54,14 @@ export const ModelInfoModal: React.FC<ModelInfoModalProps> = ({ onClose }) => {
           {/* Optional Non-Commercial Model: md_beat_this */}
           <div className="p-4 rounded-xl bg-amber-950/25 border border-amber-700/50 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-amber-300">
                 {t('web.info.optional')}
               </span>
               <a
                 href="https://github.com/fosfrancesco/md_beat_this/blob/main/README.md#installation"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] text-amber-300 hover:text-white font-medium underline"
+                className="flex items-center gap-1 text-[12px] text-amber-300 hover:text-white font-medium underline"
               >
                 <span>{t('web.info.installation')}</span>
                 <ExternalLink className="w-3 h-3" />
@@ -91,7 +91,7 @@ export const ModelInfoModal: React.FC<ModelInfoModalProps> = ({ onClose }) => {
                     <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
                     {t(`web.info.adv_${k}`)}
                   </div>
-                  <p className="text-[11px] text-slate-400">{t(`web.info.adv_${k}_text`)}</p>
+                  <p className="text-[12px] text-slate-400">{t(`web.info.adv_${k}_text`)}</p>
                 </div>
               ))}
             </div>
@@ -103,10 +103,10 @@ export const ModelInfoModal: React.FC<ModelInfoModalProps> = ({ onClose }) => {
               <GitBranch className="w-4 h-4 text-cyan-400" />
               {t('web.info.pipeline')}
             </h4>
-            <div className="space-y-2 text-[11px] text-slate-300">
+            <div className="space-y-2 text-[12px] text-slate-300">
               {[1, 2, 3].map((n) => (
                 <div key={n} className="flex items-start gap-2.5">
-                  <div className="w-5 h-5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 flex items-center justify-center shrink-0 font-bold text-[10px]">
+                  <div className="w-5 h-5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 flex items-center justify-center shrink-0 font-bold text-[12px]">
                     {n}
                   </div>
                   <div>

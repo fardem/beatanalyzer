@@ -169,7 +169,7 @@ export const LiveSpectrum: React.FC<LiveSpectrumProps> = ({ source, isPlaying, r
       }
 
       // frequency axis
-      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+      ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
       ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -182,7 +182,7 @@ export const LiveSpectrum: React.FC<LiveSpectrumProps> = ({ source, isPlaying, r
       const zonesOrder: Zone[] = ['kick', 'snare', 'hihat'];
       const mW = 18;
       const gap = (meterW - 12 - mW * 3) / 2;   // 12 px margin to the right edge for the labels
-      ctx.font = '9px ui-sans-serif, system-ui, -apple-system, sans-serif';
+      ctx.font = '11px ui-sans-serif, system-ui, -apple-system, sans-serif';
       zonesOrder.forEach((z, j) => {
         const x = w - meterW + j * (mW + gap);
         const v = zoneLevels.current[z];

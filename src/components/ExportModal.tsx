@@ -177,13 +177,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
                   <div className="font-semibold">
                     {t('web.export.attribution_required')}
                   </div>
-                  <div className="text-[11px] text-amber-200/80">{attributionText}</div>
+                  <div className="text-[12px] text-amber-200/80">{attributionText}</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handleCopyAttribution}
-                className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-amber-900/50 hover:bg-amber-900/80 text-amber-100 border border-amber-700/60 transition-colors cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium bg-amber-900/50 hover:bg-amber-900/80 text-amber-100 border border-amber-700/60 transition-colors cursor-pointer"
               >
                 {copiedAttribution ? (
                   <>
@@ -257,11 +257,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
               </div>
 
               <div className="space-y-1.5 font-mono">
-                <div className="flex justify-between items-center text-[11px] text-slate-400">
+                <div className="flex justify-between items-center text-[12px] text-slate-400">
                   <span>{t('web.export.preview')}</span>
                   <span>{result.totalBeats} Marker</span>
                 </div>
-                <pre className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] overflow-x-auto text-rose-300 max-h-36">
+                <pre className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[12px] overflow-x-auto text-rose-300 max-h-36">
                   {resolveJsonContent.split('\n').slice(0, 24).join('\n')}
                   {'\n...'}
                 </pre>
@@ -275,7 +275,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
               <div className="text-slate-400 leading-relaxed font-sans text-xs">
                 {t('web.export.audacity')}
               </div>
-              <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] overflow-x-auto text-emerald-300 max-h-72">
+              <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[12px] overflow-x-auto text-emerald-300 max-h-72">
                 {audacityContent}
               </pre>
             </div>
@@ -288,7 +288,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
                 <span>{t('web.export.json_title')}</span>
                 <span>{t('web.export.json_count', { beats: result.totalBeats, bars: result.totalBars })}</span>
               </div>
-              <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] overflow-x-auto text-cyan-300 max-h-72">
+              <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[12px] overflow-x-auto text-cyan-300 max-h-72">
                 {jsonContent}
               </pre>
             </div>
@@ -306,7 +306,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
                   {t('web.export.midi_text', { bpm: num(result.globalBpm, 1), meter: meter(result.timeSignature.name) })}
                 </p>
               </div>
-              <div className="text-[11px] text-slate-500 font-mono">
+              <div className="text-[12px] text-slate-400 font-mono">
                 {t('web.export.midi_compat')}
               </div>
             </div>
@@ -318,7 +318,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
               <div className="text-slate-400 font-sans text-xs">
                 {t('web.export.csv')}
               </div>
-              <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] overflow-x-auto text-amber-300 max-h-72">
+              <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[12px] overflow-x-auto text-amber-300 max-h-72">
                 {csvContent}
               </pre>
             </div>

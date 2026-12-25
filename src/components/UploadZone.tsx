@@ -41,7 +41,7 @@ const Elapsed: React.FC<{ since: number }> = ({ since }) => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <p className="text-[11px] text-slate-500 font-mono pt-1">{formatClock((now - since) / 1000)}</p>;
+  return <p className="text-[12px] text-slate-400 font-mono pt-1">{formatClock((now - since) / 1000)}</p>;
 };
 
 export const UploadZone: React.FC<UploadZoneProps> = ({
@@ -105,7 +105,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               {t('web.upload.choose_model')}
             </h3>
           </div>
-          <span className={`text-[11px] ${backendHealth === null ? 'text-rose-300' : 'text-slate-500'}`}>
+          <span className={`text-[12px] ${backendHealth === null ? 'text-rose-300' : 'text-slate-400'}`}>
             {backendHealth ? t('web.upload.server_connected') : backendHealth === null ? t('web.upload.no_server') : ''}
           </span>
         </div>
@@ -128,7 +128,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-bold text-white">CPJKU beat_this</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">
+                  <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">
                     {t('web.upload.mit')}
                   </span>
                 </div>
@@ -136,7 +136,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
                   {t('web.upload.beat_this_text')}
                 </p>
                 {backendHealth && (
-                  <p className="text-[11px] text-slate-500 pt-0.5">
+                  <p className="text-[12px] text-slate-400 pt-0.5">
                     {t('web.upload.local')}{' '}
                     <span className={beatThisInstalledOnServer ? 'text-emerald-400' : 'text-slate-400'}>
                       {beatThisInstalledOnServer ? t('web.upload.installed') : t('web.upload.not_installed_librosa')}
@@ -169,7 +169,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-bold text-white">Masked Diffusion (md_beat_this)</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-700/70">
+                  <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-700/70">
                     {t('web.upload.nc_only')}
                   </span>
                 </div>
@@ -177,7 +177,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
                   {t('web.upload.md_text')} (<span className="font-mono text-slate-300">CC BY-NC 4.0</span>).
                 </p>
                 {backendHealth && (
-                  <p className="text-[11px] text-slate-500 pt-0.5">
+                  <p className="text-[12px] text-slate-400 pt-0.5">
                     {t('web.upload.local')}{' '}
                     <span className={mdInstalledOnServer ? 'text-emerald-400' : 'text-amber-300'}>
                       {mdInstalledOnServer ? t('web.upload.installed') : t('web.upload.not_installed_fallback')}
@@ -335,7 +335,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               {['MP3', 'WAV', 'FLAC', 'AAC / M4A', 'OGG'].map((fmt) => (
                 <span
                   key={fmt}
-                  className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/60"
+                  className="px-2.5 py-1 rounded-md text-[12px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/60"
                 >
                   {fmt}
                 </span>

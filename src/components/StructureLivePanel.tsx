@@ -152,7 +152,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
         ctx.fillRect(x0, bottom - bh, bw, bh);
       }
       // section changes: line on their "1" with the bar number
-      ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textBaseline = 'top';
       ctx.textAlign = 'left';
       let labelsEnd = -Infinity;   // right edge of the last label: close changes keep their line, not their text
@@ -258,7 +258,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
     <div className="space-y-4">
       {/* song structure */}
       <div className="space-y-1.5">
-        <div className="flex items-center gap-1.5 text-[11px]">
+        <div className="flex items-center gap-1.5 text-[12px]">
           <span className="font-medium text-slate-300 whitespace-nowrap">{t('web.structure.strip_title')}</span>
           <DiagramInfoTooltip
             buttonLabel={t('web.structure.help_label')}
@@ -285,11 +285,11 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
               type="button"
               onClick={(e) => onAddCue(e.shiftKey)}
               title={t('web.cue.add_tip')}
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-yellow-600/70 bg-yellow-950/50 text-[11px] font-semibold text-yellow-200 hover:bg-yellow-900/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-yellow-600/70 bg-yellow-950/50 text-[12px] font-semibold text-yellow-200 hover:bg-yellow-900/60 cursor-pointer"
             >
               <Flag className="w-3 h-3" />
               {t('web.cue.add')}
-              <kbd className="px-1 rounded bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-300">M</kbd>
+              <kbd className="px-1 rounded bg-slate-900 border border-slate-700 text-[12px] font-mono text-slate-300">M</kbd>
             </button>
             {cues.length > 0 && (
               <button
@@ -326,7 +326,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
             aria-label={t('web.structure.strip_title')}
           />
           {!structure && (
-            <div className="absolute inset-0 flex items-center justify-center text-[11px] text-slate-500">
+            <div className="absolute inset-0 flex items-center justify-center text-[12px] text-slate-400">
               {t('web.structure.none')}
             </div>
           )}
@@ -339,7 +339,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
                 return (
                   <span
                     key={`cue-${c.time}`}
-                    className="shrink-0 inline-flex items-center gap-1 pl-2 pr-1 py-1 rounded-lg border border-yellow-600/70 bg-yellow-950/40 text-[11px] font-mono tabular-nums text-yellow-100 whitespace-nowrap"
+                    className="shrink-0 inline-flex items-center gap-1 pl-2 pr-1 py-1 rounded-lg border border-yellow-600/70 bg-yellow-950/40 text-[12px] font-mono tabular-nums text-yellow-100 whitespace-nowrap"
                   >
                     <button type="button" onClick={() => onSeek(c.time)} className="inline-flex items-center gap-1 cursor-pointer hover:text-white" title={t('web.cue.jump')}>
                       <Flag className="w-3 h-3 text-yellow-400" />
@@ -365,7 +365,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
                   type="button"
                   onClick={() => onSeek(s.time)}
                   title={t('web.structure.chip_tip', { bars: s.bars })}
-                  className={`shrink-0 px-2 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${KIND_COLOR[s.kind]} ${
+                  className={`shrink-0 px-2 py-1 rounded-lg border text-[12px] font-medium whitespace-nowrap cursor-pointer transition-colors ${KIND_COLOR[s.kind]} ${
                     active ? 'ring-1 ring-amber-400' : 'hover:brightness-125'
                   }`}
                 >
@@ -385,7 +385,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
 
       {/* live: counter + spectrum */}
       <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5 text-[11px]">
+      <div className="flex items-center gap-1.5 text-[12px]">
         <span className="font-medium text-slate-300">{t('web.live.title')}</span>
         <DiagramInfoTooltip
           buttonLabel={t('web.live.help_label')}
@@ -405,7 +405,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
           onClick={toggleCounter}
           aria-expanded={showCounter}
           title={showCounter ? t('web.live.counter_hide_tip') : t('web.live.counter_show_tip')}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-700/90 bg-slate-950/75 text-[10px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-700/90 bg-slate-950/75 text-[12px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap"
         >
           {showCounter ? <PanelLeftClose className="w-3 h-3" /> : <PanelLeftOpen className="w-3 h-3" />}
           <span>{showCounter ? t('web.live.counter_hide') : t('web.live.counter_show')}</span>
@@ -415,7 +415,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
         {showCounter && (
         <div className="rounded-xl bg-slate-950/90 border border-slate-800/80 p-3 flex flex-col justify-between gap-2 min-h-36">
           <div>
-            <div className="text-[10px] uppercase tracking-wide text-slate-500">{t('web.live.bar')}</div>
+            <div className="text-[12px] uppercase tracking-wide text-slate-400">{t('web.live.bar')}</div>
             <div className="text-3xl font-bold font-mono tabular-nums text-white leading-none">{live.bar ?? '–'}</div>
           </div>
           {/* beats of the bar: the "1" in rose, the current beat lit */}
@@ -423,7 +423,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
             {Array.from({ length: Math.max(live.numerator, live.beat) }, (_, k) => k + 1).map((n) => (
               <div
                 key={n}
-                className={`flex-1 h-5 rounded-md text-[10px] font-mono font-bold flex items-center justify-center transition-colors ${
+                className={`flex-1 h-5 rounded-md text-[12px] font-mono font-bold flex items-center justify-center transition-colors ${
                   n === live.beat
                     ? n === 1
                       ? 'bg-rose-500 text-white'
@@ -435,7 +435,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
               </div>
             ))}
           </div>
-          <div className="text-[11px] text-slate-400 leading-snug">
+          <div className="text-[12px] text-slate-400 leading-snug">
             {live.next && live.barsToNext !== null ? (
               <span>
                 {t('web.live.next_section', {

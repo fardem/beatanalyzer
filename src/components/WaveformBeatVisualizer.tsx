@@ -280,8 +280,10 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const dpr = window.devicePixelRatio || 1;   // drawn in CSS pixels, else the text shrinks with the Windows scaling
+    const width = canvas.width / dpr;
+    const height = canvas.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
     // Background gradient
@@ -299,7 +301,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
     const secStep = TIME_STEPS.find((st) => st * pxPerSec >= MIN_TIME_LABEL_PX) ?? TIME_STEPS[TIME_STEPS.length - 1];
     const firstSec = Math.floor(scrollOffsetSec / secStep) * secStep;
 
-    ctx.font = '10px Inter, monospace';
+    ctx.font = '11px Inter, monospace';
     ctx.fillStyle = '#64748b';
 
     for (let s = firstSec; s <= scrollOffsetSec + visibleDuration; s += secStep) {
@@ -324,21 +326,19 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
     const midY = height * 0.45;
     const waveAmp = height * 0.35;
     if (detail) {
-      const key = `${scrollOffsetSec}|${visibleDuration}|${width}|${height}`;
+      const { width: pw, height: ph } = canvas;   // the wave itself in device pixels: one column each, sharp
+      const key = `${scrollOffsetSec}|${visibleDuration}|${pw}|${ph}`;
       let cache = waveCacheRef.current;
       if (!cache || cache.key !== key) {
         const off = cache?.canvas ?? document.createElement('canvas');
-        off.width = width;
-        off.height = height;
+        off.width = pw;
+        off.height = ph;
         const octx = off.getContext('2d');
-        if (octx) {
-          octx.clearRect(0, 0, width, height);
-          drawDetailWave(octx, detail, scrollOffsetSec, visibleDuration, width, midY, waveAmp);
-        }
+        if (octx) drawDetailWave(octx, detail, scrollOffsetSec, visibleDuration, pw, midY * dpr, waveAmp * dpr);
         cache = { key, canvas: off };
         waveCacheRef.current = cache;
       }
-      ctx.drawImage(cache.canvas, 0, 0);
+      ctx.drawImage(cache.canvas, 0, 0, width, height);
     }
 
     ctx.strokeStyle = '#38bdf8';
@@ -483,12 +483,12 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
 
           if (beatPx >= MIN_BEAT_LABEL_PX) {
             ctx.fillStyle = isLowConf ? '#fbbf24' : '#94a3b8';
-            ctx.font = '9px Inter, monospace';
+            ctx.font = '11px Inter, monospace';
             ctx.fillText(`${b.beatInBar}`, x + 3, 34);
           }
         }
       });
-      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.font = 'bold 11px Inter, sans-serif';
       for (const f of flags) {
         const label = t('output.marker_downbeat', { bar: f.bar });
         ctx.fillStyle = '#f43f5e';
@@ -615,8 +615,10 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const dpr = window.devicePixelRatio || 1;   // drawn in CSS pixels, else the text shrinks with the Windows scaling
+    const width = canvas.width / dpr;
+    const height = canvas.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
     ctx.fillStyle = '#0f172a';
@@ -849,7 +851,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
           ctx.fillStyle = isLowConf ? '#d97706' : '#f43f5e';
           ctx.fillRect(x, 0, 38, 13);
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 9px Inter, sans-serif';
+          ctx.font = 'bold 11px Inter, sans-serif';
           ctx.fillText(`T${b.barIndex}`, x + 3, 10);
         } else {
           ctx.save();
@@ -864,7 +866,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
 
           if (span <= 8) {
             ctx.fillStyle = isLowConf ? '#fbbf24' : '#94a3b8';
-            ctx.font = '9px Inter, monospace';
+            ctx.font = '11px Inter, monospace';
             ctx.fillText(`${b.beatInBar}`, x + 2, 19);
           }
         }
@@ -1222,7 +1224,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
           {/* same size for "Beat 2" and "Downbeat" and also without a beat (test 0.2.2: the row wrapped on and off
               in a narrow window and the waveform box changed its height while playing) */}
           <span
-            className={`inline-flex justify-center w-[9.5rem] shrink-0 whitespace-nowrap text-[11px] px-2 py-0.5 rounded-full font-bold border transition-colors ${
+            className={`inline-flex justify-center w-[9.5rem] shrink-0 whitespace-nowrap text-[12px] px-2 py-0.5 rounded-full font-bold border transition-colors ${
               !activeBeat
                 ? 'invisible border-transparent'
                 : activeBeat.isDownbeat
@@ -1323,7 +1325,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[11px] font-mono tabular-nums text-slate-400 px-1 min-w-[38px] text-center whitespace-nowrap shrink-0">
+            <span className="text-[12px] font-mono tabular-nums text-slate-400 px-1 min-w-[38px] text-center whitespace-nowrap shrink-0">
               {zoom.toFixed(1)}x
             </span>
             <button
@@ -1347,7 +1349,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
                   onClick={() => handleQuickWindow(sec)}
                   disabled={tooShort}
                   aria-pressed={active}
-                  className={`px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums whitespace-nowrap ${
+                  className={`px-1.5 py-0.5 rounded text-[12px] font-mono tabular-nums whitespace-nowrap ${
                     isDefault ? 'font-bold underline underline-offset-2' : 'font-medium'
                   } shrink-0 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
                     active
@@ -1402,7 +1404,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
               width: `${LOUPE_WIDTH_PX}px`,
             }}
           >
-            <div className="flex items-center justify-between gap-2 px-2 py-1 bg-slate-900/95 border-b border-slate-800 text-[10px]">
+            <div className="flex items-center justify-between gap-2 px-2 py-1 bg-slate-900/95 border-b border-slate-800 text-[12px]">
               <span className="font-mono tabular-nums font-semibold text-cyan-300 whitespace-nowrap">
                 {formatLoupeTime(hoverInfo.time)}
               </span>
@@ -1437,7 +1439,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
               {num(hoverInfo.time, 3)} s
             </div>
             {hoverInfo.beat && (
-              <div className="text-[11px] text-slate-300 mt-0.5">
+              <div className="text-[12px] text-slate-300 mt-0.5">
                 {hoverInfo.beat.isDownbeat ? (
                   <span className="text-rose-400 font-bold">
                     {t('web.wave.bar_downbeat', { bar: hoverInfo.beat.barIndex })}
@@ -1460,7 +1462,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
       <div className="space-y-1">
         {/* one short line: the name, and on the right the editing keys of the waveform above; what the frame does is
             the tooltip of the overview (test 0.6.4: the texts wrapped into each other, "too much text") */}
-        <div className="flex items-baseline justify-between gap-3 text-[10px] text-slate-500 font-mono px-0.5 whitespace-nowrap">
+        <div className="flex items-baseline justify-between gap-3 text-[12px] text-slate-400 font-mono px-0.5 whitespace-nowrap">
           <span className="font-semibold text-slate-400">{t('web.wave.overview')}</span>
           {canEditBeats && (
             <span className="min-w-0 truncate text-slate-400" title={t('web.wave.edit_hint')}>

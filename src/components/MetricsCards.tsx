@@ -102,7 +102,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
           </span>
           <span className="text-xs font-semibold text-cyan-400">BPM</span>
         </div>
-        <div className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
+        <div className="text-[12px] text-slate-400 mt-1 leading-snug line-clamp-2">
           {getTempoCategory(result.globalBpm)}
         </div>
       </div>
@@ -124,14 +124,14 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
             {meterText}
           </span>
           {/* one line, so it sits on the same baseline as the time signature (test 0.2.7: Turkish wrapped) */}
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60 whitespace-nowrap shrink-0">
+          <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60 whitespace-nowrap shrink-0">
             {result.timeSignature.barShare === null ? '–' : t('web.metrics.bar_share', { share: pctValue(result.timeSignature.barShare) })}
           </span>
         </div>
         {/* only with smoothing; without it nothing (test 0.2.9: the time signature stood here a second time).
             Always two lines high, so the tile does not change its height while the slider is moved */}
         {canSmooth && (
-        <div className="text-[11px] text-slate-400 mt-1 leading-snug min-h-[2lh]">
+        <div className="text-[12px] text-slate-400 mt-1 leading-snug min-h-[2lh]">
           {result.barSmoothing?.applied
             ? (
               <>
@@ -144,7 +144,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
         )}
         {canSmooth && (
           <label
-            className={`mt-2 block text-[11px] ${sliderOff ? 'text-slate-600' : 'text-slate-300'}`}
+            className={`mt-2 block text-[12px] ${sliderOff ? 'text-slate-600' : 'text-slate-300'}`}
             title={SMOOTH_HELP}
           >
             <span className="flex items-baseline justify-between gap-2">
@@ -170,7 +170,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
             has its own bar for it */}
         {canSmooth && (
         <div
-          className={`text-[10px] mt-1 h-[1lh] flex gap-1.5 ${busy ? 'text-purple-300' : 'text-rose-400'}`}
+          className={`text-[12px] mt-1 h-[1lh] flex gap-1.5 ${busy ? 'text-purple-300' : 'text-rose-400'}`}
           title={busy ? busyText ?? '' : error ? t('web.metrics.reanalysis_failed', { message: error }) : ''}
         >
           <span className="truncate">{busy ? busyText : error ? t('web.metrics.reanalysis_failed', { message: error }) : ''}</span>
@@ -198,7 +198,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
           </span>
           <span className="text-xs font-semibold text-rose-400">{t('web.metrics.bars_unit')}</span>
         </div>
-        <div className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
+        <div className="text-[12px] text-slate-400 mt-1 leading-snug line-clamp-2">
           {t('web.metrics.beats_total', { n: result.totalBeats })}
         </div>
       </div>
@@ -217,7 +217,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
             {pctValue(result.tempoStability)}
           </span>
         </div>
-        <div className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
+        <div className="text-[12px] text-slate-400 mt-1 leading-snug line-clamp-2">
           {drift
             ? t('web.metrics.stability_varies')
             : result.tempoStability > 92
@@ -241,7 +241,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
           </span>
           <span className="text-xs font-semibold text-amber-400">ms</span>
         </div>
-        <div className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
+        <div className="text-[12px] text-slate-400 mt-1 leading-snug line-clamp-2">
           {jitter !== null ? (
             <ValueTooltip title={jitterText} body={t('web.metrics.jitter_tip')}>
               <span>{jitterText}</span>
@@ -264,7 +264,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
             {formatTime(result.metadata.duration)}
           </span>
         </div>
-        <div className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
+        <div className="text-[12px] text-slate-400 mt-1 leading-snug line-clamp-2">
           {result.metadata.format} • {num(result.metadata.sampleRate / 1000, 1)} kHz
         </div>
       </div>

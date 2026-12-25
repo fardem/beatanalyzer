@@ -208,7 +208,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   {t('output.marker_downbeat', { bar: activeBeat.barIndex })}
                 </div>
                 {/* glossary: Downbeat stays English; the downbeat is beat 1 of the bar */}
-                <div className="text-slate-200 font-mono text-[11px] whitespace-nowrap">
+                <div className="text-slate-200 font-mono text-[12px] whitespace-nowrap">
                   {activeBeat.isDownbeat ? (
                     <>
                       <span className="text-rose-300 font-bold">Downbeat</span> (Beat {activeBeat.beatInBar})
@@ -219,7 +219,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                 </div>
               </>
             ) : (
-              <span className="text-slate-500 font-mono text-[11px]">{t('web.player.ready')}</span>
+              <span className="text-slate-400 font-mono text-[12px]">{t('web.player.ready')}</span>
             )}
           </div>
         </div>
@@ -334,7 +334,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             <span className="text-white font-bold">{num(globalBpm, 0)} BPM</span>
             {tapDiffPercent !== null && (
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                className={`text-[12px] px-1.5 py-0.5 rounded font-bold ${
                   tapDiffPercent >= 90
                     ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                     : 'bg-amber-950 text-amber-300 border border-amber-800'
