@@ -295,7 +295,7 @@
       "tip_meter": "Taktart (z. B. 4/4 = 4 Zählzeiten je Takt, 3/4 = Walzer). „% der Takte“ zeigt, wie einheitlich diese Taktlänge im ganzen Song durchläuft.",
       "tip_bars": "Anzahl erkannter Takte (immer ab einer „1“) und die Gesamtzahl aller einzelnen Beats im Track.",
       "tip_stability": "Wie gleichmäßig der Abstand zwischen den Beats bleibt: >92 % = fest wie ein Metronom, 80–92 % = natürlicher Groove, <80 % = stark schwankendes Tempo oder Temposprünge.",
-      "tip_ibi": "Durchschnittlicher Abstand zwischen zwei Beats in Millisekunden (z. B. 500 ms = 120 BPM).",
+      "tip_ibi": "Abstand zwischen zwei Beats beim Haupttempo in Millisekunden (z. B. 500 ms = 120 BPM).",
       "tip_audio": "Laufzeit und Abtastrate der dekodierten Datei (44,1 kHz = CD-Standard, 48 kHz = Video-/Studio-Standard).",
       "jitter": "Raster ± {ms} ms",
       "jitter_tip": "Wie stark die Abstände zwischen den Beats schwanken (Standardabweichung; fehlende Beats und Tempowechsel nicht mitgezählt). Unter etwa ±10 ms sitzen die Marker in einer 25/30-fps-Timeline framegenau; mehr heißt Live-Gefühl – oder ein Raster, das stellenweise danebenliegt."
@@ -430,7 +430,7 @@
       "title": "Tempo",
       "help_label": "Erklärung zum Tempo-Verlauf",
       "help_summary": "Zeigt, ob das Beat-Raster durch den ganzen Song gleichmäßig läuft. Gleichmäßig heißt: Die Marker sitzen auch weit vom Anfang entfernt noch auf dem Beat.",
-      "help_item1": "Lila Linie: das Tempo von Beat zu Beat. Flach = gleichmäßiges Tempo (Studio, Click-Track) – du kannst nach Taktzahl schneiden.",
+      "help_item1": "Lila Linie: das Tempo an jeder Stelle, gemittelt über die Beats ringsum (etwa 4 Takte). Flach = gleichmäßiges Tempo (Studio, Click-Track) – du kannst nach Taktzahl schneiden.",
       "help_item2": "Hellblaue gestrichelte Linie: das Haupttempo – derselbe Wert wie in der Tempo-Kachel und im Histogramm.",
       "help_tip": "Tipp: Ein plötzlicher Sprung auf genau das halbe oder doppelte Tempo heißt, dass die Analyse dort falsch gezählt hat – mit Tempo ½× / 2× für diesen Ausschnitt unter „Beat-Evidenz & Takt-Korrektur“ beheben.",
       "tip_range": "Niedrigstes und höchstes Tempo und das Haupttempo (aus dem mittleren Beat-Abstand – Teile, die mit halbem oder doppeltem Tempo gezählt wurden, verschieben es nicht). Nur 1–3 BPM zwischen niedrigstem und höchstem: Der Song hält sein Tempo – ideal zum Schneiden am Raster.",

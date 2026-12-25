@@ -280,11 +280,11 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
           </div>
           <div className="flex flex-wrap gap-x-2 text-[10px] font-mono tabular-nums text-slate-400 px-1">
             <ValueTooltip
-              title={t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 0), pct: pctValue(hist.primarySharePct) })}
+              title={t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 1), pct: pctValue(hist.primarySharePct) })}
               body={t('web.evidence.tip_tempo_primary')}
               className="text-cyan-300"
             >
-              {t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 0), pct: pctValue(hist.primarySharePct) })}
+              {t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 1), pct: pctValue(hist.primarySharePct) })}
             </ValueTooltip>
             {hist.secondaryBpm !== null && hist.secondarySharePct !== null && (
               <ValueTooltip

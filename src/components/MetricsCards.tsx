@@ -83,12 +83,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
   const meterText = meter(`${result.timeSignature.numerator}/${result.timeSignature.denominator}`);
 
   const jitter = useMemo(() => intervalJitterMs(result.beats), [result.beats]);
-  const avgIntervalMs =
-    result.beats.length > 1
-      ? Math.round(
-          result.beats.slice(1).reduce((acc, b) => acc + b.deltaMs, 0) / (result.beats.length - 1)
-        )
-      : 500;
+  const beatGapMs = Math.round(60000 / result.globalBpm);
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -234,7 +229,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-            {avgIntervalMs}
+            {beatGapMs}
           </span>
           <span className="text-xs font-semibold text-amber-400">ms</span>
         </div>

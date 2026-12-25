@@ -9,6 +9,7 @@ import tempfile
 import types
 import importlib
 import unittest
+from unittest import mock
 
 import numpy as np
 import soundfile as sf
@@ -581,21 +582,63 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class TestMainTempo(unittest.TestCase):
-    """The main tempo comes from the median beat interval – a song counted double in parts keeps its real tempo
-    (test 0.6.0, "Teoman – Ağır Kapı": tile 131, curve Ø 152, histogram 115)."""
+def raster(bpm, count, start=0.503):
+    """Beats of a steady song as the models give them: on a 20 ms raster."""
+    return [round(round((start + k * 60 / bpm) * 50) / 50, 2) for k in range(count)]
+
+
+def after(*gaps, start=0.5):
+    """Beat times from the gaps between them."""
+    times = [start]
+    for g in gaps:
+        times.append(round(times[-1] + g, 3))
+    return times
+
+
+class TestTempo(unittest.TestCase):
+    """Tempo of the song and of each beat (test 0.6.0, "Teoman – Ağır Kapı": tile 131, curve Ø 152, histogram 115)."""
 
     def setUp(self):
         self.analyzer = importlib.import_module("analyzer")
 
-    def test_double_counted_parts_do_not_move_the_main_tempo(self):
-        intervals = [0.52] * 60 + [0.26] * 40
-        stats = self.analyzer.tempo_stats(intervals)
-        self.assertAlmostEqual(stats["globalBpm"], 115.4, delta=0.2)
-        self.assertEqual(stats["globalBpm"], stats["medianBpm"])
+    def test_steady_song_shows_its_tempo(self):
+        self.assertEqual(self.analyzer.tempo_stats(raster(128, 100)), {
+            "globalBpm": 128.0, "averageBpm": 128.0, "medianBpm": 128.0, "minBpm": 127.7, "maxBpm": 128.6, "tempoStability": 100})
 
-    def test_no_intervals(self):
-        self.assertEqual(self.analyzer.tempo_stats([])["globalBpm"], 120.0)
+    def test_every_tempo_within_a_tenth(self):
+        for bpm in range(70, 181):
+            self.assertAlmostEqual(self.analyzer.tempo_stats(raster(bpm, 300))["globalBpm"], bpm, delta=0.11)
+
+    def test_double_counted_parts_do_not_move_the_main_tempo(self):
+        beats = after(*[0.52] * 60, *[0.26] * 40)
+        self.assertEqual(self.analyzer.tempo_stats(beats)["globalBpm"], 115.4)
+        bpms = self.analyzer.local_bpms(beats)
+        self.assertEqual((bpms[0], bpms[60], bpms[61], bpms[100]), (115.4, 115.4, 230.8, 230.8))
+
+    def test_half_the_song_counted_double(self):
+        self.assertEqual(self.analyzer.tempo_stats(after(*[0.26] * 50, *[0.52] * 50))["globalBpm"], 115.4)
+
+    def test_break_and_too_few_beats(self):
+        self.assertEqual(self.analyzer.local_bpms(after(*[0.5] * 10, 4.0, *[0.5] * 10)), [120.0] * 22)
+        self.assertEqual(self.analyzer.local_bpms([1.0]), [120.0])
+        for beats in ([], [0, 3, 7]):   # nothing, or only breaks
+            stats = self.analyzer.tempo_stats(beats)
+            self.assertEqual((stats["globalBpm"], stats["tempoStability"]), (120.0, 100))
+
+    def test_rounds_like_the_web_app(self):
+        self.assertEqual(self.analyzer.tempo_stats([0, 0.384])["globalBpm"], 156.3)   # 156.25; round() gives 156.2
+
+    def test_marker_json_has_the_smoothed_tempo_of_each_beat(self):
+        beats, prob = raster(128, 40), np.full(1000, 0.5)
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(self.analyzer, "get_predictor", return_value=object()), \
+                mock.patch.object(self.analyzer, "run_beat_this", return_value=(beats, beats[::4], prob, prob)):
+            wav = os.path.join(tmp, "click.wav")
+            write_click_track(wav)
+            data = self.analyzer.resolve_marker_data(self.analyzer.analyze_audio_file(wav, "click.wav"))
+        self.assertEqual(data["globalBpm"], 128.0)
+        for m in data["markers"]:
+            self.assertTrue(127.5 <= m["bpm"] <= 128.7, m)
 
 
 class TestCloseBeats(unittest.TestCase):

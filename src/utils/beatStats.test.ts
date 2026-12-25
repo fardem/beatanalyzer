@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BeatItem } from '../types/analyzer';
-import { intervalJitterMs } from './beatStats';
+import { intervalJitterMs, localBpms, tempoStats } from './beatStats';
+import { computeTempoHistogram } from './beatEvidence';
 
 const beats = (times: number[]): BeatItem[] =>
   times.map((time, i) => ({ id: i + 1, time, beatInBar: 1, barIndex: 1, isDownbeat: false, confidence: null, instantBpm: 120, deltaMs: 0 }));
@@ -25,4 +26,59 @@ test('a gap (missing beat) or tempo jump does not count', () => {
 
 test('too few beats: no value', () => {
   assert.equal(intervalJitterMs(beats(grid(5, 0.5))), null);
+});
+
+/** Beats of a steady song as the models give them: on a 20 ms raster. */
+const raster = (bpm: number, count: number, start = 0.503) =>
+  Array.from({ length: count }, (_, k) => Math.round((start + (k * 60) / bpm) * 50) / 50);
+/** Beat times from the gaps between them. */
+const after = (gaps: number[], start = 0.5) => {
+  const times = [start];
+  for (const g of gaps) times.push(Math.round((times[times.length - 1] + g) * 1000) / 1000);
+  return times;
+};
+const rep = (gap: number, n: number) => Array<number>(n).fill(gap);
+
+test('a steady song shows its tempo', () => {
+  assert.deepEqual(tempoStats(raster(128, 100)),
+    { globalBpm: 128, averageBpm: 128, medianBpm: 128, minBpm: 127.7, maxBpm: 128.6, tempoStability: 100 });
+});
+
+test('every tempo within a tenth', () => {
+  for (let bpm = 70; bpm <= 180; bpm++) {
+    const got = tempoStats(raster(bpm, 300)).globalBpm;
+    assert.ok(Math.abs(got - bpm) <= 0.11, `${bpm} -> ${got}`);
+  }
+});
+
+test('parts counted double do not move the main tempo', () => {
+  const beats = after([...rep(0.52, 60), ...rep(0.26, 40)]);
+  assert.equal(tempoStats(beats).globalBpm, 115.4);
+  const bpms = localBpms(beats);
+  assert.deepEqual([bpms[0], bpms[60], bpms[61], bpms[100]], [115.4, 115.4, 230.8, 230.8]);
+});
+
+test('half the song counted double', () => {
+  assert.equal(tempoStats(after([...rep(0.26, 50), ...rep(0.52, 50)])).globalBpm, 115.4);
+});
+
+test('break and too few beats', () => {
+  assert.deepEqual(localBpms(after([...rep(0.5, 10), 4, ...rep(0.5, 10)])), rep(120, 22));
+  assert.deepEqual(localBpms([1]), [120]);
+  for (const times of [[], [0, 3, 7]]) {
+    const { globalBpm, tempoStability } = tempoStats(times);
+    assert.deepEqual([globalBpm, tempoStability], [120, 100]);
+  }
+  assert.equal(tempoStats([1], 93).globalBpm, 93);
+});
+
+test('rounds like the server', () => {
+  assert.equal(tempoStats([0, 0.384]).globalBpm, 156.3);
+});
+
+test('tempo histogram: one peak at the main tempo', () => {
+  const times = raster(128, 100);
+  const bpms = localBpms(times);
+  const h = computeTempoHistogram(beats(times).map((b, i) => ({ ...b, instantBpm: bpms[i] })), 128);
+  assert.deepEqual([h.primaryBpm, h.primarySharePct, h.secondaryBpm], [128, 100, null]);
 });

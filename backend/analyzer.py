@@ -323,26 +323,55 @@ def activation_curve(beat_prob: np.ndarray, downbeat_prob: Optional[np.ndarray],
     return curve
 
 
-def tempo_stats(intervals: List[float]) -> dict:
-    """
-    Tempo values from the beat intervals (s). The main tempo (globalBpm) is 60 / the median interval: parts counted
-    at double or half speed do not move it (the mean did – test 0.6.0: tile 131, histogram 115 BPM). The web app
-    shows this one value in the tile, the tempo curve and the histogram.
-    """
-    if not intervals:
-        return {"globalBpm": 120.0, "averageBpm": 120.0, "medianBpm": 120.0, "minBpm": 120.0, "maxBpm": 120.0,
-                "tempoStability": 90}
-    instant_bpms = [round(60.0 / dt, 1) for dt in intervals]
-    main = round(60.0 / float(np.median(intervals)), 1)
-    average_bpm = round(float(np.mean(instant_bpms)), 1)
-    std_bpm = float(np.std(instant_bpms))
+SAME_TEMPO = 0.25         # gaps within +-25 % count as the same tempo
+MAX_BEAT_GAP = 2.5        # a longer gap (s) is a break, no tempo
+LOCAL_GAPS = 8            # tempo at a beat: its own gap and this many before and after
+
+
+def _gaps_ms(beats: List[float]) -> List[int]:
+    return [math.floor((b - a) * 1000 + 0.5) for a, b in zip(beats, beats[1:])]
+
+
+def _usable(gap: int) -> bool:
+    return MIN_BEAT_GAP * 1000 <= gap < MAX_BEAT_GAP * 1000
+
+
+def _bpm_near(gaps: List[int], reference: int) -> float:
+    """60 / mean of the gaps close to the reference gap. The models measure in steps of 20 ms: a single gap or the
+    median gives 125 or 130.4 BPM for a song at 128, the mean gives 128. Whole milliseconds and rounding 0.05 upwards
+    give the same digits as beatStats.ts."""
+    near = [g for g in gaps if _usable(g) and abs(g - reference) <= SAME_TEMPO * reference]
+    return math.floor(600000 * len(near) / sum(near) + 0.5) / 10
+
+
+def main_bpm(beats: List[float]) -> float:
+    """Main tempo of the song: parts counted at double or half speed do not move it (test 0.6.0: tile 131, histogram
+    115 BPM). 120 without a usable gap."""
+    gaps = sorted(filter(_usable, _gaps_ms(beats)))
+    return _bpm_near(gaps, gaps[len(gaps) // 2]) if gaps else 120.0
+
+
+def local_bpms(beats: List[float]) -> List[float]:
+    """Tempo at each beat, averaged over the beats around it; the first beat has the value of the second."""
+    main, gaps = main_bpm(beats), _gaps_ms(beats)
+    values = [_bpm_near(gaps[max(0, i - LOCAL_GAPS):i + LOCAL_GAPS + 1], g) if _usable(g) else main
+              for i, g in enumerate(gaps)]
+    return (values[:1] or [main] if beats else []) + values
+
+
+def tempo_stats(beats: List[float]) -> dict:
+    """Tempo values of the song from the beat times (s); the web app computes them the same way (beatStats.ts)."""
+    main = main_bpm(beats)
+    values = local_bpms(beats)[1:] or [main]
+    mean = sum(round(v * 10) for v in values) / len(values) / 10
+    std = math.sqrt(sum((v - mean) * (v - mean) for v in values) / len(values))
     return {
         "globalBpm": main,
-        "averageBpm": average_bpm,
+        "averageBpm": math.floor(mean * 10 + 0.5) / 10,
         "medianBpm": main,
-        "minBpm": round(float(np.min(instant_bpms)), 1),
-        "maxBpm": round(float(np.max(instant_bpms)), 1),
-        "tempoStability": max(0, min(100, int(100 - (std_bpm / (average_bpm or 1)) * 100))),
+        "minBpm": min(values),
+        "maxBpm": max(values),
+        "tempoStability": max(0, min(100, math.floor(100 - std / mean * 100 + 0.5))),
     }
 
 
@@ -499,13 +528,8 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
         activation_source = "onset"
 
     # statistics and structured beats
-    intervals = []
-    for i in range(1, len(beats_sec)):
-        dt = beats_sec[i] - beats_sec[i - 1]
-        if 0.15 < dt < 2.5:
-            intervals.append(dt)
-
-    stats = tempo_stats(intervals)
+    times = [round(t, 3) for t in beats_sec]   # as in the JSON: the web app gets the same tempo after a correction
+    stats, beat_bpms = tempo_stats(times), local_bpms(times)
     global_bpm, average_bpm, median_bpm = stats["globalBpm"], stats["averageBpm"], stats["medianBpm"]
     min_bpm, max_bpm, tempo_stability = stats["minBpm"], stats["maxBpm"], stats["tempoStability"]
 
@@ -551,7 +575,6 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
             seen_downbeat = True
 
         delta_ms = int(round((b_time - beats_sec[idx - 1]) * 1000)) if idx > 0 else 0
-        instant_bpm = round(60000.0 / delta_ms, 1) if delta_ms > 150 else global_bpm
 
         item = {
             "id": idx + 1,
@@ -563,7 +586,7 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
             # a downbeat the model did not report (first beat when there are no downbeats) gets the beat value
             "confidence": (beat_confidence(b_time, is_down and idx in downbeat_indices, beat_prob, downbeat_prob)
                            if beat_prob is not None else None),
-            "instantBpm": instant_bpm,
+            "instantBpm": beat_bpms[idx],
             "deltaMs": delta_ms
         }
         structured_beats.append(item)

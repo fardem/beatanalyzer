@@ -1,5 +1,6 @@
 import { AnalysisModel, AnalysisResult, AudioMetadata, BeatItem, ActivationPoint } from '../types/analyzer';
 import { bandEvidence } from './beatEvidence';
+import { localBpms, tempoStats } from './beatStats';
 
 /** An error whose text comes from the language files (key under web.*), translated where it is shown. */
 export class LocalizedError extends Error {
@@ -124,7 +125,7 @@ export async function analyzeAudioFile(
   const { baf, daf, frameRate } = computeActivationFunctions(bands.lowOnset, bands.midOnset, bands.highOnset, bands.frameRate);
 
   onProgress?.(75, 'web.progress.browser_tempo');
-  const globalBpmEstimate = estimateTempoFromActivation(baf, frameRate);
+  const globalBpmEstimate = Math.round(estimateTempoFromActivation(baf, frameRate) * 10) / 10;
 
   onProgress?.(85, 'web.progress.browser_tracking');
   const { beats, downbeats, timeSig } = trackBeatsAndDownbeats(
@@ -136,18 +137,7 @@ export async function analyzeAudioFile(
   );
 
   onProgress?.(95, 'web.progress.browser_stats');
-  const bpms = beats.map((b) => b.instantBpm).filter((b) => b > 30 && b < 300);
-  const averageBpm = bpms.length > 0 ? bpms.reduce((a, b) => a + b, 0) / bpms.length : globalBpmEstimate;
-  const sortedBpms = [...bpms].sort((a, b) => a - b);
-  const medianBpm = sortedBpms.length > 0 ? sortedBpms[Math.floor(sortedBpms.length / 2)] : globalBpmEstimate;
-  const minBpm = sortedBpms.length > 0 ? sortedBpms[0] : globalBpmEstimate;
-  const maxBpm = sortedBpms.length > 0 ? sortedBpms[sortedBpms.length - 1] : globalBpmEstimate;
-
-  // Tempo stability: 100 - standard deviation percentage
-  const stdDev = Math.sqrt(
-    bpms.reduce((sq, n) => sq + Math.pow(n - averageBpm, 2), 0) / (bpms.length || 1)
-  );
-  const tempoStability = Math.max(0, Math.min(100, Math.round(100 - (stdDev / (averageBpm || 1)) * 100)));
+  const tempo = tempoStats(beats.map((b) => b.time), globalBpmEstimate);
 
   // Sample down activation curve for fast rendering (around 800 - 1200 points)
   const activationCurve = downsampleActivationCurve(baf, frameRate, 1000);
@@ -174,12 +164,7 @@ export async function analyzeAudioFile(
     metadata,
     beats,
     downbeats,
-    globalBpm: Math.round(globalBpmEstimate * 10) / 10,
-    averageBpm: Math.round(averageBpm * 10) / 10,
-    medianBpm: Math.round(medianBpm * 10) / 10,
-    minBpm: Math.round(minBpm * 10) / 10,
-    maxBpm: Math.round(maxBpm * 10) / 10,
-    tempoStability,
+    ...tempo,
     timeSignature: timeSig,
     totalBeats,
     totalBars,
@@ -483,27 +468,17 @@ function trackBeatsAndDownbeats(
   const downbeats: BeatItem[] = [];
 
   let currentBar = 1;
+  const times = beatFrames.map((f) => Math.round((f / frameRate) * 1000) / 1000);
+  const bpms = localBpms(times, estimatedBpm);
 
   for (let i = 0; i < beatFrames.length; i++) {
-    const f = beatFrames[i];
-    const time = Math.round((f / frameRate) * 1000) / 1000;
+    const time = times[i];
     
     // Beat index in bar: 1, 2, 3, 4...
     const beatIndexInBar = ((i - bestPhase) % meterBeats + meterBeats) % meterBeats + 1;
     const isDownbeat = beatIndexInBar === 1;
 
-    // Instantaneous BPM based on interval to next beat
-    let instantBpm = estimatedBpm;
-    let deltaMs = 0;
-
-    if (i > 0) {
-      const prevTime = beats[i - 1].time;
-      const intervalSec = time - prevTime;
-      deltaMs = Math.round(intervalSec * 1000);
-      if (intervalSec > 0.15 && intervalSec < 2.0) {
-        instantBpm = Math.round((60 / intervalSec) * 10) / 10;
-      }
-    }
+    const deltaMs = i > 0 ? Math.round((time - times[i - 1]) * 1000) : 0;
 
     if (isDownbeat && i > 0) {
       currentBar++;
@@ -516,7 +491,7 @@ function trackBeatsAndDownbeats(
       barIndex: currentBar,
       isDownbeat,
       confidence: null, // only beat_this gives a confidence
-      instantBpm,
+      instantBpm: bpms[i],
       deltaMs,
     };
 
