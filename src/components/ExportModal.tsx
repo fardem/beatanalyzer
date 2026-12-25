@@ -163,6 +163,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({ result, markerExtras, 
 
         {/* Content Area */}
         <div className="p-6 flex-1 overflow-y-auto font-mono text-xs text-slate-300 space-y-4">
+          {result.engineInfo?.id === 'browser' && (
+            <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-700/60 font-sans text-xs text-amber-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <p>{t('web.app.browser_active')}</p>
+            </div>
+          )}
           {isMdBeatThis && (
             <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-700/60 font-sans text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-start gap-2">

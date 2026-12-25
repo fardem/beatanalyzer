@@ -143,7 +143,8 @@
     "note_mp3_json_zero": "MP3: düzeltme gerekmiyor (dosyada kodlayıcı gecikmesi yok; Resolve gecikmesiz çalar).",
     "color_cue": "Cue işareti",
     "color_section": "Bölüm değişimi",
-    "color_webapp": "Web uygulamasından"
+    "color_webapp": "Web uygulamasından",
+    "reason_no_server": "sunucusuz, yalnızca kaba"
   },
   "web": {
     "app": {
@@ -151,7 +152,9 @@
       "footer_inspired": "Esin kaynağı:",
       "md_active": "md_beat_this ile analiz – yalnızca ticari olmayan kullanım için (CC BY-NC 4.0).",
       "md_fallback": "Yedek etkin ({engine}) – md_beat_this yalnızca ticari olmayan kullanım için (CC BY-NC 4.0).",
-      "setup": "Kurulum"
+      "setup": "Kurulum",
+      "browser_active": "Sunucusuz, tarayıcıda kaba analiz: tempo ve “1” çoğu kez yanlıştır.",
+      "browser_redo": "Sunucuyla yeniden analiz et"
     },
     "common": {
       "cancel": "İptal",
@@ -159,14 +162,12 @@
       "ok": "Anladım"
     },
     "engine": {
-      "browser_result": "Tarayıcı analizi (yedek) – sunucu yok",
-      "browser_tip": "Yerel sunucu olmadan tarayıcı kaba bir analiz yapar.",
+      "browser_result": "kaba tarayıcı analizi",
       "librosa": "librosa (yedek)",
       "librosa_tip": "librosa downbeat algılamaz: her 4. beat “1” sayılır.",
       "licence": "{name}: {license} lisansı",
       "licence_nc": "{name}: {license} lisansı – yalnızca ticari olmayan",
-      "no_server": "sunucu yok – tarayıcı analizi",
-      "no_server_tip": "Yerel sunucu olmadan tarayıcı kaba bir analiz yapar (start.bat'ı çalıştırın).",
+      "no_server": "sunucu yok",
       "reason_analyzer_failed": "analiz modülü yüklenemedi",
       "reason_inference_failed": "analiz başarısız",
       "reason_model_load_failed": "model yüklenemedi",
@@ -177,7 +178,9 @@
       "decode_flac_id3": "“{file}” FLAC dosyası bir ID3 etiketiyle başlıyor (MP3’teki gibi). FLAC biçimi buna izin vermez; tarayıcılar ve DaVinci Resolve bu dosyaları reddeder. Etiketi kaldırın, örn.: ffmpeg -i \"{file}\" -map 0 -c copy yeni.flac",
       "no_server": "Yerel sunucu yanıt vermiyor.",
       "server_failed": "Yerel sunucuda analiz başarısız: {message}",
-      "unexpected": "Beklenmeyen bir hata oluştu."
+      "unexpected": "Beklenmeyen bir hata oluştu.",
+      "server_down": "Yerel sunucu yanıt vermedi. start.bat'ı çalıştırıp yeniden deneyin.",
+      "server_lost": "Yerel sunucu analiz sırasında durdu. start.bat'ı yeniden çalıştırıp tekrar deneyin."
     },
     "export": {
       "attribution_required": "CC BY-NC 4.0 · yayımlarken atıf zorunlu",
@@ -258,7 +261,7 @@
       "step2": "Olasılıklar (BAF ve DAF):",
       "step2_text": "beat_this her kare (20 ms) için beat ve downbeat olasılığını hesaplar.",
       "step3": "Beat ve ölçüler:",
-      "step3_text": "Eğrilerin tepeleri beat ve downbeat olur; ölçüler, tempo ve ölçü türü bunlardan çıkar. Sunucu olmadan tarayıcı kaba bir analiz yapar.",
+      "step3_text": "Eğrilerin tepeleri beat ve downbeat olur; ölçüler, tempo ve ölçü türü bunlardan çıkar. Sunucu olmadan tarayıcı istenirse kaba bir analiz yapabilir.",
       "title": "Modeller ve çalışma şekli",
       "why": "beat_this neler yapar"
     },
@@ -440,7 +443,6 @@
       "badge": "Beat ve downbeat algılama",
       "beat_this_text": "Beat ve downbeat için standart model. Ticari kullanım da serbest.",
       "browse": "göz atın",
-      "browser_active": "Sunucu yok – tarayıcı analizi",
       "choose_model": "Analiz modelini seçin",
       "drop": "Ses dosyasını buraya bırakın veya",
       "drop_hint": "Beat ve ölçüleri algılamak için bir müzik dosyası seçin",
@@ -456,7 +458,11 @@
       "not_installed_fallback": "kurulu değil (yedek etkin)",
       "not_installed_librosa": "kurulu değil (yedek: librosa)",
       "server_connected": "Yerel sunucu bağlı",
-      "title": "Müzik analizi:"
+      "title": "Müzik analizi:",
+      "browser_hint": "Sunucu olmadan tarayıcı yalnızca kaba bir analiz yapar: tempo ve “1” o zaman çoğu kez yanlış olur.",
+      "retry": "Yeniden dene",
+      "use_browser": "Tarayıcıda kaba analiz yap",
+      "no_server": "Sunucu yok – start.bat'ı çalıştırın"
     },
     "wave": {
       "baf_onset": "Beat aktivasyon fonksiyonu (BAF) – model eğri vermediği için burada onset gücünden",

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Activity, AlertTriangle, AudioLines, Layers, ListOrdered, PlayCircle, RotateCcw, Settings, TrendingUp } from 'lucide-react';
 import { AnalysisModel, AnalysisResult, BeatItem, PlaybackSpeed } from './types/analyzer';
-import { analyzeAudioFile, LocalizedError } from './utils/audioAnalyzer';
+import { analyzeAudioFile, LocalizedError, ServerGoneError } from './utils/audioAnalyzer';
 import { useI18n } from './i18n';
 import { BeatPlayer } from './utils/audioPlayer';
 import { BackendHealth, getBackendHealth } from './utils/localBackend';
@@ -44,12 +44,13 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState<AnalysisModel>('beat_this');
   const [mdConfirmedInSession, setMdConfirmedInSession] = useState<boolean>(false);
   const [showMdSetupModal, setShowMdSetupModal] = useState<boolean>(false);
-  const [backendHealth, setBackendHealth] = useState<BackendHealth | null>(null);
+  const [backendHealth, setBackendHealth] = useState<BackendHealth | null | undefined>(undefined);   // undefined: not asked yet
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [stage, setStage] = useState<{ key: string; params?: Record<string, string | number> }>({ key: '' });
   const stageText = stage.key ? t(stage.key, stage.params) : '';
   const [error, setError] = useState<string | null>(null);
+  const [serverGone, setServerGone] = useState<boolean>(false);   // the last analysis failed for lack of a server: offer a choice
   // the decoded audio, for a detailed waveform (the peaks in the result are too coarse when zoomed in)
   const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
   const [smoothBars, setSmoothBars] = useState<boolean>(true);
@@ -121,21 +122,35 @@ export default function App() {
       setActiveBeat(null);
     };
 
-    getBackendHealth().then((health) => {
-      if (health) setBackendHealth(health);
-    });
-
     return () => {
       player.destroy();
       playerRef.current = null;
     };
   }, []);
 
-  // reanalysis: the same file once more with other smoothing settings (server only, decoded audio reused)
+  // the server may start or stop while the page is open: ask at the start and whenever the user comes back to the tab
+  const askServer = useCallback(() => {
+    getBackendHealth().then(setBackendHealth);
+  }, []);
+  useEffect(() => {
+    askServer();
+    window.addEventListener('focus', askServer);
+    return () => window.removeEventListener('focus', askServer);
+  }, [askServer]);
+
+  // reanalysis: the same file once more with other smoothing settings (decoded audio reused);
+  // browser: the rough analysis without the server; ops: these corrections instead of the present ones
   const handleFileSelected = async (
     file: File | Blob,
     name: string,
-    opts: { smooth?: boolean; protect?: number; reanalysis?: boolean; model?: AnalysisModel } = {}
+    opts: {
+      smooth?: boolean;
+      protect?: number;
+      reanalysis?: boolean;
+      model?: AnalysisModel;
+      browser?: boolean;
+      ops?: GridOp[];
+    } = {}
   ) => {
     const smooth = opts.smooth ?? true;
     const protectValue = opts.protect ?? 0.95;
@@ -144,6 +159,7 @@ export default function App() {
     lastFileRef.current = { file, name };
     try {
       setError(null);
+      setServerGone(false);
       setIsAnalyzing(true);
       setProgress(5);
       setStage({ key: 'web.progress.load' });
@@ -163,7 +179,8 @@ export default function App() {
         },
         {
           smoothBars: smooth,
-          requireServer: opts.reanalysis ?? false,
+          browser: opts.browser,
+          onServer: setBackendHealth,
           protect: protectValue,
           audioBuffer: opts.reanalysis ? lastAudioRef.current ?? undefined : undefined,
           model: activeModel,
@@ -181,7 +198,7 @@ export default function App() {
         setCues([]);
       }
       // a re-analysis (smoothing) keeps the corrections; a new file starts without
-      const ops = opts.reanalysis ? gridOpsRef.current : [];
+      const ops = opts.ops ?? (opts.reanalysis ? gridOpsRef.current : []);
       const shown = applyGridOps(analysisResult, ops);
       baseRef.current = analysisResult;
       gridOpsRef.current = ops;
@@ -197,6 +214,10 @@ export default function App() {
       const msg =
         err instanceof LocalizedError ? t(err.key, err.params) : err instanceof Error ? err.message : t('web.error.unexpected');
       setError(msg);
+      if (err instanceof ServerGoneError) {
+        setBackendHealth(null);
+        setServerGone(!opts.reanalysis);
+      }
     } finally {
       setIsAnalyzing(false);
     }
@@ -435,7 +456,9 @@ export default function App() {
     setGridOps([]);
     setResult(null);
     setError(null);
-  }, []);
+    setServerGone(false);
+    askServer();
+  }, [askServer]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-slate-950 font-sans">
@@ -443,7 +466,7 @@ export default function App() {
       <Header
         result={result}
         selectedModel={selectedModel}
-        serverEngine={backendHealth ? backendHealth.models?.[selectedModel] ?? backendHealth.engineInfo ?? null : null}
+        serverEngine={backendHealth && (backendHealth.models?.[selectedModel] ?? backendHealth.engineInfo ?? null)}
         onReset={handleReset}
         onOpenExport={() => setShowExportModal(true)}
         onOpenModelInfo={() => setShowModelInfoModal(true)}
@@ -469,10 +492,32 @@ export default function App() {
             }}
             onOpenMdSetup={() => setShowMdSetupModal(true)}
             backendHealth={backendHealth}
+            onRetry={
+              serverGone && lastFileRef.current
+                ? (browser) => handleFileSelected(lastFileRef.current!.file, lastFileRef.current!.name, { browser })
+                : null
+            }
           />
         ) : (
           <div className="space-y-6 animate-in fade-in duration-300">
-            {result.selectedModel === 'md_beat_this' && (
+            {result.engineInfo?.id === 'browser' ? (
+              <div className="px-3.5 py-2 rounded-xl bg-amber-950/35 border border-amber-600/60 text-xs flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <p className="text-amber-200 font-medium">{isAnalyzing ? stageText : error ?? t('web.app.browser_active')}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isAnalyzing}
+                  onClick={() =>
+                    handleFileSelected(lastFileRef.current!.file, lastFileRef.current!.name, { reanalysis: true, ops: [] })
+                  }
+                  className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                >
+                  {t('web.app.browser_redo')}
+                </button>
+              </div>
+            ) : result.selectedModel === 'md_beat_this' && (
               <div className="px-3.5 py-2 rounded-xl bg-amber-950/35 border border-amber-600/60 text-xs flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -717,7 +762,7 @@ export default function App() {
 
       {showLocalSetupModal && (
         <LocalSetupModal
-          backendHealth={backendHealth}
+          backendHealth={backendHealth ?? null}
           onHealthUpdated={setBackendHealth}
           onClose={() => setShowLocalSetupModal(false)}
         />
@@ -725,7 +770,7 @@ export default function App() {
 
       {showMdSetupModal && (
         <NonCommercialNoticeModal
-          backendHealth={backendHealth}
+          backendHealth={backendHealth ?? null}
           onHealthUpdated={setBackendHealth}
           isInstalled={Boolean(backendHealth?.md_beat_this_installed)}
           alreadyConfirmed={mdConfirmedInSession}

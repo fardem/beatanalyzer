@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { song } from './testFixtures';
-import { generateAudacityLabels, generateMidiBytes, generateResolveMarkerJson } from './exportUtils';
+import { generateAudacityLabels, generateBeatThisJson, generateMidiBytes, generateResolveMarkerJson } from './exportUtils';
 
 const s = song(32, 4, 0, 0.5);   // beats at 0.5, 1.0, ...; a "1" every 4 beats
 
@@ -111,4 +111,12 @@ test('librosa instead of md_beat_this: the JSON names the model that was chosen'
   assert.deepEqual(engine({ selectedModel: 'beat_this' }), engineInfo);
   const md = { ...engineInfo, id: 'md_beat_this' as const, fallbackReason: null };
   assert.deepEqual(engine({ selectedModel: 'md_beat_this', engineInfo: md }), md);
+});
+
+test('JSON export names the engine that really calculated', () => {
+  const json = (id: 'beat_this' | 'librosa' | 'browser') =>
+    JSON.parse(generateBeatThisJson({ ...s, engineInfo: { id, device: null, gpu: null, fallbackReason: null } }));
+  assert.equal(json('browser').engine.id, 'browser');
+  assert.deepEqual([json('beat_this').generator, json('librosa').generator, json('browser').generator],
+    ['CPJKU/beat_this Web Analyzer', 'BeatAnalyzer', 'BeatAnalyzer']);
 });

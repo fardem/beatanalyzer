@@ -32,7 +32,10 @@ export function generateBeatThisJson(result: AnalysisResult): string {
   const exportData = {
     generator: isMdBeatThis
       ? 'BeatAnalyzer (fosfrancesco/md_beat_this · CC BY-NC 4.0)'
-      : 'CPJKU/beat_this Web Analyzer',
+      : result.engineInfo?.id === 'beat_this'
+      ? 'CPJKU/beat_this Web Analyzer'
+      : 'BeatAnalyzer',
+    ...(result.engineInfo ? { engine: result.engineInfo } : {}),
     ...(isMdBeatThis
       ? {
           license: result.license ?? 'CC BY-NC 4.0',

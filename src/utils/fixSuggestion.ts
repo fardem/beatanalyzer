@@ -88,7 +88,7 @@ function fold(result: AnalysisResult, curves: FoldCurves, range: TimeRange | nul
 
 /** Analysis without a model (librosa or the browser). */
 function isFallback(result: AnalysisResult): boolean {
-  return !result.engineInfo || result.engineInfo.id === 'librosa';
+  return !result.engineInfo || result.engineInfo.id === 'librosa' || result.engineInfo.id === 'browser';
 }
 
 const COMMON_BPM: [number, number] = [70, 150];

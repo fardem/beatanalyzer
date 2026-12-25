@@ -146,6 +146,7 @@ local BA = {
       ["plugin.reason_inference_failed"] = "analysis with beat_this failed",
       ["plugin.reason_md_not_installed"] = "md_beat_this not installed",
       ["plugin.reason_model_load_failed"] = "beat_this model could not be loaded",
+      ["plugin.reason_no_server"] = "without the server, rough only",
       ["plugin.reason_not_installed"] = "beat_this not installed",
       ["plugin.remove_confirm"] = "Remove from '{song}': {markers} BeatAnalyzer markers, {tracks} Subtitle Track(s) in the open Timeline, {srt} Subtitle clip(s) in the folder BeatAnalyzer? Markers set by hand stay.",
       ["plugin.remove_done"] = "Removed: {markers} markers, {tracks} Subtitle Track(s), {srt} Subtitle clip(s).",

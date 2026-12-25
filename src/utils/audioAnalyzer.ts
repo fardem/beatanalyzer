@@ -1,12 +1,48 @@
 import { AnalysisModel, AnalysisResult, AudioMetadata, BeatItem, ActivationPoint } from '../types/analyzer';
 import { bandEvidence } from './beatEvidence';
 import { localBpms, tempoStats } from './beatStats';
+import { BackendHealth, getBackendHealth } from './localBackend';
 
 /** An error whose text comes from the language files (key under web.*), translated where it is shown. */
 export class LocalizedError extends Error {
   constructor(public key: string, public params: Record<string, string | number> = {}) {
     super(key);
   }
+}
+
+/** The server does not answer before the analysis (down) or stopped in the middle of it (lost). */
+export class ServerGoneError extends LocalizedError {
+  constructor(public when: 'down' | 'lost') {
+    super(`web.error.server_${when}`);
+  }
+}
+
+/** Analysis in the local server; the answer is its JSON. */
+export async function analyzeOnServer(
+  file: File | Blob,
+  fileName: string,
+  options: { model: AnalysisModel; smoothBars?: boolean; protect?: number }
+): Promise<AnalysisResult> {
+  const formData = new FormData();
+  formData.append('audio', file, fileName);
+  const params = new URLSearchParams();
+  if (options.smoothBars === false) params.set('smoothBars', '0');
+  if (options.protect !== undefined) params.set('protect', String(options.protect));
+  if (options.model !== 'beat_this') params.set('model', options.model);
+  const url = params.toString() ? `/api/analyze?${params}` : '/api/analyze';
+  let resp: Response;
+  let data;
+  try {
+    resp = await fetch(url, { method: 'POST', body: formData });
+    data = await resp.json().catch((err) => {
+      if (resp.ok) throw err;
+      return null;
+    });
+  } catch {
+    throw new ServerGoneError('lost');
+  }
+  if (!resp.ok) throw new LocalizedError('web.error.server_failed', { message: data?.error || `HTTP ${resp.status}` });
+  return data;
 }
 
 /**
@@ -22,11 +58,12 @@ export async function analyzeAudioFile(
   fileName: string = 'audio.mp3',
   // stage: key under web.progress.* of the language files, params for its placeholders
   onProgress?: (progress: number, stage: string, params?: Record<string, string | number>) => void,
-  // requireServer: no silent fallback to the browser analysis (re-analysis of a server result)
+  // browser: the rough analysis in the browser, only when the user asked for it; onServer: the server state found
   // protect: protection of clear "1"s for the smoothing (0.5 ... 1); audioBuffer: already decoded, skip decoding
   options: {
     smoothBars?: boolean;
-    requireServer?: boolean;
+    browser?: boolean;
+    onServer?: (health: BackendHealth | null) => void;
     protect?: number;
     audioBuffer?: AudioBuffer;
     model?: AnalysisModel;
@@ -34,6 +71,12 @@ export async function analyzeAudioFile(
 ): Promise<{ result: AnalysisResult; audioBuffer: AudioBuffer }> {
   const model: AnalysisModel = options.model === 'md_beat_this' ? 'md_beat_this' : 'beat_this';
   const modelLabel = model === 'md_beat_this' ? 'Masked Diffusion md_beat_this' : 'CPJKU beat_this';
+  if (!options.browser) {
+    onProgress?.(2, 'web.progress.connect', { model: modelLabel });
+    const health = await getBackendHealth();
+    options.onServer?.(health);
+    if (!health) throw new ServerGoneError('down');
+  }
   let audioBuffer: AudioBuffer;
   let head: Uint8Array | null = null;
   try {
@@ -63,58 +106,15 @@ export async function analyzeAudioFile(
   onProgress?.(30, 'web.progress.waveform');
   const waveformPeaks = extractWaveformPeaks(audioBuffer, 2400);
 
-  // is the local Python server running (e.g. started by install_and_run.bat)?
-  let pythonResult: AnalysisResult | null = null;
-  // the server answered: an error of its analysis is shown, never replaced by the browser analysis without a word
-  // (test 0.2.3: an m4a failed on the server and the browser silently computed a much worse result)
-  let serverError: Error | null = null;
-  try {
-    const healthCheck = await fetch('/api/health', { signal: AbortSignal.timeout(3000) });
-    const healthContentType = healthCheck.headers.get('content-type') || '';
-    const healthData =
-      healthCheck.ok && healthContentType.includes('application/json')
-        ? await healthCheck.json().catch(() => null)
-        : null;
-    if (healthData && typeof healthData === 'object' && 'status' in healthData) {
-      onProgress?.(40, 'web.progress.connect', { model: modelLabel });
-      const formData = new FormData();
-      formData.append('audio', file, fileName);
-
-      onProgress?.(65, 'web.progress.inference', { model: modelLabel });
-      const params = new URLSearchParams();
-      if (options.smoothBars === false) params.set('smoothBars', '0');
-      if (options.protect !== undefined) params.set('protect', String(options.protect));
-      if (model !== 'beat_this') params.set('model', model);
-      const url = params.toString() ? `/api/analyze?${params}` : '/api/analyze';
-      const apiResp = await fetch(url, { method: 'POST', body: formData });
-      if (apiResp.ok) {
-        const data = await apiResp.json();
-        const rawPeaks = data.waveformPeaks;
-        const peaks = Array.isArray(rawPeaks) ? new Float32Array(rawPeaks) : waveformPeaks;
-
-        pythonResult = {
-          ...data,
-          selectedModel: data.selectedModel ?? model,
-          waveformPeaks: peaks.length > 0 ? peaks : waveformPeaks,
-        };
-      } else {
-        const body = await apiResp.json().catch(() => null);
-        serverError = new LocalizedError('web.error.server_failed', {
-          message: body?.error || `HTTP ${apiResp.status}`,
-        });
-      }
-    } else if (options.requireServer) {
-      throw new LocalizedError('web.error.no_server');
-    }
-  } catch (err) {
-    if (options.requireServer) throw err;
-    // no local server -> the browser analysis takes over (the banner shows "fallback active")
-  }
-  if (serverError) throw serverError;
-
-  if (pythonResult) {
+  if (!options.browser) {
+    onProgress?.(65, 'web.progress.inference', { model: modelLabel });
+    const data = await analyzeOnServer(file, fileName, { model, smoothBars: options.smoothBars, protect: options.protect });
+    const peaks = Array.isArray(data.waveformPeaks) ? new Float32Array(data.waveformPeaks) : waveformPeaks;
     onProgress?.(100, 'web.progress.done_model', { model: modelLabel });
-    return { result: pythonResult, audioBuffer };
+    return {
+      result: { ...data, selectedModel: data.selectedModel ?? model, waveformPeaks: peaks.length > 0 ? peaks : waveformPeaks },
+      audioBuffer,
+    };
   }
 
   onProgress?.(45, 'web.progress.browser_flux');
@@ -158,7 +158,7 @@ export async function analyzeAudioFile(
 
   const result: AnalysisResult = {
     engine: model === 'md_beat_this' ? 'Browser MIR (Fallback, md_beat_this)' : 'Browser MIR (Fallback)',
-    engineInfo: { id: 'librosa', device: null, gpu: null, fallbackReason: 'not_installed' },
+    engineInfo: { id: 'browser', device: null, gpu: null, fallbackReason: 'no_server' },
     selectedModel: model,
     metadata,
     beats,

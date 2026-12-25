@@ -142,7 +142,8 @@
     "note_mp3_json_zero": "MP3: kein Ausgleich nötig (die Datei hat keinen Encoder-Vorlauf; Resolve spielt sie ohne Verzögerung ab).",
     "color_cue": "Cue-Marke",
     "color_section": "Abschnittswechsel",
-    "color_webapp": "Aus der Web-App"
+    "color_webapp": "Aus der Web-App",
+    "reason_no_server": "ohne Server, nur grob berechnet"
   },
   "web": {
     "app": {
@@ -150,7 +151,9 @@
       "footer_inspired": "Inspiriert von",
       "md_active": "Analyse mit md_beat_this – nur für nicht-kommerzielle Nutzung (CC BY-NC 4.0).",
       "md_fallback": "Ersatz aktiv ({engine}) – md_beat_this nur für nicht-kommerzielle Zwecke (CC BY-NC 4.0).",
-      "setup": "Einrichtung"
+      "setup": "Einrichtung",
+      "browser_active": "Grob im Browser berechnet, ohne Server: Tempo und „1“ stimmen oft nicht.",
+      "browser_redo": "Mit dem Server neu analysieren"
     },
     "common": {
       "cancel": "Abbrechen",
@@ -158,14 +161,12 @@
       "ok": "Verstanden"
     },
     "engine": {
-      "browser_result": "Browser-Analyse (Ersatz) – kein Server",
-      "browser_tip": "Ohne lokalen Server rechnet der Browser grob nach.",
+      "browser_result": "grobe Browser-Analyse",
       "librosa": "librosa (Ersatz)",
       "librosa_tip": "librosa erkennt keine Downbeats: jeder 4. Beat gilt als „1“.",
       "licence": "{name}: Lizenz {license}",
       "licence_nc": "{name}: Lizenz {license} – nur nicht-kommerziell",
-      "no_server": "kein Server – Browser-Analyse",
-      "no_server_tip": "Ohne lokalen Server rechnet der Browser grob nach (start.bat starten).",
+      "no_server": "kein Server",
       "reason_analyzer_failed": "Analyzer nicht geladen",
       "reason_inference_failed": "Analyse gescheitert",
       "reason_model_load_failed": "Modell nicht geladen",
@@ -176,7 +177,9 @@
       "decode_flac_id3": "Die FLAC-Datei „{file}“ beginnt mit einem ID3-Tag (wie bei MP3). Das ist im FLAC-Format nicht vorgesehen; Browser und DaVinci Resolve lehnen solche Dateien ab. Tag entfernen, z. B.: ffmpeg -i \"{file}\" -map 0 -c copy neu.flac",
       "no_server": "Der lokale Server antwortet nicht.",
       "server_failed": "Analyse im lokalen Server fehlgeschlagen: {message}",
-      "unexpected": "Ein unerwarteter Fehler ist aufgetreten."
+      "unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
+      "server_down": "Der lokale Server hat nicht geantwortet. Starte start.bat und versuche es noch einmal.",
+      "server_lost": "Der lokale Server ist während der Analyse ausgefallen. Starte start.bat neu und versuche es noch einmal."
     },
     "export": {
       "attribution_required": "CC BY-NC 4.0 · Namensnennung bei Veröffentlichung erforderlich",
@@ -257,7 +260,7 @@
       "step2": "Wahrscheinlichkeiten (BAF und DAF):",
       "step2_text": "beat_this berechnet je Frame (20 ms) die Wahrscheinlichkeit für einen Beat und für einen Downbeat.",
       "step3": "Beats und Takte:",
-      "step3_text": "Die Spitzen der Kurven werden zu Beats und Downbeats; daraus folgen Takte, Tempo und Taktart. Ohne Server rechnet der Browser grob nach.",
+      "step3_text": "Die Spitzen der Kurven werden zu Beats und Downbeats; daraus folgen Takte, Tempo und Taktart. Ohne Server kann der Browser auf Wunsch eine grobe Analyse rechnen.",
       "title": "Modelle und Funktionsweise",
       "why": "Was beat_this kann"
     },
@@ -439,7 +442,6 @@
       "badge": "Beat- und Downbeat-Erkennung",
       "beat_this_text": "Standard-Modell für Beats und Downbeats. Auch kommerziell nutzbar.",
       "browse": "durchsuchen",
-      "browser_active": "Kein Server – Browser-Analyse",
       "choose_model": "Analyse-Modell auswählen",
       "drop": "Audiodatei hier ablegen oder",
       "drop_hint": "Wähle eine Musikdatei für die Erkennung von Beats und Takten",
@@ -455,7 +457,11 @@
       "not_installed_fallback": "nicht installiert (Ersatz aktiv)",
       "not_installed_librosa": "nicht installiert (Ersatz: librosa)",
       "server_connected": "Lokaler Server verbunden",
-      "title": "Musik analysieren mit"
+      "title": "Musik analysieren mit",
+      "browser_hint": "Ohne Server rechnet der Browser nur grob: Tempo und „1“ stimmen dann oft nicht.",
+      "retry": "Erneut versuchen",
+      "use_browser": "Grob im Browser rechnen",
+      "no_server": "Kein Server – start.bat starten"
     },
     "wave": {
       "baf_onset": "Beat Activation Function (BAF) – hier aus der Onset-Stärke, weil das Modell keine Kurve liefert",

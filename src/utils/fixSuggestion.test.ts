@@ -88,18 +88,19 @@ test('grid on the off-beats (all attacks between the beats): suggests a half-bea
   assert.ok(s.ops.some((o) => o.kind === 'half'), JSON.stringify(s.ops));
 });
 
-const engine = (id: 'beat_this' | 'md_beat_this' | 'librosa', activationSource: 'beat_this' | 'onset') =>
+const engine = (id: 'beat_this' | 'md_beat_this' | 'librosa' | 'browser', activationSource: 'beat_this' | 'onset') =>
   ({ engineInfo: { id, device: null, gpu: null, fallbackReason: null }, activationSource });
 const BEAT_THIS = engine('beat_this', 'beat_this');
 const MD_BEAT_THIS = engine('md_beat_this', 'onset');   // md_beat_this gives no curve of its own
 const LIBROSA = engine('librosa', 'onset');
+const BROWSER = engine('browser', 'onset');
 const kinds = (s: FixSuggestion | null) => (s ? s.ops.map((o) => o.kind) : null);
 
-test('tempo steps at 120 BPM: only for librosa, not for a model', () => {
+test('tempo steps at 120 BPM: only for librosa and the browser, not for a model', () => {
   const r = song(128, 4, 0, 0.5);
   const c = curves(r.metadata.duration, at(128, 0.5, 8, [0]), at(128, 0.5, 8, [2, 6]));
   for (const model of [BEAT_THIS, MD_BEAT_THIS]) assert.ok(!kinds(suggestFix({ ...r, ...model }, c, null))?.includes('tempo'));
-  assert.ok(kinds(suggestFix({ ...r, ...LIBROSA }, c, null))?.includes('tempo'));
+  for (const model of [LIBROSA, BROWSER]) assert.ok(kinds(suggestFix({ ...r, ...model }, c, null))?.includes('tempo'));
 });
 
 test('waltz with an even bass: no "4 beats per bar"', () => {

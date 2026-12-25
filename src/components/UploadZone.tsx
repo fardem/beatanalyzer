@@ -22,7 +22,10 @@ interface UploadZoneProps {
   selectedModel: AnalysisModel;
   onSelectModel: (model: AnalysisModel) => void;
   onOpenMdSetup: () => void;
-  backendHealth: BackendHealth | null;
+  /** null: no server; undefined: not asked yet */
+  backendHealth: BackendHealth | null | undefined;
+  /** the server is gone: analyse the same file again, with the server or roughly in the browser */
+  onRetry: ((browser: boolean) => void) | null;
 }
 
 export const UploadZone: React.FC<UploadZoneProps> = ({
@@ -35,6 +38,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
   onSelectModel,
   onOpenMdSetup,
   backendHealth,
+  onRetry,
 }) => {
   const { t, pctValue } = useI18n();
   const [isDragOver, setIsDragOver] = useState(false);
@@ -102,8 +106,8 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               {t('web.upload.choose_model')}
             </h3>
           </div>
-          <span className="text-[11px] text-slate-500">
-            {backendHealth ? t('web.upload.server_connected') : t('web.upload.browser_active')}
+          <span className={`text-[11px] ${backendHealth === null ? 'text-rose-300' : 'text-slate-500'}`}>
+            {backendHealth ? t('web.upload.server_connected') : backendHealth === null ? t('web.upload.no_server') : ''}
           </span>
         </div>
 
@@ -217,11 +221,32 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
 
       {/* Error Banner */}
       {error && (
-        <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-800/80 text-rose-300 text-sm flex items-start gap-3 shadow-lg">
+        <div role="alert" className="p-4 rounded-xl bg-rose-950/50 border border-rose-800/80 text-rose-300 text-sm flex items-start gap-3 shadow-lg">
           <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-rose-200">{t('web.upload.error_title')}</p>
             <p className="text-xs text-rose-300/90 mt-0.5">{error}</p>
+            {onRetry && (
+              <>
+                <p className="text-xs text-rose-300/90 mt-2">{t('web.upload.browser_hint')}</p>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={() => onRetry(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-cyan-700 hover:bg-cyan-600 cursor-pointer"
+                  >
+                    {t('web.upload.retry')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRetry(true)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer"
+                  >
+                    {t('web.upload.use_browser')}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

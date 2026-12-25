@@ -168,13 +168,16 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
             />
           </label>
         )}
-        {/* progress or error: one line of fixed height, the full text in the tooltip */}
+        {/* progress or error of a new smoothing: one line of fixed height, the full text in the tooltip; a browser result
+            has its own bar for it */}
+        {canSmooth && (
         <div
           className={`text-[10px] mt-1 h-[1lh] truncate ${busy ? 'text-purple-300' : 'text-rose-400'}`}
           title={busy ? busyText ?? '' : error ? t('web.metrics.reanalysis_failed', { message: error }) : ''}
         >
           {busy ? busyText : error ? t('web.metrics.reanalysis_failed', { message: error }) : ''}
         </div>
+        )}
       </div>
 
       {/* 3. Bars */}

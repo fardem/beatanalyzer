@@ -697,6 +697,7 @@ class ResolveScriptTests(unittest.TestCase):
         self.load_lang("de")
         t = lambda d: self.M.engine_text(self.lua.table_from(d))
         self.assertEqual(t({"id": "librosa", "fallbackReason": "not_installed"}), "librosa – beat_this nicht installiert")
+        self.assertEqual(t({"id": "browser", "fallbackReason": "no_server"}), "browser – ohne Server, nur grob berechnet")
         self.assertIsNone(self.M.engine_text(None))
 
     def test_engine_text_md_beat_this(self):

@@ -142,7 +142,8 @@
     "note_mp3_json_zero": "MP3: no correction needed (the file has no encoder delay; Resolve plays it on time).",
     "color_cue": "Cue mark",
     "color_section": "Section change",
-    "color_webapp": "From the web app"
+    "color_webapp": "From the web app",
+    "reason_no_server": "without the server, rough only"
   },
   "web": {
     "app": {
@@ -150,7 +151,9 @@
       "footer_inspired": "Inspired by",
       "md_active": "Analysis with md_beat_this – for non-commercial use only (CC BY-NC 4.0).",
       "md_fallback": "Fallback active ({engine}) – md_beat_this for non-commercial use only (CC BY-NC 4.0).",
-      "setup": "Setup"
+      "setup": "Setup",
+      "browser_active": "Rough browser analysis without the server: tempo and “1” are often wrong.",
+      "browser_redo": "Analyse again with the server"
     },
     "common": {
       "cancel": "Cancel",
@@ -158,14 +161,12 @@
       "ok": "Got it"
     },
     "engine": {
-      "browser_result": "Browser analysis (fallback) – no server",
-      "browser_tip": "Without a local server the browser makes a rough analysis.",
+      "browser_result": "rough browser analysis",
       "librosa": "librosa (fallback)",
       "librosa_tip": "librosa does not detect downbeats: every 4th beat counts as the “1”.",
       "licence": "{name}: licence {license}",
       "licence_nc": "{name}: licence {license} – non-commercial only",
-      "no_server": "no server – browser analysis",
-      "no_server_tip": "Without a local server the browser makes a rough analysis (run start.bat).",
+      "no_server": "no server",
       "reason_analyzer_failed": "analyzer not loaded",
       "reason_inference_failed": "analysis failed",
       "reason_model_load_failed": "model not loaded",
@@ -176,7 +177,9 @@
       "decode_flac_id3": "The FLAC file “{file}” starts with an ID3 tag (as used in MP3). FLAC does not allow this; browsers and DaVinci Resolve reject such files. Remove the tag, e.g.: ffmpeg -i \"{file}\" -map 0 -c copy fixed.flac",
       "no_server": "The local server does not answer.",
       "server_failed": "Analysis in the local server failed: {message}",
-      "unexpected": "An unexpected error occurred."
+      "unexpected": "An unexpected error occurred.",
+      "server_down": "The local server did not answer. Run start.bat and try again.",
+      "server_lost": "The local server stopped during the analysis. Run start.bat again and try once more."
     },
     "export": {
       "attribution_required": "CC BY-NC 4.0 · attribution required when publishing",
@@ -257,7 +260,7 @@
       "step2": "Probabilities (BAF and DAF):",
       "step2_text": "beat_this computes for every frame (20 ms) the probability of a beat and of a downbeat.",
       "step3": "Beats and bars:",
-      "step3_text": "The peaks of the curves become beats and downbeats; bars, tempo and time signature follow from them. Without a server the browser makes a rough analysis.",
+      "step3_text": "The peaks of the curves become beats and downbeats; bars, tempo and time signature follow from them. Without the server the browser can make a rough analysis on request.",
       "title": "Models and how it works",
       "why": "What beat_this does"
     },
@@ -439,7 +442,6 @@
       "badge": "Beat and downbeat detection",
       "beat_this_text": "Standard model for beats and downbeats. Also for commercial use.",
       "browse": "browse",
-      "browser_active": "No server – browser analysis",
       "choose_model": "Choose the analysis model",
       "drop": "Drop an audio file here or",
       "drop_hint": "Choose a music file to detect beats and bars",
@@ -455,7 +457,11 @@
       "not_installed_fallback": "not installed (fallback active)",
       "not_installed_librosa": "not installed (fallback: librosa)",
       "server_connected": "Local server connected",
-      "title": "Analyse music with"
+      "title": "Analyse music with",
+      "browser_hint": "Without the server the browser only makes a rough analysis: tempo and “1” are then often wrong.",
+      "retry": "Try again",
+      "use_browser": "Rough analysis in the browser",
+      "no_server": "No server – run start.bat"
     },
     "wave": {
       "baf_onset": "Beat activation function (BAF) – here from the onset strength, as the model gives no curve",
