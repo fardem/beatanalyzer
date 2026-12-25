@@ -267,17 +267,6 @@ export default function App() {
     setIsPlaying(true);
   }, [result]);
 
-  // double-click on the blue frame: play the section in view from its start (test 0.6.0, point 12)
-  const handlePlayFrom = useCallback(
-    (time: number) => {
-      if (!playerRef.current || !result) return;
-      playerRef.current.play(time);
-      setIsPlaying(true);
-      setCurrentTime(time);
-    },
-    [result]
-  );
-
   const handlePause = useCallback(() => {
     if (!playerRef.current) return;
     playerRef.current.pause();
@@ -300,6 +289,12 @@ export default function App() {
     playerRef.current.seek(targetTime);
     setCurrentTime(targetTime);
   }, [loopRange, loopMode, applyLoop]);
+
+  // beat table and double-click on the blue frame: play from here (the jump first: it may end the loop)
+  const handlePlayFrom = useCallback((time: number) => {
+    handleSeek(time);
+    handlePlay();
+  }, [handleSeek, handlePlay]);
 
   // off -> section of the waveform (skipped when it shows the whole song) -> whole song -> off
   const handleCycleLoop = useCallback(() => {
@@ -806,7 +801,7 @@ export default function App() {
                       <BeatTable
                         result={result}
                         currentTime={currentTime}
-                        onSeek={handleSeek}
+                        onPlayFrom={handlePlayFrom}
                         onUpdateBeats={handleUpdateBeats}
                         onEditBeat={(op) => handleApplyOps([op])}
                         onUndoGrid={handleUndoGrid}

@@ -6,7 +6,7 @@ import { Search, Play, ChevronLeft, ChevronRight, Plus, RotateCcw, Trash2, Undo2
 interface BeatTableProps {
   result: AnalysisResult;
   currentTime: number;
-  onSeek: (time: number) => void;
+  onPlayFrom: (time: number) => void;
   onUpdateBeats: (beats: BeatItem[]) => void;
   /** add a beat (between this and the next one) or remove one; replayable correction steps */
   onEditBeat?: (op: { kind: 'insert'; time: number } | { kind: 'delete'; time: number }) => void;
@@ -19,7 +19,7 @@ interface BeatTableProps {
 export const BeatTable: React.FC<BeatTableProps> = ({
   result,
   currentTime,
-  onSeek,
+  onPlayFrom,
   onUpdateBeats,
   onEditBeat,
   onUndoGrid,
@@ -281,7 +281,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
 
                   <td className="py-2 px-3 text-right space-x-1">
                     <button
-                      onClick={() => onSeek(b.time)}
+                      onClick={() => onPlayFrom(b.time)}
                       className="p-1 rounded bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white transition-colors cursor-pointer"
                       title={t('web.table.play_from')}
                     >
