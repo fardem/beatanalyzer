@@ -15,7 +15,13 @@ concurrency:
   group: release-${{ github.ref_name }}
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   zip:
+    needs: tests   # the updater offers every published ZIP: no ZIP from a commit whose tests fail
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,5 +35,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Changes: see CHANGELOG.md"
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "$(python3 scripts/version.py --notes)"
           gh release upload "$GITHUB_REF_NAME" BeatAnalyzer.zip --clobber
