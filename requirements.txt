@@ -13,8 +13,8 @@ av>=12.0
 torch>=2.0.0
 torchaudio>=2.0.0
 
-# CPJKU beat_this Transformer Modell direkt von GitHub
-git+https://github.com/CPJKU/beat_this.git#egg=beat_this
+# CPJKU beat_this (PyPI; raise it here and in install_and_run.bat)
+beat-this==1.1.0
 
 # Optional: Masked Diffusion (fosfrancesco/md_beat_this) - NON-COMMERCIAL use only (CC BY-NC 4.0)!
 # Needs ffmpeg (folder can be set in the web app):

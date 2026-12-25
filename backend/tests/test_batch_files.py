@@ -46,6 +46,15 @@ class BatchFileTests(unittest.TestCase):
         self.assertIn("import numpy", text)
         self.assertIn("beat_this.inference", text)   # the module the analyzer imports
 
+    def test_beat_this_is_pinned_on_pypi_and_needs_no_git(self):
+        def read(name):
+            return (ROOT / name).read_text(encoding="utf-8")
+        pin = re.search(r"^beat-this==\d+\.\d+\.\d+$", read("requirements.txt"), re.M)
+        self.assertIsNotNone(pin)
+        self.assertIn(f'install "{pin.group()}"', read("install_and_run.bat"))
+        for name in ("requirements.txt", "install_and_run.bat", "install_and_run.sh", "debug_system.bat"):
+            self.assertNotRegex(read(name), r"(?i)\bgit\b", name)
+
 
 if __name__ == "__main__":
     unittest.main()

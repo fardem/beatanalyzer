@@ -176,22 +176,13 @@ if !errorlevel! neq 0 (
     echo   [OK] PyTorch ready.
 )
 
-echo   - Checking Git and CPJKU beat_this...
-where git >nul 2>&1
-if !errorlevel! equ 0 (
-    echo   Git found. Installing CPJKU beat_this from GitHub...
-    !VENV_PIP! install "git+https://github.com/CPJKU/beat_this.git" >> "%LOGFILE%" 2>&1
-    if !errorlevel! equ 0 (
-        echo   [OK] CPJKU beat_this installed.
-        echo   [OK] beat_this installed from GitHub. >> "%LOGFILE%"
-    ) else (
-        echo   [WARNING] beat_this could not be installed, see install_log.txt.
-        echo   [WARNING] pip install of beat_this failed. >> "%LOGFILE%"
-    )
+echo   - Installing CPJKU beat_this...
+!VENV_PIP! install "beat-this==1.1.0" >> "%LOGFILE%" 2>&1
+if !errorlevel! neq 0 (
+    echo   [WARNING] beat_this could not be installed, see install_log.txt.
+    echo   [WARNING] pip install of beat_this failed. >> "%LOGFILE%"
 ) else (
-    echo   [WARNING] Git not found - beat_this cannot be installed.
-    echo   [WARNING] Install Git: https://git-scm.com/download/win and then run this file again.
-    echo   [WARNING] Git not installed, beat_this missing. >> "%LOGFILE%"
+    echo   [OK] CPJKU beat_this installed.
 )
 
 :: ----------------------------------------------------------------------
@@ -222,8 +213,8 @@ if !errorlevel! neq 0 (
     color 0E
     echo.
     echo [WARNING] beat_this is NOT available. BeatAnalyzer then uses librosa - less exact,
-    echo           without confidence. Common causes: Git missing, no internet connection, or a
-    echo           BeatAnalyzer server ran during the installation. Details in install_log.txt.
+    echo           without confidence. Common causes: no internet connection, or a BeatAnalyzer
+    echo           server ran during the installation. Details in install_log.txt.
     echo [WARNING] beat_this cannot be loaded. >> "%LOGFILE%"
     echo.
     echo Press any key to start anyway with librosa - or close the window.

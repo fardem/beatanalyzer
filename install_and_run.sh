@@ -21,7 +21,7 @@ source venv/bin/activate
 
 echo "[3/4] Installing dependencies..."
 pip install --upgrade pip
-pip install -r requirements.txt || pip install fastapi uvicorn[standard] python-multipart pydantic numpy scipy librosa soundfile torch torchaudio
+pip install -r requirements.txt
 
 if [ ! -f "dist/index.html" ] && command -v npm &> /dev/null; then
     echo "[4/4] Building the frontend..."

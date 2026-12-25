@@ -3,6 +3,7 @@ Diagnostic script of BeatAnalyzer (debug_system.bat)
 Checks all Python modules and prints system information.
 """
 
+import importlib.metadata
 import sys
 
 print("--- System ---")
@@ -23,12 +24,22 @@ modules_to_test = [
     ("md_beat_this (non-commercial)", "md_beat_this"),
 ]
 
+
+def version_of(mod: str, module) -> str:
+    """Version of a module: beat_this has no __version__, the installed package knows it."""
+    if hasattr(module, "__version__"):
+        return module.__version__
+    try:
+        return importlib.metadata.version(mod)
+    except importlib.metadata.PackageNotFoundError:
+        return "OK"
+
+
 print("\n--- Modules ---")
 for name, mod in modules_to_test:
     try:
         m = __import__(mod)
-        ver = getattr(m, "__version__", "OK")
-        print(f"  [OK]      {name:30} (version {ver})")
+        print(f"  [OK]      {name:30} (version {version_of(mod, m)})")
     except Exception as e:
         print(f"  [MISSING] {name:30} ({e})")
 
