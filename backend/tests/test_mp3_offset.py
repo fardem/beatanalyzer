@@ -2,10 +2,17 @@
 
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import mp3_offset  # noqa: E402
+
+
+def id3_tag(size: int, footer: bool = False) -> bytes:
+    """ID3v2 tag with `size` zero bytes as its content."""
+    head = b"ID3\x04\x00" + bytes([0x10 if footer else 0]) + bytes((size >> s) & 0x7F for s in (21, 14, 7, 0))
+    return head + bytes(size) + (b"3DI" + head[3:] if footer else b"")
 
 
 def frame(version_bits=0b11, rate_index=0, mono=False, tag=b"Info", lame_delay=576, id3=0):
@@ -21,10 +28,7 @@ def frame(version_bits=0b11, rate_index=0, mono=False, tag=b"Info", lame_delay=5
             lame[21] = lame_delay >> 4
             lame[22] = (lame_delay & 0xF) << 4
             body += lame
-    prefix = b""
-    if id3:
-        prefix = b"ID3\x04\x00\x00" + bytes([0, 0, (id3 >> 7) & 0x7F, id3 & 0x7F]) + bytes(id3)
-    return prefix + bytes(body) + bytes(400)
+    return (id3_tag(id3) if id3 else b"") + bytes(body) + bytes(400)
 
 
 class Mp3OffsetTests(unittest.TestCase):
@@ -49,6 +53,24 @@ class Mp3OffsetTests(unittest.TestCase):
     def test_not_an_mp3(self):
         self.assertEqual(mp3_offset.offset_from_bytes(b"RIFF" + bytes(500)), 0.0)
         self.assertEqual(mp3_offset.resolve_offset("/does/not/exist.mp3"), 0.0)
+
+    def test_large_cover_in_front_of_the_music(self):
+        tags = {"300 KB": id3_tag(300 * 1024), "2 MB": id3_tag(2 * 1024 * 1024),
+                "two tags": id3_tag(1024 * 1024, footer=True) + id3_tag(300 * 1024),
+                "empty space behind the tag": id3_tag(1000) + bytes(100 * 1024)}
+        for name, tag in tags.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "cover.mp3")
+                with open(path, "wb") as f:
+                    f.write(tag + frame())
+                self.assertAlmostEqual(mp3_offset.resolve_offset(path) * 1000, 51.18, places=2)
+
+    def test_file_that_ends_inside_the_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "cut.mp3")
+            with open(path, "wb") as f:
+                f.write(id3_tag(300 * 1024)[:5000])
+            self.assertEqual(mp3_offset.resolve_offset(path), 0.0)
 
 
 if __name__ == "__main__":
