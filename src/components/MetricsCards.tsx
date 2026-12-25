@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnalysisResult } from '../types/analyzer';
 import { Gauge, Clock, Radio, Music, Zap, Disc3 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { intervalJitterMs } from '../utils/beatStats';
+import { hasTempoDrift, intervalJitterMs } from '../utils/beatStats';
 import { ValueTooltip } from './DiagramInfoTooltip';
 
 interface MetricsCardsProps {
@@ -83,6 +83,8 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
   const meterText = meter(`${result.timeSignature.numerator}/${result.timeSignature.denominator}`);
 
   const jitter = useMemo(() => intervalJitterMs(result.beats), [result.beats]);
+  const jitterText = jitter === 0 ? t('web.metrics.jitter_even') : t('web.metrics.jitter', { ms: num(jitter ?? 0, 1) });
+  const drift = useMemo(() => hasTempoDrift(result), [result]);
   const beatGapMs = Math.round(60000 / result.globalBpm);
 
   return (
@@ -210,11 +212,11 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
           </span>
         </div>
         <div className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
-          {result.tempoStability > 92
+          {drift
+            ? t('web.metrics.stability_varies')
+            : result.tempoStability > 92
             ? t('web.metrics.stability_click')
-            : result.tempoStability > 80
-            ? t('web.metrics.stability_groove')
-            : t('web.metrics.stability_varies')}
+            : t('web.metrics.stability_groove')}
         </div>
       </div>
 
@@ -235,8 +237,8 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
         </div>
         <div className="text-[11px] text-slate-400 mt-1 leading-snug line-clamp-2">
           {jitter !== null ? (
-            <ValueTooltip title={t('web.metrics.jitter', { ms: num(jitter, 1) })} body={t('web.metrics.jitter_tip')}>
-              <span>{t('web.metrics.jitter', { ms: num(jitter, 1) })}</span>
+            <ValueTooltip title={jitterText} body={t('web.metrics.jitter_tip')}>
+              <span>{jitterText}</span>
             </ValueTooltip>
           ) : null}
         </div>

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BeatItem } from '../types/analyzer';
-import { intervalJitterMs, localBpms, tempoStats } from './beatStats';
+import { hasTempoDrift, intervalJitterMs, localBpms, tempoStats } from './beatStats';
 import { computeTempoHistogram } from './beatEvidence';
 
 const beats = (times: number[]): BeatItem[] =>
@@ -13,9 +13,9 @@ test('an even grid does not wobble', () => {
   assert.equal(intervalJitterMs(beats(grid(20, 0.5))), 0);
 });
 
-test('every 2nd beat 5 ms late: intervals swing by ±5 ms', () => {
-  const j = intervalJitterMs(beats(grid(21, 0.5, 0.005)))!;
-  assert.ok(Math.abs(j - 5) < 0.5, `jitter ${j}`);
+test('every 2nd beat 20 ms late: intervals swing by ±20 ms', () => {
+  const j = intervalJitterMs(beats(grid(21, 0.5, 0.02)))!;
+  assert.ok(Math.abs(j - 20) < 0.5, `jitter ${j}`);
 });
 
 test('a gap (missing beat) or tempo jump does not count', () => {
@@ -81,4 +81,35 @@ test('tempo histogram: one peak at the main tempo', () => {
   const bpms = localBpms(times);
   const h = computeTempoHistogram(beats(times).map((b, i) => ({ ...b, instantBpm: bpms[i] })), 128);
   assert.deepEqual([h.primaryBpm, h.primarySharePct, h.secondaryBpm], [128, 100, null]);
+});
+
+test('the 20 ms steps of the models are no wobble', () => {
+  for (let bpm = 70; bpm <= 180; bpm++) assert.equal(intervalJitterMs(beats(raster(bpm, 300))), 0, `${bpm} BPM`);
+  assert.equal(intervalJitterMs(beats(grid(21, 0.5, 0.01))), 0);
+});
+
+const song = (times: number[]) => {
+  const bpms = localBpms(times);
+  return { globalBpm: tempoStats(times).globalBpm, beats: beats(times).map((b, i) => ({ ...b, instantBpm: bpms[i] })) };
+};
+
+test('no drift: steady songs on the 20 ms raster, also with beats one frame off', () => {
+  for (let bpm = 70; bpm <= 180; bpm++) {
+    const t = raster(bpm, 300);
+    assert.equal(hasTempoDrift(song(t)), false, `${bpm} BPM`);
+    assert.equal(hasTempoDrift(song(t.map((v, i) => (i % 5 ? v : v + 0.02)))), false, `${bpm} BPM, every 5th beat late`);
+  }
+});
+
+test('no drift: a missing beat, a double beat and a break in a steady song', () => {
+  const t = raster(120, 200);
+  const played = t.filter((_, i) => i !== 50 && !(i >= 100 && i <= 108));
+  assert.equal(hasTempoDrift(song([...played, t[20] + 0.24].sort((a, b) => a - b))), false);
+});
+
+test('drift: tempo that moves, jumps, or a part counted double', () => {
+  const ramp = Array.from({ length: 300 }, (_, i) => 60 / (120 + 8 * (1 - Math.abs(i / 149.5 - 1))));
+  assert.equal(hasTempoDrift(song(after(ramp))), true);
+  assert.equal(hasTempoDrift(song(after([...rep(0.5, 150), ...rep(60 / 128, 150)]))), true);
+  assert.equal(hasTempoDrift(song(after([...rep(0.5, 200), ...rep(0.25, 40)]))), true);
 });

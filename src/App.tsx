@@ -11,7 +11,7 @@ import { MetricsCards } from './components/MetricsCards';
 import { WaveformBeatVisualizer } from './components/WaveformBeatVisualizer';
 import { PlayerControls } from './components/PlayerControls';
 import { BeatEvidenceLab } from './components/BeatEvidenceLab';
-import { TempoPanel, TempoRangeLabel, hasTempoDrift } from './components/TempoPanel';
+import { TempoPanel, TempoRangeLabel } from './components/TempoPanel';
 import { LiveSpectrumSource } from './components/LiveSpectrum';
 import { CueMark, StructureLivePanel } from './components/StructureLivePanel';
 import { PanelDrag, PanelShell } from './components/PanelShell';
@@ -26,6 +26,7 @@ import {
   PanelLayout,
   saveLayout,
 } from './utils/panelLayout';
+import { hasTempoDrift } from './utils/beatStats';
 import { barFeatures, computeSongStructure, nearestBeatIndex } from './utils/songStructure';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';

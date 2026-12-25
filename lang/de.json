@@ -294,11 +294,12 @@
       "tip_bpm": "Schläge pro Minute (BPM): Misst, wie schnell der Grundpuls schlägt. Typisch: 70–95 BPM (Hip-Hop/Ballade), 115–135 BPM (Pop/House/Techno), 160+ BPM (DnB).",
       "tip_meter": "Taktart (z. B. 4/4 = 4 Zählzeiten je Takt, 3/4 = Walzer). „% der Takte“ zeigt, wie einheitlich diese Taktlänge im ganzen Song durchläuft.",
       "tip_bars": "Anzahl erkannter Takte (immer ab einer „1“) und die Gesamtzahl aller einzelnen Beats im Track.",
-      "tip_stability": "Wie gleichmäßig der Abstand zwischen den Beats bleibt: >92 % = fest wie ein Metronom, 80–92 % = natürlicher Groove, <80 % = stark schwankendes Tempo oder Temposprünge.",
+      "tip_stability": "Wie gleichmäßig das Tempo über den Song bleibt: nahe 100 % = fest wie ein Metronom. „Tempo schwankt“ steht hier, wenn es im Lauf des Songs um mehr als 4 % wandert oder springt (z. B. von 120 auf 128 BPM).",
       "tip_ibi": "Abstand zwischen zwei Beats beim Haupttempo in Millisekunden (z. B. 500 ms = 120 BPM).",
       "tip_audio": "Laufzeit und Abtastrate der dekodierten Datei (44,1 kHz = CD-Standard, 48 kHz = Video-/Studio-Standard).",
       "jitter": "Raster ± {ms} ms",
-      "jitter_tip": "Wie stark die Abstände zwischen den Beats schwanken (Standardabweichung; fehlende Beats und Tempowechsel nicht mitgezählt). Unter etwa ±10 ms sitzen die Marker in einer 25/30-fps-Timeline framegenau; mehr heißt Live-Gefühl – oder ein Raster, das stellenweise danebenliegt."
+      "jitter_even": "Raster gleichmäßig",
+      "jitter_tip": "Wie stark die Abstände zwischen den Beats schwanken (fehlende Beats und Tempowechsel nicht mitgezählt). Die Modelle messen in Schritten von 20 ms: Bis ±15 ms ist das nur Messungenauigkeit, dann steht hier „Raster gleichmäßig“. Mehr heißt Live-Gefühl – oder ein Raster, das stellenweise danebenliegt."
     },
     "nc": {
       "attribution_text": "Bei Weitergabe oder Veröffentlichung müssen die Autoren (Francesco Foscarin, Filip Korzeniowski, Richard Vogl) und die Lizenz genannt werden – BeatAnalyzer schreibt das in die JSON-Exporte.",

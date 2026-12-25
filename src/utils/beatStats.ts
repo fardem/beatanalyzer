@@ -1,9 +1,11 @@
-import { BeatItem } from '../types/analyzer';
+import { AnalysisResult, BeatItem } from '../types/analyzer';
+
+const RASTER_JITTER_MS = 15;   // steady songs from 70 to 180 BPM reach 14 ms by the 20 ms raster of the models alone
 
 /**
  * How much the beat intervals wobble: standard deviation of the intervals in ms. Intervals more than 25 % away from
  * the median (a missing beat, a real tempo change) are left out – they say nothing about the evenness of the grid.
- * Below ~10 ms the markers sit frame-exact in a 25/30 fps timeline. null with fewer than 8 intervals.
+ * 0 up to RASTER_JITTER_MS: that is only the measuring error of the models. null with fewer than 8 intervals.
  */
 export function intervalJitterMs(beats: BeatItem[]): number | null {
   const times = beats.map((b) => b.time).sort((a, b) => a - b);
@@ -16,7 +18,8 @@ export function intervalJitterMs(beats: BeatItem[]): number | null {
   if (kept.length < 8) return null;
   const mean = kept.reduce((a, b) => a + b, 0) / kept.length;
   const variance = kept.reduce((a, d) => a + (d - mean) * (d - mean), 0) / kept.length;
-  return Math.round(Math.sqrt(variance) * 10000) / 10;   // ms, one decimal
+  const jitter = Math.round(Math.sqrt(variance) * 10000) / 10;   // ms, one decimal
+  return jitter <= RASTER_JITTER_MS ? 0 : jitter;
 }
 
 const MIN_BEAT_GAP = 0.15;   // the same limits as in backend/analyzer.py
@@ -72,4 +75,17 @@ export function tempoStats(times: number[], fallback = 120): TempoStats {
     maxBpm: values.reduce((a, v) => Math.max(a, v)),
     tempoStability: Math.max(0, Math.min(100, Math.round(100 - (std / mean) * 100))),
   };
+}
+
+const DRIFT_SPAN = 0.04;   // the tempo (without the outermost 5 % on both sides) moves by more than this share
+
+/**
+ * true when the tempo moves noticeably (live band, rubato, tempo change): then the tempo panel is unfolded by
+ * default. Single wrong beats and the 20 ms raster of the models do not count.
+ */
+export function hasTempoDrift(result: Pick<AnalysisResult, 'beats' | 'globalBpm'>): boolean {
+  const bpms = result.beats.slice(1).map((b) => b.instantBpm).sort((a, b) => a - b);
+  if (bpms.length < 8) return false;
+  const at = (share: number) => bpms[Math.round(share * (bpms.length - 1))];
+  return (at(0.95) - at(0.05)) / result.globalBpm > DRIFT_SPAN;
 }

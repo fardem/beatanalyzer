@@ -10,20 +10,6 @@ interface TempoPanelProps {
   onSeek: (time: number) => void;
 }
 
-/** true when the tempo moves noticeably (live band, rubato, tempo change): then the panel is unfolded by default */
-export function hasTempoDrift(result: AnalysisResult): boolean {
-  const validBpms = result.beats
-    .slice(1)
-    .map((b) => b.instantBpm)
-    .filter((v) => Number.isFinite(v) && v > 35 && v < 260);
-  if (validBpms.length < 4) return false;
-  const refBpm = result.medianBpm || result.averageBpm || result.globalBpm || 120;
-  if (refBpm <= 0) return false;
-  const relativeSpan = (result.maxBpm - result.minBpm) / refBpm;
-  const hasOutlier = validBpms.some((bpm) => Math.abs(bpm - refBpm) / refBpm > 0.15);
-  return relativeSpan > 0.04 || hasOutlier;
-}
-
 /** short tempo info for the title bar of the panel (also visible when folded) */
 export const TempoRangeLabel: React.FC<{ result: AnalysisResult }> = ({ result }) => {
   const { t, num } = useI18n();
