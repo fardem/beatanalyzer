@@ -960,12 +960,16 @@ class AnalysisDialogTests(DialogTests):
             self.assertIn("https://github.com/fosfrancesco/md_beat_this", notice)
             self.assertTrue(self.item("Smooth").Hidden)                   # no frame probabilities: no smoothing
             self.assertFalse(self.item("OK").Enabled)
-            self.assertIn("Lizenz-Häkchen", self.item("ClipInfo").Text)
+            # number 21: the hint stands in amber next to the tick, the clip line stays as it is
+            self.assertEqual((self.item("MdHint").Hidden, self.item("MdHint").Text), (False, "← Häkchen setzen"))
+            self.assertIn("#FBBF24", self.item("MdHint").StyleSheet)
+            self.assertEqual(self.item("ClipInfo").Text, "Song im Media Pool · 0:20")
+            self.assertNotIn("#FDA4AF", self.item("ClipInfo").StyleSheet)
             self.click("OK")                                               # disabled: nothing starts
             self.assertEqual(self.spawned, [])
             self.check("MdConfirm", True)
             self.assertTrue(self.item("OK").Enabled)
-            self.assertNotIn("Lizenz-Häkchen", self.item("ClipInfo").Text)
+            self.assertTrue(self.item("MdHint").Hidden)
             self.click("OK")
             self.assertEqual(len(self.spawned), 1)
             job = (self.job_dir() / "job.txt").read_text(encoding="utf-8")
@@ -997,7 +1001,7 @@ class AnalysisDialogTests(DialogTests):
             texts = list(self.ui.texts.values())
             self.assertGreaterEqual(len(heights), 2)
             self.assertEqual(len(set(heights)), 1, heights)
-            self.assertTrue(all("Lizenz-Häkchen" in t for t in texts), texts)
+            self.assertEqual(set(texts), {"Song im Media Pool · 0:20"})
             self.close()
         self.run_dialog(scenario)
 

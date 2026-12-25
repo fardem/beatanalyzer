@@ -99,7 +99,7 @@ local BA = {
       ["plugin.explain_tl_markers"] = "The song's clips in this Timeline ({items}) get the markers as well.",
       ["plugin.json_none"] = "No JSON chosen.",
       ["plugin.md_confirm"] = "I use md_beat_this for non-commercial purposes only (CC BY-NC 4.0)",
-      ["plugin.md_confirm_needed"] = "Tick the licence box to analyse with md_beat_this.",
+      ["plugin.md_confirm_needed"] = "← tick the box",
       ["plugin.md_notice"] = "md_beat_this is licensed under CC BY-NC 4.0 and may only be used for non-commercial purposes, within the terms of the CC BY-NC 4.0 licence: {url}",
       ["plugin.model_beat_this"] = "beat_this (MIT)\nStandard · also commercial",
       ["plugin.model_md"] = "md_beat_this (CC BY-NC 4.0)\nNon-commercial only",
@@ -2294,8 +2294,12 @@ function M.main()
                  Weight = 0, MinimumSize = { 0, 48 }, MaximumSize = { 9999, 48 }, Hidden = true,
                  Alignment = { AlignVCenter = true, AlignLeft = true },
                  StyleSheet = LICENCE_CSS }),
-      ui:CheckBox({ ID = "MdConfirm", Text = T("plugin.md_confirm"), Checked = false, Weight = 0,
-                    MinimumSize = { 0, 24 }, Hidden = true }),
+      ui:HGroup({ Weight = 0, Spacing = 8,
+        ui:CheckBox({ ID = "MdConfirm", Text = T("plugin.md_confirm"), Checked = false, Weight = 0,
+                      MinimumSize = { 0, 24 }, Hidden = true }),
+        -- short on purpose: a wider row would make the window wider
+        ui:Label({ ID = "MdHint", Text = T("plugin.md_confirm_needed"), Weight = 1, Hidden = true,
+                   StyleSheet = "color: " .. C.amber400 .. "; font-weight: bold;" }) }),
 
       ui:HGroup({ Weight = 0, Spacing = 8,
         ui:Label({ ID = "SmoothLabel", Text = T("plugin.smooth_label"), Weight = 0,
@@ -2653,6 +2657,7 @@ function M.main()
     set("ModelMd", "Hidden", not a)
     set("MdNotice", "Hidden", not md)
     set("MdConfirm", "Hidden", not md)
+    set("MdHint", "Hidden", not md or model_ok())
     if md then
       fit_box("MdNotice", get("MdNotice", "Text"), 2, 6, 14)
     end
@@ -2719,15 +2724,9 @@ function M.main()
     show_way()
     if analyze_way() then
       S.info = analysis_info()
-      -- the hint for md_beat_this goes in at once: setting one line and then two every second made the window
-      -- lay itself out twice per refresh (it twitched, Resolve test 0.2.1)
       local clip_text = S.info.ok and S.info.clip_text or (S.info.error or "")
-      if S.info.ok and not model_ok() then
-        clip_text = clip_text .. "\n" .. T("plugin.md_confirm_needed")
-      end
       set("ClipInfo", "Text", clip_text)
-      set("ClipInfo", "StyleSheet", (S.info.ok and model_ok())
-        and CLIP_OK_CSS or CLIP_BAD_CSS)
+      set("ClipInfo", "StyleSheet", S.info.ok and CLIP_OK_CSS or CLIP_BAD_CSS)
       fit("ClipInfo", clip_text, 1, 120)
       local mp3 = S.info.ok and M.is_mp3(S.info.path)
       set_alert(mp3 and { T("plugin.note_mp3") } or {}, false)
