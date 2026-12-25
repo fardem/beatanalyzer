@@ -68,6 +68,7 @@ local BA = {
       ["plugin.btn_cancel"] = "Cancel",
       ["plugin.btn_choose"] = "Choose …",
       ["plugin.btn_close"] = "Close",
+      ["plugin.btn_next"] = "Next clip",
       ["plugin.btn_ok"] = "OK",
       ["plugin.btn_remove"] = "Remove BeatAnalyzer markers",
       ["plugin.btn_remove_yes"] = "Remove",
@@ -2374,6 +2375,7 @@ function M.main()
         ui:HGap(0, 1),
         ui:Button({ ID = "Cancel", Text = T("plugin.btn_cancel"), Weight = 0, Hidden = true,
                     StyleSheet = NEUTRAL_BTN_CSS }),
+        ui:Button({ ID = "Next", Text = T("plugin.btn_next"), Weight = 0, Hidden = true, StyleSheet = NEUTRAL_BTN_CSS }),
         ui:Button({ ID = "Close", Text = T("plugin.btn_close"), Weight = 0, StyleSheet = NEUTRAL_BTN_CSS }),
         ui:Button({ ID = "OK", Text = BTN_ANALYZE, Weight = 0, Enabled = false, StyleSheet = DISABLED_BTN_CSS }) }) }))
   local itm = win:GetItems()
@@ -2539,6 +2541,8 @@ function M.main()
   -- selector for buttons, so every button gets its own StyleSheet.
   local function sync_buttons()
     sync_model_buttons()
+    set("Next", "Hidden", S.state ~= "result")
+    set("Close", "Default", S.state == "result")   -- Enter ends the window only when the work is done
     if S.state ~= "select" then
       set("OK", "Enabled", false)   -- hidden outside "select"; also locked, so it can never start twice
     end
@@ -2624,7 +2628,6 @@ function M.main()
       set("Close", "Enabled", true)
       set("Close", "Text", T("plugin.btn_ok"))
       set("Close", "StyleSheet", PRIMARY_BTN_CSS)
-      set("Close", "Default", true)
     end
   end
 
@@ -3071,7 +3074,7 @@ function M.main()
       status(tostring(err), "error")
       return
     end
-    S.job, S.state = job, "work"
+    S.job, S.state, S.analyzed = job, "work", false
     S.track_step = tl and S.tinfo and S.tinfo.state == "present"
     lock(true)
     status(work_text())
@@ -3102,6 +3105,16 @@ function M.main()
     S.state, S.remove_wait = "removing", 2
     lock(true)
     status(T("plugin.msg_removing"))
+  end
+  -- the next song without starting the script again: back to the selection, the settings stay
+  win.On.Next.Clicked = function()
+    if S.state ~= "result" then
+      return
+    end
+    S.state = "select"
+    lock(false)
+    status("")
+    refresh()
   end
   win.On.Close.Clicked = function()
     if S.state == "removing" then

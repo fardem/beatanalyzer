@@ -92,6 +92,7 @@
     "step_track": "'{timeline}' içinde '{track}' Subtitle Track'i",
     "wait": "Lütfen bekleyin – pencere ancak iş bitince kapanır.",
     "btn_close": "Kapat",
+    "btn_next": "Sonraki klip",
     "btn_ok": "Tamam",
     "btn_analyze": "Analiz et",
     "btn_apply": "Marker'ları ekle",

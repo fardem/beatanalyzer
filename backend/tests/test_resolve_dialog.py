@@ -814,6 +814,37 @@ class AnalysisDialogTests(DialogTests):
         self.assertFalse((self.tmp / "resolve_temp").exists() and any(
             d.is_dir() for d in (self.tmp / "resolve_temp").iterdir()))   # job folder removed
 
+    def test_next_clip_goes_back_to_the_selection(self):
+        # number 18: the next song without starting the script again
+        self.lua.execute("MOCK.other.filepath = '/Musik/other.wav'")
+
+        def scenario():
+            self.start_analysis(slider=70)
+            self.assertTrue(self.item("Next").Hidden)
+            self.python_writes(done="ok")
+            self.tick(60)
+            self.assertEqual((self.item("Next").Hidden, self.item("Next").Text), (False, "Nächster Clip"))
+            self.assertTrue(self.item("Close").Default)                    # Enter still ends the window
+            self.click("Next")
+            self.assertEqual([self.item(i).Hidden for i in ("Next", "Status", "Engine")], [True] * 3)
+            self.assertEqual((self.item("Close").Text, self.item("Close").Default), ("Schließen", False))
+            self.assertTrue(self.item("OK").Enabled)                       # same clip, e.g. another smoothing
+            self.assertEqual(self.item("Smooth").Value, 70)                # the settings stay
+            self.lua.execute("MOCK.selected = { MOCK.other }")
+            self.tick(20)
+            self.click("OK")
+            self.python_writes(done="ok")
+            self.tick(60)
+            self.click("Next")
+            self.pick_json()
+            self.click("OK")
+            self.tick(1)
+            self.assertNotIn("Track wird analysiert", self.item("Status").Text)   # nothing was analysed in this run
+            self.tick(10)
+            self.close()
+        self.run_dialog(scenario)
+        self.assertEqual((len(self.spawned), len(self.markers(self.mock.other))), (2, 8))
+
     def test_model_choice_only_in_the_analyze_way(self):
         def scenario():
             self.way("json")

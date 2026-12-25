@@ -91,6 +91,7 @@
     "step_track": "Subtitle Track „{track}“ in „{timeline}“",
     "wait": "Bitte warten – das Fenster schließt sich erst am Ende.",
     "btn_close": "Schließen",
+    "btn_next": "Nächster Clip",
     "btn_ok": "OK",
     "btn_analyze": "Analysieren",
     "btn_apply": "Marker setzen",
