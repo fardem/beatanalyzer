@@ -29,6 +29,7 @@ import {
 import { hasTempoDrift } from './utils/beatStats';
 import { barFeatures, computeSongStructure } from './utils/songStructure';
 import { CueMark, placeCues } from './utils/cues';
+import { findWork, putWork, removeWork, SavedWork } from './utils/savedWork';
 import { isTextField } from './utils/keyboard';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';
@@ -38,7 +39,7 @@ import { LocalSetupModal } from './components/LocalSetupModal';
 import { NonCommercialNoticeModal } from './components/NonCommercialNoticeModal';
 
 export default function App() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const resultRef = useRef<AnalysisResult | null>(null);
   resultRef.current = result;
@@ -98,6 +99,24 @@ export default function App() {
   // so undoing a grid correction puts them back; cleared with a new song
   const [cueMarks, setCueMarks] = useState<CueMark[]>([]);
   const cues = useMemo(() => (result ? placeCues(cueMarks, result.beats) : []), [cueMarks, result]);
+
+  // corrections and cues are saved in this browser, one entry per visit (visit: start time, the id of the entry);
+  // offer: saved work of an earlier visit to this song
+  const [song, setSong] = useState<{ id: string; visit: number } | null>(null);
+  const [offer, setOffer] = useState<SavedWork | null>(null);
+  useEffect(() => {
+    const engine = resultRef.current?.engineInfo?.id;
+    if (!song || !engine) return;
+    putWork({ id: song.visit, song: song.id, engine, smooth: smoothBars, protect, savedAt: Date.now(), ops: gridOps, cues: cueMarks });
+  }, [song, gridOps, cueMarks, smoothBars, protect]);
+
+  // short message at the bottom, with "Undo" when something was removed
+  const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 10000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   // Modals
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
@@ -178,7 +197,7 @@ export default function App() {
       setServerGone(false);
       setStartedAt(Date.now());
 
-      const { result: analysisResult, audioBuffer } = await analyzeAudioFile(
+      const { result: analysisResult, audioBuffer, songId } = await analyzeAudioFile(
         file,
         name,
         (key, params) => setStage({ key, params }),
@@ -198,6 +217,13 @@ export default function App() {
       // a re-analysis (smoothing) keeps the corrections; a new file starts without
       const ops = opts.ops ?? (opts.reanalysis ? gridOpsRef.current : []);
       const shown = applyGridOps(analysisResult, ops);
+      // another grid gets a new entry, the old one stays
+      const engine = analysisResult.engineInfo?.id;
+      if (!opts.reanalysis || engine !== baseRef.current?.engineInfo?.id) {
+        const id = opts.reanalysis ? song?.id : songId;
+        setSong(id ? { id, visit: Date.now() } : null);
+        setOffer(id && engine ? findWork(id, engine) : null);
+      }
       baseRef.current = analysisResult;
       gridOpsRef.current = ops;
       setGridOps(ops);
@@ -217,6 +243,10 @@ export default function App() {
       const msg =
         err instanceof LocalizedError ? t(err.key, err.params) : err instanceof Error ? err.message : t('web.error.unexpected');
       setError(msg);
+      // the number tile only has room for the beginning of it; a browser result shows it in its own bar
+      if (opts.reanalysis && baseRef.current?.engineInfo?.id !== 'browser') {
+        setNotice({ text: t('web.metrics.reanalysis_failed', { message: msg }) });
+      }
       if (err instanceof ServerGoneError) {
         setBackendHealth(null);
         setServerGone(!opts.reanalysis);
@@ -338,6 +368,7 @@ export default function App() {
     const next = applyGridOps(base, ops);
     gridOpsRef.current = ops;
     setGridOps(ops);
+    setNotice(null);   // its "Undo" would take this correction back
     setResult(next);
     playerRef.current?.updateBeats(next.beats);
   }, []);
@@ -355,7 +386,11 @@ export default function App() {
   // fix buttons and the suggestion add steps (with a range when only the section is fixed)
   const handleApplyOps = useCallback((ops: GridOp[]) => commitGrid([...gridOpsRef.current, ...ops]), [commitGrid]);
   const handleUndoGrid = useCallback(() => commitGrid(gridOpsRef.current.slice(0, -1)), [commitGrid]);
-  const handleResetGrid = useCallback(() => commitGrid([]), [commitGrid]);
+  const handleResetGrid = () => {
+    const ops = gridOpsRef.current;
+    commitGrid([]);
+    setNotice({ text: t('web.work.grid_reset', { n: ops.length }), undo: () => commitGrid(ops) });
+  };
 
   // live spectrum of the player for the expert view ("Live"); stable object, reads the player at call time
   const liveSource = useMemo<LiveSpectrumSource>(
@@ -378,11 +413,45 @@ export default function App() {
   const handleAddCue = useCallback((downbeat: boolean) => {
     const r = resultRef.current;
     if (!r) return;
+    setNotice(null);   // its "Undo" would remove this cue
     const mark = { time: playerRef.current?.getCurrentTime() ?? 0, downbeat };
     setCueMarks((prev) =>
       placeCues([...prev, mark], r.beats).length > placeCues(prev, r.beats).length ? [...prev, mark] : prev
     );
   }, []);
+  const handleClearCues = () => {
+    const marks = cueMarks;
+    setCueMarks([]);
+    setNotice({ text: t('web.work.cues_cleared', { n: cues.length }), undo: () => setCueMarks(marks) });
+  };
+
+  const handleTakeWork = async () => {
+    if (!offer || !song || !lastFileRef.current) return;
+    const { file, name } = lastFileRef.current;
+    const model = offer.engine === 'beat_this' || offer.engine === 'md_beat_this' ? offer.engine : null;
+    if (model && (offer.smooth !== smoothBars || offer.protect !== protect)) {   // the steps fit the bars of this smoothing
+      const done = await handleFileSelected(file, name, { reanalysis: true, smooth: offer.smooth, protect: offer.protect, model });
+      if (!done || baseRef.current?.engineInfo?.id !== offer.engine) return;   // failed, or librosa stood in: the entry stays
+    }
+    setSong({ ...song, visit: offer.id });   // the visit goes on in its entry
+    commitGrid(offer.ops);
+    setCueMarks(offer.cues);
+    setOffer(null);
+  };
+  const handleDiscardWork = () => {
+    const engine = result?.engineInfo?.id;
+    if (!offer || !song || !engine) return;
+    removeWork(offer.id);
+    setOffer(findWork(song.id, engine, song.visit));   // the next older one
+    setNotice({
+      text: t('web.work.discarded'),
+      undo: () => {
+        putWork(offer);
+        setOffer(offer);
+      },
+    });
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTextField(e.target)) return;
@@ -446,6 +515,9 @@ export default function App() {
     setActiveBeat(null);
     setViewRange(null);
     setCueMarks([]);
+    setSong(null);
+    setOffer(null);
+    setNotice(null);
     baseRef.current = null;
     gridOpsRef.current = [];
     setGridOps([]);
@@ -530,6 +602,39 @@ export default function App() {
                   <Settings className="w-3 h-3" />
                   <span>{t('web.app.setup')}</span>
                 </button>
+              </div>
+            )}
+
+            {offer && (
+              <div className="px-3.5 py-2 rounded-xl bg-cyan-950/35 border border-cyan-700/60 text-xs flex items-center justify-between gap-3">
+                <p className="text-cyan-200 font-medium">
+                  {t(offer.engine === result.engineInfo?.id ? 'web.work.offer' : 'web.work.other_model', {
+                    date: new Date(offer.savedAt).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }),
+                    model: offer.engine,
+                    ops: offer.ops.length,
+                    cues: offer.cues.length,
+                  })}
+                </p>
+                <div className="flex gap-2 shrink-0">
+                  {offer.engine === result.engineInfo?.id && (
+                    <button
+                      type="button"
+                      disabled={startedAt !== null}
+                      onClick={handleTakeWork}
+                      className="px-2.5 py-1 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {t('web.work.take')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={startedAt !== null}
+                    onClick={handleDiscardWork}
+                    className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 cursor-pointer disabled:opacity-50"
+                  >
+                    {t('web.work.discard')}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -650,7 +755,7 @@ export default function App() {
                         cues={cues}
                         onAddCue={handleAddCue}
                         onRemoveCue={(i) => setCueMarks((prev) => prev.filter((m) => !cues[i].marks.includes(m)))}
-                        onClearCues={() => setCueMarks([])}
+                        onClearCues={handleClearCues}
                       />
                     </PanelShell>
                   );
@@ -746,6 +851,27 @@ export default function App() {
           (Johannes Kepler Universität Linz) • {t('web.app.footer_formats')}
         </p>
       </footer>
+
+      {notice && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-[90vw] px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 shadow-2xl text-sm text-slate-100 flex items-center gap-4"
+        >
+          <span>{notice.text}</span>
+          {notice.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                notice.undo!();
+                setNotice(null);
+              }}
+              className="shrink-0 font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
+            >
+              {t('web.work.undo')}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Modals */}
       {showExportModal && result && (

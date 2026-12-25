@@ -238,7 +238,7 @@
       "model_info": "Model bilgisi",
       "model_info_tip": "Modeller, lisanslar ve çalışma şekli",
       "new_file": "Yeni dosya",
-      "new_file_tip": "Yeni bir ses dosyası analiz et",
+      "new_file_tip": "Yeni bir ses dosyası analiz et – bu şarkının düzeltmeleri ve cue işaretleri kayıtlı kalır",
       "subtitle": "MP3, WAV, AAC/M4A ve FLAC için beat, downbeat, tempo ve ölçü"
     },
     "info": {
@@ -456,6 +456,16 @@
       "retry": "Yeniden dene",
       "use_browser": "Tarayıcıda kaba analiz yap",
       "no_server": "Sunucu yok – start.bat'ı çalıştırın"
+    },
+    "work": {
+      "offer": "{date} tarihli kayıtlı çalışma – düzeltmeler: {ops}, cue işaretleri: {cues}",
+      "other_model": "Bu şarkı için {model} ile yapılmış kayıtlı bir çalışma var (düzeltmeler: {ops}, cue işaretleri: {cues}). Devam etmek için dosyayı bu modelle yeniden yükleyin.",
+      "take": "Uygula",
+      "discard": "Sil",
+      "undo": "Geri al",
+      "discarded": "Kayıtlı çalışma silindi",
+      "cues_cleared": "Tüm cue işaretleri silindi ({n})",
+      "grid_reset": "Tüm düzeltmeler sıfırlandı ({n})"
     },
     "wave": {
       "baf_onset": "Beat aktivasyon fonksiyonu (BAF) – model eğri vermediği için burada onset gücünden",

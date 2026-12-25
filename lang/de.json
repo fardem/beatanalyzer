@@ -237,7 +237,7 @@
       "model_info": "Modell-Info",
       "model_info_tip": "Modelle, Lizenzen und Funktionsweise",
       "new_file": "Neue Datei",
-      "new_file_tip": "Neue Audiodatei analysieren",
+      "new_file_tip": "Neue Audiodatei analysieren – Korrekturen und Cue-Marken dieses Songs bleiben gespeichert",
       "subtitle": "Beats, Downbeats, Tempo und Taktart für MP3, WAV, AAC/M4A und FLAC"
     },
     "info": {
@@ -455,6 +455,16 @@
       "retry": "Erneut versuchen",
       "use_browser": "Grob im Browser rechnen",
       "no_server": "Kein Server – start.bat starten"
+    },
+    "work": {
+      "offer": "Gespeicherte Bearbeitung vom {date} – Korrekturen: {ops}, Cue-Marken: {cues}",
+      "other_model": "Für diesen Song ist eine Bearbeitung mit {model} gespeichert (Korrekturen: {ops}, Cue-Marken: {cues}). Zum Weiterarbeiten die Datei mit diesem Modell neu laden.",
+      "take": "Übernehmen",
+      "discard": "Verwerfen",
+      "undo": "Rückgängig",
+      "discarded": "Gespeicherte Bearbeitung verworfen",
+      "cues_cleared": "Alle Cue-Marken entfernt ({n})",
+      "grid_reset": "Alle Korrekturen zurückgesetzt ({n})"
     },
     "wave": {
       "baf_onset": "Beat Activation Function (BAF) – hier aus der Onset-Stärke, weil das Modell keine Kurve liefert",

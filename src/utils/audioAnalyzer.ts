@@ -2,6 +2,7 @@ import { AnalysisModel, AnalysisResult, AudioMetadata, BeatItem, ActivationPoint
 import { bandEvidence } from './beatEvidence';
 import { localBpms, tempoStats } from './beatStats';
 import { BackendHealth, getBackendHealth } from './localBackend';
+import { songIdOf } from './savedWork';
 
 /** An error whose text comes from the language files (key under web.*), translated where it is shown. */
 export class LocalizedError extends Error {
@@ -73,7 +74,8 @@ export async function analyzeAudioFile(
     model?: AnalysisModel;
     signal?: AbortSignal;
   } = {}
-): Promise<{ result: AnalysisResult; audioBuffer: AudioBuffer }> {
+  // songId: content of the file (saved work); null: already decoded or no crypto in this browser
+): Promise<{ result: AnalysisResult; audioBuffer: AudioBuffer; songId: string | null }> {
   const model: AnalysisModel = options.model === 'md_beat_this' ? 'md_beat_this' : 'beat_this';
   const modelLabel = model === 'md_beat_this' ? 'Masked Diffusion md_beat_this' : 'CPJKU beat_this';
   const stage = (key: string) => {
@@ -87,6 +89,7 @@ export async function analyzeAudioFile(
     if (!health) throw new ServerGoneError('down');
   }
   let audioBuffer: AudioBuffer;
+  let songId: string | null = null;
   let head: Uint8Array | null = null;
   try {
     if (options.audioBuffer) {
@@ -95,6 +98,7 @@ export async function analyzeAudioFile(
       stage('load');
       const arrayBuffer = await file.arrayBuffer();
       head = new Uint8Array(arrayBuffer.slice(0, 4 * 1024 * 1024)); // an ID3 tag may hold a cover picture
+      if (globalThis.crypto?.subtle) songId = await songIdOf(arrayBuffer);
       stage('decode');
       const audioCtx = new (window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -127,6 +131,7 @@ export async function analyzeAudioFile(
     return {
       result: { ...data, selectedModel: data.selectedModel ?? model, waveformPeaks: peaks.length > 0 ? peaks : waveformPeaks },
       audioBuffer,
+      songId,
     };
   }
 
@@ -182,7 +187,7 @@ export async function analyzeAudioFile(
     waveformDuration: duration,
   };
 
-  return { result, audioBuffer };
+  return { result, audioBuffer, songId };
 }
 
 function detectFormat(name: string, mime: string): string {

@@ -237,7 +237,7 @@
       "model_info": "Model info",
       "model_info_tip": "Models, licences and how it works",
       "new_file": "New file",
-      "new_file_tip": "Analyse a new audio file",
+      "new_file_tip": "Analyse a new audio file – corrections and cue marks of this song stay saved",
       "subtitle": "Beats, downbeats, tempo and time signature for MP3, WAV, AAC/M4A and FLAC"
     },
     "info": {
@@ -455,6 +455,16 @@
       "retry": "Try again",
       "use_browser": "Rough analysis in the browser",
       "no_server": "No server – run start.bat"
+    },
+    "work": {
+      "offer": "Saved work from {date} – corrections: {ops}, cue marks: {cues}",
+      "other_model": "There is saved work with {model} for this song (corrections: {ops}, cue marks: {cues}). To go on with it, load the file again with that model.",
+      "take": "Apply",
+      "discard": "Discard",
+      "undo": "Undo",
+      "discarded": "Saved work discarded",
+      "cues_cleared": "All cue marks removed ({n})",
+      "grid_reset": "All corrections reset ({n})"
     },
     "wave": {
       "baf_onset": "Beat activation function (BAF) – here from the onset strength, as the model gives no curve",
