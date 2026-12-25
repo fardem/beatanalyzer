@@ -12,6 +12,7 @@ import {
 import { AnalysisModel } from '../types/analyzer';
 import { BackendHealth } from '../utils/localBackend';
 import { useI18n } from '../i18n';
+import { AUDIO_ACCEPT } from '../utils/audioFile';
 import { formatClock } from './StructureLivePanel';
 
 interface UploadZoneProps {
@@ -54,31 +55,11 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
 }) => {
   const { t } = useI18n();
   const busy = startedAt !== null;
-  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChooseModel = (model: AnalysisModel) => {
     if (busy) return;
     onSelectModel(model);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const file = e.dataTransfer.files[0];
-      onFileSelected(file, file.name);
-    }
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -298,20 +279,13 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
       ) : (
         /* Upload Area */
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`relative group cursor-pointer rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 shadow-xl ${
-            isDragOver
-              ? 'border-cyan-400 bg-cyan-950/20 scale-[1.01]'
-              : 'border-slate-750 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-600'
-          }`}
+          className="relative group cursor-pointer rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 shadow-xl border-slate-750 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-600"
         >
           <input
             ref={fileInputRef}
             type="file"
-            accept=".mp3,.wav,.flac,.aac,.m4a,.ogg,audio/*"
+            accept={AUDIO_ACCEPT}
             className="hidden"
             onChange={handleFileInputChange}
           />

@@ -33,6 +33,7 @@ import { findWork, putWork, removeWork, SavedWork } from './utils/savedWork';
 import { shortcutsOff } from './utils/keyboard';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';
+import { FileDrop } from './components/FileDrop';
 import { ExportModal } from './components/ExportModal';
 import { ModelInfoModal } from './components/ModelInfoModal';
 import { LocalSetupModal } from './components/LocalSetupModal';
@@ -835,6 +836,12 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <FileDrop
+        hint={song ? t('web.drop.saved') : null}
+        onFile={(file) => handleFileSelected(file, file.name)}
+        onRefused={(file) => setNotice({ text: t('web.drop.no_audio', { file }) })}
+      />
 
       {/* Footer */}
       <footer className="border-t border-slate-800/80 bg-slate-950/80 py-4 px-6 text-center text-xs text-slate-500">

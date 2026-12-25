@@ -457,16 +457,6 @@
       "use_browser": "Tarayıcıda kaba analiz yap",
       "no_server": "Sunucu yok – start.bat'ı çalıştırın"
     },
-    "work": {
-      "offer": "{date} tarihli kayıtlı çalışma – düzeltmeler: {ops}, cue işaretleri: {cues}",
-      "other_model": "Bu şarkı için {model} ile yapılmış kayıtlı bir çalışma var (düzeltmeler: {ops}, cue işaretleri: {cues}). Devam etmek için dosyayı bu modelle yeniden yükleyin.",
-      "take": "Uygula",
-      "discard": "Sil",
-      "undo": "Geri al",
-      "discarded": "Kayıtlı çalışma silindi",
-      "cues_cleared": "Tüm cue işaretleri silindi ({n})",
-      "grid_reset": "Tüm düzeltmeler sıfırlandı ({n})"
-    },
     "wave": {
       "baf_onset": "Beat aktivasyon fonksiyonu (BAF) – model eğri vermediği için burada onset gücünden",
       "baf_tip": "Beat aktivasyon fonksiyonunu (BAF) aç/kapat",
@@ -661,6 +651,21 @@
       "reset_tip": "Varsayılan sıra, varsayılan açık/kapalı durumu",
       "player": "Oynatıcı ve metronom",
       "table": "Beat tablosu"
+    },
+    "work": {
+      "offer": "{date} tarihli kayıtlı çalışma – düzeltmeler: {ops}, cue işaretleri: {cues}",
+      "other_model": "Bu şarkı için {model} ile yapılmış kayıtlı bir çalışma var (düzeltmeler: {ops}, cue işaretleri: {cues}). Devam etmek için dosyayı bu modelle yeniden yükleyin.",
+      "discarded": "Kayıtlı çalışma silindi",
+      "cues_cleared": "Tüm cue işaretleri silindi ({n})",
+      "grid_reset": "Tüm düzeltmeler sıfırlandı ({n})",
+      "take": "Uygula",
+      "discard": "Sil",
+      "undo": "Geri al"
+    },
+    "drop": {
+      "title": "Şarkıyı buraya bırakın",
+      "saved": "Şu anki şarkıdaki çalışmanız kayıtlı kalır.",
+      "no_audio": "“{file}” bir ses dosyası değil (MP3, WAV, FLAC, AAC/M4A, OGG)."
     }
   }
 }

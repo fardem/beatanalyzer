@@ -456,16 +456,6 @@
       "use_browser": "Rough analysis in the browser",
       "no_server": "No server – run start.bat"
     },
-    "work": {
-      "offer": "Saved work from {date} – corrections: {ops}, cue marks: {cues}",
-      "other_model": "There is saved work with {model} for this song (corrections: {ops}, cue marks: {cues}). To go on with it, load the file again with that model.",
-      "take": "Apply",
-      "discard": "Discard",
-      "undo": "Undo",
-      "discarded": "Saved work discarded",
-      "cues_cleared": "All cue marks removed ({n})",
-      "grid_reset": "All corrections reset ({n})"
-    },
     "wave": {
       "baf_onset": "Beat activation function (BAF) – here from the onset strength, as the model gives no curve",
       "baf_tip": "Toggle the beat activation function (BAF)",
@@ -660,6 +650,21 @@
       "reset_tip": "Default order, default folding",
       "player": "Player & metronome",
       "table": "Beat table"
+    },
+    "work": {
+      "offer": "Saved work from {date} – corrections: {ops}, cue marks: {cues}",
+      "other_model": "There is saved work with {model} for this song (corrections: {ops}, cue marks: {cues}). To go on with it, load the file again with that model.",
+      "discarded": "Saved work discarded",
+      "cues_cleared": "All cue marks removed ({n})",
+      "grid_reset": "All corrections reset ({n})",
+      "take": "Apply",
+      "discard": "Discard",
+      "undo": "Undo"
+    },
+    "drop": {
+      "title": "Drop the song here",
+      "saved": "Your work on the current song stays saved.",
+      "no_audio": "“{file}” is not an audio file (MP3, WAV, FLAC, AAC/M4A, OGG)."
     }
   }
 }

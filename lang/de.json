@@ -456,16 +456,6 @@
       "use_browser": "Grob im Browser rechnen",
       "no_server": "Kein Server – start.bat starten"
     },
-    "work": {
-      "offer": "Gespeicherte Bearbeitung vom {date} – Korrekturen: {ops}, Cue-Marken: {cues}",
-      "other_model": "Für diesen Song ist eine Bearbeitung mit {model} gespeichert (Korrekturen: {ops}, Cue-Marken: {cues}). Zum Weiterarbeiten die Datei mit diesem Modell neu laden.",
-      "take": "Übernehmen",
-      "discard": "Verwerfen",
-      "undo": "Rückgängig",
-      "discarded": "Gespeicherte Bearbeitung verworfen",
-      "cues_cleared": "Alle Cue-Marken entfernt ({n})",
-      "grid_reset": "Alle Korrekturen zurückgesetzt ({n})"
-    },
     "wave": {
       "baf_onset": "Beat Activation Function (BAF) – hier aus der Onset-Stärke, weil das Modell keine Kurve liefert",
       "baf_tip": "Beat Activation Function (BAF) ein/aus",
@@ -660,6 +650,21 @@
       "reset_tip": "Standard-Reihenfolge, Standard-Klappzustand",
       "player": "Player & Metronom",
       "table": "Beat-Tabelle"
+    },
+    "work": {
+      "offer": "Gespeicherte Bearbeitung vom {date} – Korrekturen: {ops}, Cue-Marken: {cues}",
+      "other_model": "Für diesen Song ist eine Bearbeitung mit {model} gespeichert (Korrekturen: {ops}, Cue-Marken: {cues}). Zum Weiterarbeiten die Datei mit diesem Modell neu laden.",
+      "discarded": "Gespeicherte Bearbeitung verworfen",
+      "cues_cleared": "Alle Cue-Marken entfernt ({n})",
+      "grid_reset": "Alle Korrekturen zurückgesetzt ({n})",
+      "take": "Übernehmen",
+      "discard": "Verwerfen",
+      "undo": "Rückgängig"
+    },
+    "drop": {
+      "title": "Song hier ablegen",
+      "saved": "Die Bearbeitung des jetzigen Songs bleibt gespeichert.",
+      "no_audio": "„{file}“ ist keine Audiodatei (MP3, WAV, FLAC, AAC/M4A, OGG)."
     }
   }
 }
