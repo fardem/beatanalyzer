@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Play,
   Pause,
@@ -76,27 +76,6 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   const [tappedBpm, setTappedBpm] = useState<number | null>(null);
   const [tapDiffPercent, setTapDiffPercent] = useState<number | null>(null);
   const tapResetTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Keyboard shortcut: Space for Play/Pause
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept if user is typing in an input
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (isPlaying) {
-          onPause();
-        } else {
-          onPlay();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPlaying, onPlay, onPause]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

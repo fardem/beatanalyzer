@@ -28,6 +28,7 @@ import {
 } from './utils/panelLayout';
 import { hasTempoDrift } from './utils/beatStats';
 import { barFeatures, computeSongStructure, nearestBeatIndex } from './utils/songStructure';
+import { isTextField } from './utils/keyboard';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';
 import { ExportModal } from './components/ExportModal';
@@ -370,16 +371,20 @@ export default function App() {
   }, [result]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (isTextField(e.target)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === 'KeyM') {
+      if (e.code === 'Space' && resultRef.current) {
+        e.preventDefault();
+        if (isPlaying) handlePause();
+        else handlePlay();
+      } else if (e.code === 'KeyM') {
         e.preventDefault();
         handleAddCue(e.shiftKey);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleAddCue]);
+  }, [handleAddCue, handlePause, handlePlay, isPlaying]);
 
   const markerExtras = useMemo(
     () => ({
