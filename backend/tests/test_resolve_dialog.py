@@ -774,8 +774,8 @@ class AnalysisDialogTests(DialogTests):
             self.lua.execute("MOCK.song.filepath = '/Musik/Müller Song.MP3'")
             self.tick(25)
             self.assertFalse(self.item("Warnings").Hidden)
-            self.assertIn("50 ms", self.item("Warnings").Text)
-            self.assertIn("Marker entsprechend später", self.item("Warnings").Text)   # the analysis corrects it
+            self.assertEqual(self.item("Warnings").Text, "MP3: Resolve spielt manche MP3-Dateien etwas später ab; "
+                             "BeatAnalyzer gleicht das bei der Analyse aus.")
             self.assertTrue(self.item("OK").Enabled)                    # only a hint, analysing is allowed
             self.way("json")                                 # the JSON way has its own warnings
             self.tick(25)
