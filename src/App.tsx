@@ -111,10 +111,13 @@ export default function App() {
   // offer: saved work of an earlier visit to this song
   const [song, setSong] = useState<{ id: string; visit: number } | null>(null);
   const [offer, setOffer] = useState<SavedWork | null>(null);
+  const workRef = useRef<SavedWork | null>(null);   // the work of this visit
   useEffect(() => {
     const engine = resultRef.current?.engineInfo?.id;
     if (!song || !engine) return;
-    putWork({ id: song.visit, song: song.id, engine, smooth: smoothBars, protect, savedAt: Date.now(), ops: gridOps, cues: cueMarks });
+    const work = { id: song.visit, song: song.id, engine, smooth: smoothBars, protect, savedAt: Date.now(), ops: gridOps, cues: cueMarks };
+    workRef.current = work;
+    putWork(work);
   }, [song, gridOps, cueMarks, smoothBars, protect]);
 
   // short message at the bottom, with "Undo" when something was removed
@@ -442,7 +445,10 @@ export default function App() {
     setSong({ ...song, visit: offer.id });   // the visit goes on in its entry
     commitGrid(offer.ops);
     setCueMarks(offer.cues);
-    setOffer(null);
+    const own = workRef.current;
+    const swap = own !== null && own.ops.length + own.cues.length > 0;
+    setOffer(swap ? own : null);   // what this visit had is offered in turn, so nothing seems lost
+    if (swap) setNotice({ text: t('web.work.taken_swap') });
   };
   const handleDiscardWork = () => {
     const engine = result?.engineInfo?.id;

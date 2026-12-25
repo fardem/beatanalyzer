@@ -22,8 +22,8 @@ Result of a review of 0.6.5, in the analysis, the Resolve window, the web app an
 - Resolve: a song cut into pieces gets its markers as fast as an uncut one; only beats in the visible part count.
 - Resolve: old markers are removed in portions, so the window stays alive and shows how far it is; closing it waits
   for the end.
-- Resolve window: the result is green only when everything was done – amber when something is missing, red after an
-  error.
+- Resolve window: the result is green only when everything was done – amber when something is missing or old markers
+  could not be removed, red after an error.
 - Resolve: a cue mark and a section change on the same beat share one marker that names both; the section change was
   lost.
 - Resolve window: a message goes away when another clip, model or way is chosen; a locked song shows its reason again,
@@ -37,14 +37,16 @@ Result of a review of 0.6.5, in the analysis, the Resolve window, the web app an
 - Undoing a grid correction also puts the cue marks back where they were set.
 - The number tiles no longer jump after the first correction; "% of the bars" stays the value of the model.
 - Beat table: the play button plays from that beat instead of only jumping there.
-- `run_cli.bat` accepts file names with parentheses and "&" and no longer says "Done" after a failed analysis.
+- `run_cli.bat` accepts file names with parentheses and "&" and no longer says "Done" after a failed analysis. (A path
+  with "&" but without any space still fails: Explorer does not put it in quotes.)
 - A double click on *Apply* applies the suggestion only once.
 - Marker JSON of the web app: when librosa stood in for md_beat_this, Resolve names md_beat_this as missing, not
   beat_this.
 
 ### Added
 - Corrections and cue marks are saved per song in the browser and offered when the same song is loaded again (known by
-  its content, not its name); *Undo* after "Remove all", "Reset" and "Discard".
+  its content, not its name); *Undo* after "Remove all", "Reset" and "Discard". *Apply* offers the work it replaces in
+  turn.
 - A running analysis can be cancelled; a late result no longer replaces what is on screen; elapsed time instead of an
   invented percentage.
 - When the server is missing or stops during the analysis there is a clear error with "Try again"; the rough browser
