@@ -2156,8 +2156,8 @@ end
 local MODEL_BT_ACTIVE_CSS = tile_css(C.cyanTint, C.slate100, C.cyan500, 2, nil, true)
 local MODEL_MD_ACTIVE_CSS = tile_css(C.amberTint, C.slate100, C.amber500, 2, nil, true)
 local MODEL_IDLE_CSS = tile_css(C.slate900, C.slate400, C.slate700, 1, C.slate800, false)
-local MODEL_MUTED_SELECTED_CSS = tile_css(C.slate800, C.slate400, C.slate600, 1, nil, false)
-local MODEL_MUTED_IDLE_CSS = tile_css(C.slate900, C.slate600, C.slate800, 1, nil, false)
+local MODEL_MUTED_SELECTED_CSS = tile_css(C.slate800, C.slate300, C.slate600, 1, nil, false)
+local MODEL_MUTED_IDLE_CSS = tile_css(C.slate900, C.slate400, C.slate800, 1, nil, false)
 
 local function tab_css(sel_bg, sel_fg, sel_border, fg)
   return "QTabBar { font-size: 12px; } QTabBar::tab { background-color: " .. C.slate900 .. "; color: " .. fg
@@ -2170,7 +2170,8 @@ end
 -- the two ways (web app: chosen tab bg-cyan-950, text-cyan-300, border-cyan-800). Not bold: Qt sizes a tab for
 -- the normal font, so bold text was cut off ("usgewählten Clip analysierei", Resolve test 0.2.14).
 local TAB_ACTIVE_CSS = tab_css(C.cyan950, C.cyan300, C.cyan800, C.slate400)
-local TAB_MUTED_CSS = tab_css(C.slate800, C.slate400, C.slate700, C.slate600)
+-- locked: no cyan or amber, but still readable (at least 4.5:1; slate-600 on slate-900 had 2.4:1)
+local TAB_MUTED_CSS = tab_css(C.slate800, C.slate300, C.slate700, C.slate400)
 
 local SECTION_HDR_CSS = "background-color: " .. C.slate800 .. "; border-top: 1px solid " .. C.slate700
   .. "; border-bottom: 1px solid " .. C.slate800 .. "; padding: 4px 8px; color: " .. C.slate300
@@ -2807,6 +2808,10 @@ function M.main()
     end
     for _, id in pairs(COLOR_IDS) do
       set(id, "Enabled", not locked)
+      set(id, "StyleSheet", locked and LABEL_CSS or "")
+    end
+    for _, id in ipairs({ "MdConfirm", "Timeline", "Colors" }) do
+      set(id, "StyleSheet", locked and LABEL_CSS or "")   -- Resolve's own grey of a locked box is hard to read
     end
     sync_buttons()
   end

@@ -912,6 +912,22 @@ class AnalysisDialogTests(DialogTests):
             self.close()
         self.run_dialog(scenario)
 
+    def test_locked_settings_stay_readable(self):
+        # number 20: slate-600 on slate-900 had 2.4:1; slate-400 on slate-900 has 7.0:1, slate-300 on slate-800 9.9:1
+        def scenario():
+            self.check("Colors", True)
+            self.start_analysis()                                       # everything is locked now
+            for id in ("WayTabs", "ModelBeatThis"):                     # chosen: grey instead of cyan
+                self.assertIn("background-color: #1E293B; color: #CBD5E1;", self.item(id).StyleSheet, id)
+            for id in ("WayTabs", "ModelMd"):                           # not chosen
+                self.assertIn("background-color: #0F172A; color: #94A3B8;", self.item(id).StyleSheet, id)
+            texts = ("Timeline", "Colors", "MdConfirm", "ColorDownbeat", "ColorSection")
+            self.assertEqual([self.item(id).StyleSheet for id in texts], ["color: #94A3B8;"] * 5)
+            self.click("Cancel")
+            self.assertEqual([self.item(id).StyleSheet for id in texts], [""] * 5)   # Resolve's own colour again
+            self.close()
+        self.run_dialog(scenario)
+
     def test_model_choice_only_in_the_analyze_way(self):
         def scenario():
             self.way("json")
