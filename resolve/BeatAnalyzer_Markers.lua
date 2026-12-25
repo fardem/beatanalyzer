@@ -2204,12 +2204,13 @@ local function color_index(color)
   return #M.MARKER_COLORS   -- the last entry: no marker
 end
 
+-- The tooltip of a widget inherits its StyleSheet: own colours, else it would be text on the colour of the swatch.
+local SWATCH_TIP_CSS = " QToolTip { background-color: " .. C.slate800 .. "; color: " .. C.slate200
+  .. "; border: 1px solid " .. C.slate600 .. "; }"
 local function swatch_style(color)
   local hex = SWATCH_HEX[color]
-  if hex then
-    return "background-color: " .. hex .. "; border: 1px solid " .. C.slate600 .. "; border-radius: 2px;"
-  end
-  return "background-color: " .. C.slate800 .. "; border: 1px dashed " .. C.slate600 .. "; border-radius: 2px;"
+  return "* { background-color: " .. (hex or C.slate800) .. "; border: 1px " .. (hex and "solid " or "dashed ")
+    .. C.slate600 .. "; border-radius: 2px; }" .. SWATCH_TIP_CSS
 end
 
 function M.main()
@@ -2486,6 +2487,8 @@ function M.main()
       local css = swatch_style(colors[slot])
       set(id .. "Swatch", "StyleSheet", css)
       set(id .. "Mini", "StyleSheet", css)
+      local name = colors[slot] == M.NO_MARKER and T("plugin.color_none") or colors[slot]
+      set(id .. "Mini", "ToolTip", tostring(get(id .. "Label", "Text")) .. ": " .. name)
     end
   end
 

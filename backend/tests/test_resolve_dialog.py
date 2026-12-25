@@ -296,6 +296,21 @@ class DialogTests(unittest.TestCase):
         self.run_dialog(scenario)
         self.assertEqual(len(self.markers(self.mock.song)), 6)  # beat 2 of both bars is missing
 
+    def test_collapsed_swatches_say_what_they_are(self):
+        # number 22: seven squares of 9 px without a word
+        def scenario():
+            self.choose("ColorBeat2", 16)
+            slots = ("Downbeat", "Beat2", "Beat3", "Beat4", "Other", "Cue", "Section")
+            self.assertEqual([self.item(f"Color{s}Mini").ToolTip for s in slots],
+                             ["Downbeat: Red", "Beat 2: kein Marker", "Beat 3: Cyan", "Beat 4: Cyan", "übrige: Cyan",
+                              "Cue-Marke: Yellow", "Abschnittswechsel: Purple"])
+            # the tooltip inherits the style of its widget: own colours, not text on the colour of the swatch
+            css = self.item("ColorDownbeatMini").StyleSheet
+            self.assertTrue(css.startswith("* { background-color: #E12401;"), css)
+            self.assertIn("QToolTip { background-color: #1E293B; color: #E2E8F0;", css)
+            self.close()
+        self.run_dialog(scenario)
+
     def test_web_app_colours_grouped_under_one_heading(self):
         # cue marks and section changes only come from the web app: one heading for both (test 0.6.2 G5)
         def scenario():
