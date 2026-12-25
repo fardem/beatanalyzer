@@ -386,7 +386,7 @@
       "md_text1": "Wer das Modell",
       "md_text2": "für nicht-kommerzielle Zwecke nutzen will, installiert es im BeatAnalyzer-Ordner von Hand in die venv (ffmpeg nötig) und startet den Server danach neu:",
       "md_title": "Optional: md_beat_this – nur nicht-kommerzielle Nutzung (CC BY-NC 4.0)",
-      "step1": "Voraussetzung: Python 3.9 oder neuer",
+      "step1": "Voraussetzung: Python 3.10 bis 3.13",
       "step1_text": "Falls noch nicht installiert, Python herunterladen und bei der Installation „Add Python to PATH“ ankreuzen:",
       "step2": "Doppelklick auf",
       "step2_text": "Das Skript prüft Python, legt den Ordner venv/ an, installiert PyTorch und die Audio-Pakete und lädt das Modell von beat_this.",

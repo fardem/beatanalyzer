@@ -1,5 +1,5 @@
 # Python dependencies of BeatAnalyzer (CPJKU beat_this)
-# Tested with Python 3.10, 3.11, 3.12, 3.13 (Windows 10 / 11)
+# Python 3.10 to 3.13 (checked by backend/python_check.py)
 
 # Audio & Signalverarbeitung (High-Performance MIR)
 numpy>=1.24  # no <2: there are no numpy 1.x wheels for Python 3.13+

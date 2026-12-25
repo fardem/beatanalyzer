@@ -387,7 +387,7 @@
       "md_text1": "Modeli",
       "md_text2": "ticari olmayan amaçlarla kullanmak isteyen, BeatAnalyzer klasöründe venv'e elle kurar (ffmpeg gerekir) ve ardından sunucuyu yeniden başlatır:",
       "md_title": "İsteğe bağlı: md_beat_this – yalnızca ticari olmayan kullanım (CC BY-NC 4.0)",
-      "step1": "Gereksinim: Python 3.9 veya üstü",
+      "step1": "Gereksinim: Python 3.10 – 3.13",
       "step1_text": "Henüz kurulu değilse Python'u indirin ve kurulumda “Add Python to PATH” seçeneğini işaretleyin:",
       "step2": "Çift tıklayın:",
       "step2_text": "Betik Python'u denetler, venv/ klasörünü oluşturur, PyTorch'u ve ses paketlerini kurar ve beat_this modelini indirir.",

@@ -1,7 +1,7 @@
 """
 BeatAnalyzer Python Backend Server
 Uses the built-in Python HTTP server (http.server.ThreadingHTTPServer):
-no Pydantic/FastAPI dependencies, works with Python 3.9 to 3.13+
+no Pydantic/FastAPI dependencies
 """
 
 import os
@@ -155,7 +155,7 @@ def temp_upload_path(name: str) -> str:
 def extract_uploaded_file(headers, rfile):
     """
     Multipart form-data parser without external dependencies.
-    Works with Python 3.9 to 3.13. Refuses bodies larger than MAX_UPLOAD_BYTES before reading them.
+    Refuses bodies larger than MAX_UPLOAD_BYTES before reading them.
     """
     try:
         content_length = int(headers.get('Content-Length', 0))

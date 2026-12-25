@@ -34,11 +34,13 @@ echo [1/6] Looking for Python... >> "%LOGFILE%"
 
 set "PY_CMD="
 
-:: First try 'py' (Windows Python Launcher)
-py -3 --version >nul 2>&1
-if !errorlevel! equ 0 (
-    set "PY_CMD=py -3"
-    goto :python_found
+:: First try 'py' (Windows Python Launcher): the newest tested version (backend\python_check.py)
+for %%V in (3.13 3.12 3.11 3.10) do (
+    py -%%V --version >nul 2>&1
+    if !errorlevel! equ 0 (
+        set "PY_CMD=py -%%V"
+        goto :python_found
+    )
 )
 
 :: Try 'python'
@@ -56,9 +58,11 @@ if !errorlevel! equ 0 (
 )
 
 :: Search the usual Windows installation folders
+if exist "%LOCALAPPDATA%\Programs\Python\Python313\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python313\python.exe" & goto :python_found
 if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python312\python.exe" & goto :python_found
 if exist "%LOCALAPPDATA%\Programs\Python\Python311\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python311\python.exe" & goto :python_found
 if exist "%LOCALAPPDATA%\Programs\Python\Python310\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python310\python.exe" & goto :python_found
+if exist "C:\Python313\python.exe" set "PY_CMD=C:\Python313\python.exe" & goto :python_found
 if exist "C:\Python312\python.exe" set "PY_CMD=C:\Python312\python.exe" & goto :python_found
 if exist "C:\Python311\python.exe" set "PY_CMD=C:\Python311\python.exe" & goto :python_found
 if exist "C:\Python310\python.exe" set "PY_CMD=C:\Python310\python.exe" & goto :python_found
@@ -72,7 +76,7 @@ echo ======================================================================
 echo [ERROR] Python not found in PATH or the usual folders. >> "%LOGFILE%"
 echo.
 echo Please install Python:
-echo 1. Download Python 3.10 or newer: https://www.python.org/downloads/
+echo 1. Download Python 3.13 (3.10 to 3.13 are tested): https://www.python.org/downloads/
 echo 2. IMPORTANT: at the start of the installer, tick:
 echo    "Add python.exe to PATH" (at the bottom of the installer window)
 echo 3. Then run this install_and_run.bat again.
@@ -97,6 +101,19 @@ echo [2/6] Setting up the Python environment (venv)...
 echo [2/6] Checking/creating venv... >> "%LOGFILE%"
 
 if not exist "venv\Scripts\activate.bat" (
+    !PY_CMD! backend\python_check.py
+    if !errorlevel! equ 1 (
+        echo [ERROR] Python too old: !PY_VER! >> "%LOGFILE%"
+        color 0C
+        echo Press any key to exit.
+        pause >nul
+        exit /b 1
+    )
+    if !errorlevel! equ 2 (
+        echo [WARNING] Python newer than tested: !PY_VER! >> "%LOGFILE%"
+        echo Press any key to try it anyway - or close the window.
+        pause >nul
+    )
     echo Creating the folder "venv"... ^(please wait^)
     echo Running: !PY_CMD! -m venv venv >> "%LOGFILE%"
     !PY_CMD! -m venv venv >> "%LOGFILE%" 2>&1

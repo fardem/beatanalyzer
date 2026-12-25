@@ -66,8 +66,8 @@ class PlanTests(unittest.TestCase):
 
 
 class MainTests(unittest.TestCase):
-    def run_main(self, env, cuda, current, results):
-        """results: return codes of the pip calls in order"""
+    def run_main(self, env, cuda, current, results, version="2.8.0+cpu"):
+        """results: return codes of the pip calls in order; version: what is installed afterwards"""
         calls = []
 
         def fake_run(cmd, log):
@@ -76,9 +76,11 @@ class MainTests(unittest.TestCase):
         with mock.patch.dict(ts.os.environ, env, clear=False), \
                 mock.patch.object(ts, "driver_cuda_version", return_value=cuda), \
                 mock.patch.object(ts, "installed_build", return_value=current), \
+                mock.patch.object(ts, "installed_version", return_value=version), \
                 mock.patch.object(ts, "_run", side_effect=fake_run), \
-                mock.patch("builtins.print"):
+                mock.patch("builtins.print") as printed:
             code = ts.main(["--log", "install_log.txt"])
+        self.last_line = printed.call_args.args[0].strip()
         return code, calls
 
     def test_cpu_build_is_replaced_on_an_nvidia_pc(self):
@@ -103,6 +105,15 @@ class MainTests(unittest.TestCase):
         code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (12, 8), None, [1, 0])
         self.assertEqual((code, len(calls)), (0, 2))
         self.assertIn("https://download.pytorch.org/whl/cu128", calls[1])
+
+    def test_message_names_the_version_that_is_really_there(self):
+        for results, version, line in (
+                ([0], "2.8.0+cu128", "[OK] PyTorch 2.8.0+cu128 installed."),
+                ([1, 0], "2.16.0+cu128", "[OK] PyTorch 2.16.0+cu128 installed (tested is 2.8.0)."),
+                ([1, 1, 0], "2.8.0+cpu", "[OK] PyTorch 2.8.0+cpu installed."),
+                ([0], None, "[WARNING] PyTorch is installed but does not load; debug_system.bat shows why.")):
+            code, _ = self.run_main({"BEATANALYZER_TORCH": "auto"}, (12, 8), None, results, version)
+            self.assertEqual((code, self.last_line), (0, line))
 
     def test_nothing_installs(self):
         code, _ = self.run_main({"BEATANALYZER_TORCH": "auto"}, None, None, [1, 1])

@@ -511,7 +511,7 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
     with _LAST_LOCK:
         last = _LAST
     cached_model = last[4] if last and last[0] == key and last[1] == model_id else None
-    # load the audio with soundfile / PyAV / librosa (works with Python 3.9 to 3.13)
+    # load the audio with soundfile / PyAV / librosa
     if last and last[0] == key:
         y, sr = last[2], last[3]
     else:
