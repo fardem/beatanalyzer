@@ -17,11 +17,12 @@ export class ServerGoneError extends LocalizedError {
   }
 }
 
-/** Analysis in the local server; the answer is its JSON. */
+/** Analysis in the local server; the answer is its JSON. Cancelled with `signal`: AbortError, whatever arrives later. */
 export async function analyzeOnServer(
   file: File | Blob,
   fileName: string,
-  options: { model: AnalysisModel; smoothBars?: boolean; protect?: number }
+  options: { model: AnalysisModel; smoothBars?: boolean; protect?: number },
+  signal?: AbortSignal
 ): Promise<AnalysisResult> {
   const formData = new FormData();
   formData.append('audio', file, fileName);
@@ -33,14 +34,16 @@ export async function analyzeOnServer(
   let resp: Response;
   let data;
   try {
-    resp = await fetch(url, { method: 'POST', body: formData });
+    resp = await fetch(url, { method: 'POST', body: formData, signal });
     data = await resp.json().catch((err) => {
       if (resp.ok) throw err;
       return null;
     });
   } catch {
+    signal?.throwIfAborted();
     throw new ServerGoneError('lost');
   }
+  signal?.throwIfAborted();
   if (!resp.ok) throw new LocalizedError('web.error.server_failed', { message: data?.error || `HTTP ${resp.status}` });
   return data;
 }
@@ -56,10 +59,11 @@ export async function analyzeOnServer(
 export async function analyzeAudioFile(
   file: File | Blob,
   fileName: string = 'audio.mp3',
-  // stage: key under web.progress.* of the language files, params for its placeholders
-  onProgress?: (progress: number, stage: string, params?: Record<string, string | number>) => void,
+  // key under web.progress.* of the language files, params for its placeholders
+  onStage?: (key: string, params?: Record<string, string | number>) => void,
   // browser: the rough analysis in the browser, only when the user asked for it; onServer: the server state found
-  // protect: protection of clear "1"s for the smoothing (0.5 ... 1); audioBuffer: already decoded, skip decoding
+  // protect: protection of clear "1"s for the smoothing (0.5 ... 1); audioBuffer: already decoded, skip decoding;
+  // signal: cancelled = AbortError, no later stage and no result
   options: {
     smoothBars?: boolean;
     browser?: boolean;
@@ -67,12 +71,17 @@ export async function analyzeAudioFile(
     protect?: number;
     audioBuffer?: AudioBuffer;
     model?: AnalysisModel;
+    signal?: AbortSignal;
   } = {}
 ): Promise<{ result: AnalysisResult; audioBuffer: AudioBuffer }> {
   const model: AnalysisModel = options.model === 'md_beat_this' ? 'md_beat_this' : 'beat_this';
   const modelLabel = model === 'md_beat_this' ? 'Masked Diffusion md_beat_this' : 'CPJKU beat_this';
+  const stage = (key: string) => {
+    options.signal?.throwIfAborted();
+    onStage?.(`web.progress.${key}`, { model: modelLabel });
+  };
   if (!options.browser) {
-    onProgress?.(2, 'web.progress.connect', { model: modelLabel });
+    stage('connect');
     const health = await getBackendHealth();
     options.onServer?.(health);
     if (!health) throw new ServerGoneError('down');
@@ -83,15 +92,16 @@ export async function analyzeAudioFile(
     if (options.audioBuffer) {
       audioBuffer = options.audioBuffer;
     } else {
-      onProgress?.(5, 'web.progress.load');
+      stage('load');
       const arrayBuffer = await file.arrayBuffer();
       head = new Uint8Array(arrayBuffer.slice(0, 4 * 1024 * 1024)); // an ID3 tag may hold a cover picture
-      onProgress?.(15, 'web.progress.decode');
+      stage('decode');
       const audioCtx = new (window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       audioBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
     }
   } catch (err) {
+    options.signal?.throwIfAborted();
     console.error('AudioContext decode error:', err);
     // Resolve test 0.2.14: a whole album of FLAC files had an ID3 tag in front of "fLaC"; browser and Resolve
     // refused them. Say so instead of the general message.
@@ -103,31 +113,33 @@ export async function analyzeAudioFile(
   const sampleRate = audioBuffer.sampleRate;
   const channels = audioBuffer.numberOfChannels;
 
-  onProgress?.(30, 'web.progress.waveform');
   const waveformPeaks = extractWaveformPeaks(audioBuffer, 2400);
 
   if (!options.browser) {
-    onProgress?.(65, 'web.progress.inference', { model: modelLabel });
-    const data = await analyzeOnServer(file, fileName, { model, smoothBars: options.smoothBars, protect: options.protect });
+    stage('inference');
+    const data = await analyzeOnServer(
+      file,
+      fileName,
+      { model, smoothBars: options.smoothBars, protect: options.protect },
+      options.signal
+    );
     const peaks = Array.isArray(data.waveformPeaks) ? new Float32Array(data.waveformPeaks) : waveformPeaks;
-    onProgress?.(100, 'web.progress.done_model', { model: modelLabel });
     return {
       result: { ...data, selectedModel: data.selectedModel ?? model, waveformPeaks: peaks.length > 0 ? peaks : waveformPeaks },
       audioBuffer,
     };
   }
 
-  onProgress?.(45, 'web.progress.browser_flux');
+  stage('browser');
+  await new Promise((r) => setTimeout(r, 50));   // show the text first: the analysis blocks the page
+  options.signal?.throwIfAborted();
   // the same band curves as the beat evidence (zero-phase filters, see dsp.ts) – one signal chain in the app
   const bands = bandEvidence(audioBuffer);
 
-  onProgress?.(60, 'web.progress.browser_activation');
   const { baf, daf, frameRate } = computeActivationFunctions(bands.lowOnset, bands.midOnset, bands.highOnset, bands.frameRate);
 
-  onProgress?.(75, 'web.progress.browser_tempo');
   const globalBpmEstimate = Math.round(estimateTempoFromActivation(baf, frameRate) * 10) / 10;
 
-  onProgress?.(85, 'web.progress.browser_tracking');
   const { beats, downbeats, timeSig } = trackBeatsAndDownbeats(
     baf,
     daf,
@@ -136,7 +148,6 @@ export async function analyzeAudioFile(
     globalBpmEstimate
   );
 
-  onProgress?.(95, 'web.progress.browser_stats');
   const tempo = tempoStats(beats.map((b) => b.time), globalBpmEstimate);
 
   const activationCurve = downsampleActivationCurve(baf, frameRate, 10000);
@@ -153,8 +164,6 @@ export async function analyzeAudioFile(
 
   const totalBars = downbeats.length;
   const totalBeats = beats.length;
-
-  onProgress?.(100, 'web.progress.done');
 
   const result: AnalysisResult = {
     engine: model === 'md_beat_this' ? 'Browser MIR (Fallback, md_beat_this)' : 'Browser MIR (Fallback)',

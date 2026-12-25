@@ -398,14 +398,12 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
                     result = analyze_audio_file(temp_path, filename, smooth=smooth, protect=protect, model=model)
                 else:
                     result = analyze_audio_file(temp_path, filename, smooth=smooth, protect=protect)
-                body = json.dumps(result).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.send_cors_headers()
-                self.end_headers()
-                self.wfile.write(body)
-                print(f"[BeatAnalyzer Server] Analysis done: {filename} ({result.get('globalBpm')} BPM)")
+                try:
+                    self.send_json(200, result)
+                except ConnectionError:   # the page has closed the connection; the result stays in memory for the next try
+                    print(f"[BeatAnalyzer Server] Cancelled in the browser: {filename}")
+                else:
+                    print(f"[BeatAnalyzer Server] Analysis done: {filename} ({result.get('globalBpm')} BPM)")
             finally:
                 if os.path.exists(temp_path):
                     try:

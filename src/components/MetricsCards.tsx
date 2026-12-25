@@ -12,6 +12,7 @@ interface MetricsCardsProps {
   protect: number;
   /** progress of a running re-analysis, null when idle */
   busyText: string | null;
+  onCancel: () => void;
   /** error of the last analysis, shown under the box */
   error: string | null;
   /** new smoothing from the "Glätten" slider: off, or on with the protection of clear "1"s (0.5 ... 1) */
@@ -24,7 +25,7 @@ const toProtect = (slider: number) => Math.round((0.5 + slider / 200) * 1000) / 
 
 const COMMIT_MS = 300; // the slider rests this long before the bars are computed again
 
-export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, protect, busyText, error, onChangeSmoothing }) => {
+export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, protect, busyText, onCancel, error, onChangeSmoothing }) => {
   const { t, num, pctValue, meter } = useI18n();
   // same text as the slider in the Resolve window (plugin.smooth_tip)
   const SMOOTH_HELP = t('plugin.smooth_tip');
@@ -39,8 +40,8 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
   const sliderOff = !canSmooth || busy;
   useEffect(() => setSlider(applied), [applied, result]);
   useEffect(() => {
-    if (error) setSlider(applied); // a failed recomputation: show the value the beats were computed with
-  }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!busy) setSlider(applied); // failed or cancelled: show the value the beats were computed with
+  }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // released outside the slider: the window still gets the pointerup
     const up = () => setDragging(false);
@@ -172,10 +173,15 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
             has its own bar for it */}
         {canSmooth && (
         <div
-          className={`text-[10px] mt-1 h-[1lh] truncate ${busy ? 'text-purple-300' : 'text-rose-400'}`}
+          className={`text-[10px] mt-1 h-[1lh] flex gap-1.5 ${busy ? 'text-purple-300' : 'text-rose-400'}`}
           title={busy ? busyText ?? '' : error ? t('web.metrics.reanalysis_failed', { message: error }) : ''}
         >
-          {busy ? busyText : error ? t('web.metrics.reanalysis_failed', { message: error }) : ''}
+          <span className="truncate">{busy ? busyText : error ? t('web.metrics.reanalysis_failed', { message: error }) : ''}</span>
+          {busy && (
+            <button type="button" onClick={onCancel} className="shrink-0 underline hover:text-white cursor-pointer">
+              {t('web.common.cancel')}
+            </button>
+          )}
         </div>
         )}
       </div>

@@ -348,18 +348,11 @@
       "song_unmute": "Song on again"
     },
     "progress": {
-      "browser_activation": "Browser analysis: BAF and DAF …",
-      "browser_flux": "Browser analysis: transients …",
-      "browser_stats": "Browser analysis: statistics …",
-      "browser_tempo": "Browser analysis: tempo …",
-      "browser_tracking": "Browser analysis: beats and downbeats …",
+      "browser": "Rough analysis in the browser …",
       "connect": "Connecting to the local server ({model}) …",
       "decode": "Decoding audio file …",
-      "done": "Analysis finished",
-      "done_model": "Analysis with {model} finished",
       "inference": "Analysing with {model} …",
-      "load": "Loading audio file …",
-      "waveform": "Creating waveform …"
+      "load": "Loading audio file …"
     },
     "resolve": {
       "checking": "Checking DaVinci Resolve …",

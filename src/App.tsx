@@ -37,7 +37,7 @@ import { LocalSetupModal } from './components/LocalSetupModal';
 import { NonCommercialNoticeModal } from './components/NonCommercialNoticeModal';
 
 export default function App() {
-  const { t, pctValue } = useI18n();
+  const { t } = useI18n();
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const resultRef = useRef<AnalysisResult | null>(null);
   resultRef.current = result;
@@ -45,8 +45,8 @@ export default function App() {
   const [mdConfirmedInSession, setMdConfirmedInSession] = useState<boolean>(false);
   const [showMdSetupModal, setShowMdSetupModal] = useState<boolean>(false);
   const [backendHealth, setBackendHealth] = useState<BackendHealth | null | undefined>(undefined);   // undefined: not asked yet
-  const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
-  const [progress, setProgress] = useState<number>(0);
+  const [startedAt, setStartedAt] = useState<number | null>(null);   // start of the running analysis; null: none runs
+  const runRef = useRef<AbortController | null>(null);
   const [stage, setStage] = useState<{ key: string; params?: Record<string, string | number> }>({ key: '' });
   const stageText = stage.key ? t(stage.key, stage.params) : '';
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +138,13 @@ export default function App() {
     return () => window.removeEventListener('focus', askServer);
   }, [askServer]);
 
+  const handleCancel = useCallback(() => {
+    runRef.current?.abort();
+    runRef.current = null;
+    setStartedAt(null);
+  }, []);
+
+  // true: the result is shown; false: failed or cancelled.
   // reanalysis: the same file once more with other smoothing settings (decoded audio reused);
   // browser: the rough analysis without the server; ops: these corrections instead of the present ones
   const handleFileSelected = async (
@@ -151,32 +158,27 @@ export default function App() {
       browser?: boolean;
       ops?: GridOp[];
     } = {}
-  ) => {
+  ): Promise<boolean> => {
     const smooth = opts.smooth ?? true;
     const protectValue = opts.protect ?? 0.95;
     const activeModel = opts.model ?? selectedModel;
-    if (!opts.reanalysis) lastAudioRef.current = null;
+    if (opts.reanalysis) handleCancel();
+    else {
+      handleReset();
+      lastAudioRef.current = null;
+    }
+    const run = new AbortController();
+    runRef.current = run;
     lastFileRef.current = { file, name };
     try {
       setError(null);
       setServerGone(false);
-      setIsAnalyzing(true);
-      setProgress(5);
-      setStage({ key: 'web.progress.load' });
-      if (playerRef.current) {
-        playerRef.current.stop();
-      }
-      setIsPlaying(false);
-      setCurrentTime(0);
-      setActiveBeat(null);
+      setStartedAt(Date.now());
 
       const { result: analysisResult, audioBuffer } = await analyzeAudioFile(
         file,
         name,
-        (pct, key, params) => {
-          setProgress(pct);
-          setStage({ key, params });
-        },
+        (key, params) => setStage({ key, params }),
         {
           smoothBars: smooth,
           browser: opts.browser,
@@ -184,19 +186,12 @@ export default function App() {
           protect: protectValue,
           audioBuffer: opts.reanalysis ? lastAudioRef.current ?? undefined : undefined,
           model: activeModel,
+          signal: run.signal,
         }
       );
 
       lastAudioRef.current = audioBuffer;
       setAudioBuffer(audioBuffer);
-      if (!opts.reanalysis) {
-        setLoopMode('off');   // a new song: no loop (loadBuffer keeps no loop either)
-        loopModeRef.current = 'off';
-        setLoopRange(null);
-        setViewRange(null);
-        playerRef.current?.setLoop(null);
-        setCues([]);
-      }
       // a re-analysis (smoothing) keeps the corrections; a new file starts without
       const ops = opts.ops ?? (opts.reanalysis ? gridOpsRef.current : []);
       const shown = applyGridOps(analysisResult, ops);
@@ -209,7 +204,9 @@ export default function App() {
       if (playerRef.current) {
         playerRef.current.loadBuffer(audioBuffer, shown.beats);
       }
+      return true;
     } catch (err: unknown) {
+      if (run.signal.aborted) return false;
       console.error('Analysis error:', err);
       const msg =
         err instanceof LocalizedError ? t(err.key, err.params) : err instanceof Error ? err.message : t('web.error.unexpected');
@@ -218,8 +215,12 @@ export default function App() {
         setBackendHealth(null);
         setServerGone(!opts.reanalysis);
       }
+      return false;
     } finally {
-      setIsAnalyzing(false);
+      if (runRef.current === run) {
+        runRef.current = null;
+        setStartedAt(null);
+      }
     }
   };
 
@@ -445,6 +446,8 @@ export default function App() {
     updateLayout((l) => ({ ...l, collapsed: { ...l.collapsed, [id]: !isCollapsed(id) } }));
 
   const handleReset = useCallback(() => {
+    handleCancel();
+    applyLoop('off', null);
     playerRef.current?.stop();
     setIsPlaying(false);
     setCurrentTime(0);
@@ -458,7 +461,7 @@ export default function App() {
     setError(null);
     setServerGone(false);
     askServer();
-  }, [askServer]);
+  }, [applyLoop, askServer, handleCancel]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-slate-950 font-sans">
@@ -478,8 +481,8 @@ export default function App() {
         {!result ? (
           <UploadZone
             onFileSelected={handleFileSelected}
-            isAnalyzing={isAnalyzing}
-            progress={progress}
+            startedAt={startedAt}
+            onCancel={handleCancel}
             stageText={stageText}
             error={error}
             selectedModel={selectedModel}
@@ -504,17 +507,17 @@ export default function App() {
               <div className="px-3.5 py-2 rounded-xl bg-amber-950/35 border border-amber-600/60 text-xs flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <p className="text-amber-200 font-medium">{isAnalyzing ? stageText : error ?? t('web.app.browser_active')}</p>
+                  <p className="text-amber-200 font-medium">{startedAt !== null ? stageText : error ?? t('web.app.browser_active')}</p>
                 </div>
                 <button
                   type="button"
-                  disabled={isAnalyzing}
-                  onClick={() =>
-                    handleFileSelected(lastFileRef.current!.file, lastFileRef.current!.name, { reanalysis: true, ops: [] })
-                  }
-                  className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                  onClick={() => {
+                    if (startedAt !== null) handleCancel();
+                    else handleFileSelected(lastFileRef.current!.file, lastFileRef.current!.name, { reanalysis: true, ops: [] });
+                  }}
+                  className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
                 >
-                  {t('web.app.browser_redo')}
+                  {t(startedAt !== null ? 'web.common.cancel' : 'web.app.browser_redo')}
                 </button>
               </div>
             ) : result.selectedModel === 'md_beat_this' && (
@@ -543,11 +546,12 @@ export default function App() {
               result={result}
               smoothBars={smoothBars}
               protect={protect}
-              busyText={isAnalyzing ? `${stageText} (${pctValue(progress)})` : null}
+              busyText={startedAt !== null ? stageText : null}
+              onCancel={handleCancel}
               error={error}
               onChangeSmoothing={(smooth, value) => {
                 // the same file once more with other smoothing; one analysis at a time
-                if (lastFileRef.current && !isAnalyzing) {
+                if (lastFileRef.current && startedAt === null) {
                   handleFileSelected(lastFileRef.current.file, lastFileRef.current.name, {
                     smooth,
                     protect: value,

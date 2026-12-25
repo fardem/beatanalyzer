@@ -4,3 +4,7 @@
 /* horizontal rows that are swiped with the mouse (section buttons of the song structure): no scrollbar */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* a running analysis: how long it takes is not known */
+.busy-bar { width: 33%; animation: busy 1.6s ease-in-out infinite; }
+@keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(300%); } }

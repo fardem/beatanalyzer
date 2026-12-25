@@ -349,18 +349,11 @@
       "song_unmute": "Şarkıyı yeniden aç"
     },
     "progress": {
-      "browser_activation": "Tarayıcı analizi: BAF ve DAF …",
-      "browser_flux": "Tarayıcı analizi: geçişler …",
-      "browser_stats": "Tarayıcı analizi: istatistik …",
-      "browser_tempo": "Tarayıcı analizi: tempo …",
-      "browser_tracking": "Tarayıcı analizi: beat ve downbeat …",
+      "browser": "Tarayıcıda kaba analiz …",
       "connect": "Yerel sunucuya bağlanılıyor ({model}) …",
       "decode": "Ses dosyası çözülüyor …",
-      "done": "Analiz tamamlandı",
-      "done_model": "{model} ile analiz tamamlandı",
       "inference": "{model} ile analiz ediliyor …",
-      "load": "Ses dosyası yükleniyor …",
-      "waveform": "Dalga biçimi oluşturuluyor …"
+      "load": "Ses dosyası yükleniyor …"
     },
     "resolve": {
       "checking": "DaVinci Resolve denetleniyor …",

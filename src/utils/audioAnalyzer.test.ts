@@ -39,3 +39,25 @@ test('an error of the analysis on the server is shown with its text', async () =
     await withFetch(async () => new Response(body, { status: 500 }), () =>
       assert.rejects(analyzeOnServer(song, 'a.wav', { model: 'beat_this' }), { key: 'web.error.server_failed', params: { message } }));
 });
+
+test('cancelled: a late answer is dropped, also a late failure', async () => {
+  for (const late of [async () => new Response('{"beats": []}'), refused]) {
+    const run = new AbortController();
+    await withFetch(async () => { run.abort(); return late(); }, () =>
+      assert.rejects(analyzeOnServer(song, 'a.wav', { model: 'beat_this' }, run.signal), { name: 'AbortError' }));
+  }
+});
+test('cancelled: no later stage is reported', async () => {
+  const run = new AbortController();
+  const stages: string[] = [];
+  await withFetch(async () => { run.abort(); return new Response('{"status": "online"}'); }, () =>
+    assert.rejects(analyzeAudioFile(song, 'a.wav', (key) => stages.push(key), { signal: run.signal }), { name: 'AbortError' }));
+  assert.deepEqual(stages, ['web.progress.connect']);
+});
+test('cancelled just before the browser analysis: no result', async () => {
+  const run = new AbortController();
+  const audioBuffer = { duration: 4, length: 32000, sampleRate: 8000, numberOfChannels: 1,
+    getChannelData: () => new Float32Array(32000) } as unknown as AudioBuffer;
+  await assert.rejects(analyzeAudioFile(song, 'a.wav', () => setTimeout(() => run.abort()),
+    { browser: true, audioBuffer, signal: run.signal }), { name: 'AbortError' });
+});

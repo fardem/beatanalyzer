@@ -1,5 +1,6 @@
 """Security of the local server: requests from other websites, upload names, temp files, size limit."""
 
+import io
 import json
 import os
 import sys
@@ -7,6 +8,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import redirect_stderr, redirect_stdout
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -87,6 +89,21 @@ class TestAnalyzeEndpoint(unittest.TestCase):
                 return resp.status, json.loads(resp.read())
         except urllib.error.HTTPError as err:
             return err.code, json.loads(err.read() or b"{}")
+
+    def test_cancelled_in_the_browser_is_one_line_in_the_window(self):
+        body = b'--X\r\nContent-Disposition: form-data; filename="a.wav"\r\n\r\nRIFF\r\n--X--\r\n'
+        handler = object.__new__(server.BeatThisRequestHandler)
+        handler.path, handler.requestline, handler.request_version = "/api/analyze", "POST /api/analyze", "HTTP/1.1"
+        handler.client_address = ("127.0.0.1", 1)
+        handler.headers = {"Content-Type": "multipart/form-data; boundary=X", "Content-Length": str(len(body))}
+        handler.rfile, handler.wfile = io.BytesIO(body), mock.Mock()
+        handler.wfile.write.side_effect = BrokenPipeError   # nobody is there any more when the answer is written
+        out = io.StringIO()
+        with mock.patch.object(server, "analyze_audio_file", return_value={"globalBpm": 120}), \
+                redirect_stdout(out), redirect_stderr(out):
+            handler.handle_analyze()
+        self.assertIn("Cancelled in the browser: a.wav", out.getvalue())
+        self.assertNotIn("Traceback", out.getvalue())
 
     def test_song_name_unchanged(self):
         seen = {}

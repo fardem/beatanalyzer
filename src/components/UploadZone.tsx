@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Upload,
   Sparkles,
@@ -12,11 +12,13 @@ import {
 import { AnalysisModel } from '../types/analyzer';
 import { BackendHealth } from '../utils/localBackend';
 import { useI18n } from '../i18n';
+import { formatClock } from './StructureLivePanel';
 
 interface UploadZoneProps {
   onFileSelected: (file: File | Blob, name: string) => void;
-  isAnalyzing: boolean;
-  progress: number;
+  /** start of the running analysis; null: none runs */
+  startedAt: number | null;
+  onCancel: () => void;
   stageText: string;
   error: string | null;
   selectedModel: AnalysisModel;
@@ -28,10 +30,20 @@ interface UploadZoneProps {
   onRetry: ((browser: boolean) => void) | null;
 }
 
+/** time since the start of the analysis, new every second */
+const Elapsed: React.FC<{ since: number }> = ({ since }) => {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <p className="text-[11px] text-slate-500 font-mono pt-1">{formatClock((now - since) / 1000)}</p>;
+};
+
 export const UploadZone: React.FC<UploadZoneProps> = ({
   onFileSelected,
-  isAnalyzing,
-  progress,
+  startedAt,
+  onCancel,
   stageText,
   error,
   selectedModel,
@@ -40,12 +52,13 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
   backendHealth,
   onRetry,
 }) => {
-  const { t, pctValue } = useI18n();
+  const { t } = useI18n();
+  const busy = startedAt !== null;
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChooseModel = (model: AnalysisModel) => {
-    if (isAnalyzing) return;
+    if (busy) return;
     onSelectModel(model);
   };
 
@@ -117,7 +130,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
             type="button"
             role="radio"
             aria-checked={selectedModel === 'beat_this'}
-            disabled={isAnalyzing}
+            disabled={busy}
             onClick={() => handleChooseModel('beat_this')}
             className={`text-left p-4 rounded-xl border transition-all cursor-pointer disabled:opacity-60 ${
               selectedModel === 'beat_this'
@@ -157,13 +170,13 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               selectedModel === 'md_beat_this'
                 ? 'bg-amber-950/30 border-amber-500/80 shadow-lg shadow-amber-950/30'
                 : 'bg-slate-900/70 border-slate-800 hover:border-amber-700/60 hover:bg-slate-900'
-            } ${isAnalyzing ? 'opacity-60' : ''}`}
+            } ${busy ? 'opacity-60' : ''}`}
           >
             <button
               type="button"
               role="radio"
               aria-checked={selectedModel === 'md_beat_this'}
-              disabled={isAnalyzing}
+              disabled={busy}
               onClick={() => handleChooseModel('md_beat_this')}
               className="flex-1 text-left p-4 pr-2 cursor-pointer disabled:cursor-not-allowed rounded-l-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
@@ -191,7 +204,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
             <div className="flex items-start gap-1 p-3 pl-1 shrink-0">
               <button
                 type="button"
-                disabled={isAnalyzing}
+                disabled={busy}
                 onClick={onOpenMdSetup}
                 aria-label={t('web.upload.md_setup')}
                 title={t('web.upload.md_setup')}
@@ -252,7 +265,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
       )}
 
       {/* Analyzing Progress State */}
-      {isAnalyzing ? (
+      {busy ? (
         <div className="p-8 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl text-center space-y-6">
           <div className="relative flex items-center justify-center w-20 h-20 mx-auto">
             <div className="absolute inset-0 rounded-full border-4 border-slate-800 animate-pulse"></div>
@@ -270,16 +283,16 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
             </p>
 
             <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700/60 mt-4">
-              <div
-                className="bg-gradient-to-r from-cyan-500 to-indigo-500 h-full rounded-full transition-all duration-300 shadow-sm shadow-cyan-500/50"
-                style={{ width: `${Math.max(5, progress)}%` }}
-              ></div>
+              <div className="busy-bar bg-gradient-to-r from-cyan-500 to-indigo-500 h-full rounded-full shadow-sm shadow-cyan-500/50"></div>
             </div>
-            <div className="flex justify-between text-[11px] text-slate-500 font-mono pt-1">
-              <span>Beats</span>
-              <span>{pctValue(progress)}</span>
-              <span>Downbeats</span>
-            </div>
+            <Elapsed since={startedAt!} />
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer"
+            >
+              {t('web.common.cancel')}
+            </button>
           </div>
         </div>
       ) : (
