@@ -8,12 +8,13 @@ import os
 import re
 import sys
 import json
+import http.client
 import tempfile
 import mimetypes
 import traceback
 import threading
 import webbrowser
-from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, unquote, urlparse
 
 # add the folders to the module search path
@@ -488,12 +489,52 @@ def open_browser(url):
         print(f"Browser not opened: {err}")
 
 
+class LocalServer(ThreadingHTTPServer):
+    # Windows: SO_REUSEADDR would let a second server take the same port, and the browser would reach either of them
+    allow_reuse_address = os.name != "nt"
+
+
+HEALTH_TIMEOUT = 10   # seconds; a running server can be busy with an analysis
+
+
+def running_version(port: int) -> str:
+    """Version of the BeatAnalyzer that answers on this port, "" when it is another program."""
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=HEALTH_TIMEOUT)
+    try:
+        conn.request("GET", "/api/health")
+        health = json.loads(conn.getresponse().read())
+    except (OSError, http.client.HTTPException, ValueError):
+        return ""
+    finally:
+        conn.close()
+    if not isinstance(health, dict) or "beat_this_installed" not in health:
+        return ""
+    return str(health.get("version") or "?")
+
+
+def explain_taken_port(port: int, err: OSError) -> int:
+    """Says what listens on the port; exit code: 0 = this version is already running, 2 = the user has to do something."""
+    version = running_version(port)
+    if version == APP_VERSION:
+        print(f"BeatAnalyzer {version} is already running on http://localhost:{port} - you can close this window.")
+        if "--open-browser" in sys.argv[1:]:
+            open_browser(f"http://localhost:{port}")
+        return 0
+    if version:
+        print(f"[ERROR] BeatAnalyzer {version} is still running, this is {APP_VERSION}.")
+        print("[ERROR] Close the other BeatAnalyzer window (or press CTRL + C there) and start again.")
+    else:
+        print(f"[ERROR] Another program uses port {port} ({err}).")
+        print('[ERROR] Close it, or take another port: in a command window run "set PORT=8001" and then start.bat.')
+    return 2
+
+
 def main():
     port = int(os.environ.get("PORT", 8000))
-    server_address = ("127.0.0.1", port)
-    
-    ServerClass = ThreadingHTTPServer if hasattr(sys.modules['http.server'], 'ThreadingHTTPServer') else HTTPServer
-    httpd = ServerClass(server_address, BeatThisRequestHandler)
+    try:
+        httpd = LocalServer(("127.0.0.1", port), BeatThisRequestHandler)
+    except OSError as err:   # bind first, then ask: no gap between two starts at the same moment
+        sys.exit(explain_taken_port(port, err))
 
     print("======================================================================")
     print("      BeatAnalyzer - local analysis server started")
