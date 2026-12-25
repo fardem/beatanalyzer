@@ -153,7 +153,7 @@ class AnalyzerTests(unittest.TestCase):
 
     def analyze_with_fake(self, init_raises=None, frames_raise=None, calls=None, no_downbeats=False,
                           extra_downbeat_at=None, smooth=True, extra_logit=0.5,
-                          protect=None):
+                          protect=None, extra_beat_at=None):
         """Analyse with FakeBeatThis (50 frames/s, 600 frames): beat logit 4.0 at every beat (0.5 s, 1.0 s, ...),
         downbeat logit 2.0 one frame after every fourth beat, -4.0 everywhere else."""
         calls = {} if calls is None else calls
@@ -187,7 +187,8 @@ class AnalyzerTests(unittest.TestCase):
                 downs = [] if no_downbeats else list(beats[::4])
                 if extra_downbeat_at is not None:
                     downs = sorted(downs + [extra_downbeat_at])
-                return beats, np.array(downs)
+                found = beats if extra_beat_at is None else np.sort(np.append(beats, extra_beat_at))
+                return found, np.array(downs)
 
         class ExplodingFile2Beats(FakeBeatThis):
             def __call__(self, audio_path):
@@ -275,6 +276,12 @@ class AnalyzerTests(unittest.TestCase):
         self.assertGreater(calls["sr"], 0)
         self.assertEqual(result["totalBeats"], 23)
         self.assertAlmostEqual(result["globalBpm"], 120.0, delta=0.5)
+
+    def test_a_beat_reported_twice_is_one_beat(self):
+        result = self.analyze_with_fake(extra_beat_at=3.08)
+        self.assertEqual(result["totalBeats"], 23)
+        self.assertEqual({b["deltaMs"] for b in result["beats"][1:]}, {500})
+        self.assertEqual(max(b["beatInBar"] for b in result["beats"]), 4)
 
     def test_confidence_from_model_values(self):
         result = self.analyze_with_fake()
@@ -589,6 +596,37 @@ class TestMainTempo(unittest.TestCase):
 
     def test_no_intervals(self):
         self.assertEqual(self.analyzer.tempo_stats([])["globalBpm"], 120.0)
+
+
+class TestCloseBeats(unittest.TestCase):
+    """beat_this sometimes reports one beat twice, 80 to 140 ms apart."""
+
+    def setUp(self):
+        self.analyzer = importlib.import_module("analyzer")
+
+    def merge(self, beats, downbeats, probs):
+        prob = None
+        if probs is not None:
+            prob = np.zeros(200)
+            for t, p in zip(beats, probs):
+                prob[round(t * 50)] = p
+        return self.analyzer.merge_close_beats(beats, downbeats, prob)
+
+    def test_the_more_probable_beat_stays(self):
+        self.assertEqual(self.merge([.24, .84, .92, 1.60], [.24], [.98, .757, .93, .97]), ([.24, .92, 1.60], [.24]))
+
+    def test_a_downbeat_wins_over_probability(self):
+        self.assertEqual(self.merge([.24, .84, .92, 1.60], [.84], [.98, .757, .93, .97]), ([.24, .84, 1.60], [.84]))
+
+    def test_three_in_a_row_are_one_beat(self):
+        self.assertEqual(self.merge([.36, .60, .74, .82, 1.08], [.60, .82], [.8, .721, .715, .697, .8]),
+                         ([.36, .60, 1.08], [.60]))
+
+    def test_fast_beats_stay(self):
+        self.assertEqual(self.merge([0, .16, .32, .48], [0], [.9] * 4), ([0, .16, .32, .48], [0]))
+
+    def test_without_probabilities_the_first_stays(self):
+        self.assertEqual(self.merge([.5, .58, 1.0], [1.0], None), ([.5, 1.0], [1.0]))
 
 
 class TestGenerator(unittest.TestCase):

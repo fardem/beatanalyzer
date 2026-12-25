@@ -273,6 +273,31 @@ def run_md_beat_this(predictor, y: np.ndarray, sr: int):
     return ([float(b) for b in beats], [float(d) for d in downbeats], None, None)
 
 
+MIN_BEAT_GAP = 0.15      # beats closer than this (s) are the same beat
+
+
+def merge_close_beats(beats: List[float], downbeats: List[float],
+                      beat_prob: Optional[np.ndarray]) -> Tuple[List[float], List[float]]:
+    """
+    beat_this sometimes reports one beat twice (80 to 140 ms apart). Of beats that each follow the previous one by less
+    than MIN_BEAT_GAP one stays: a downbeat before a beat, then the more probable one, then the first.
+    """
+    groups: List[List[float]] = []
+    for t in beats:
+        if groups and t - groups[-1][-1] < MIN_BEAT_GAP:
+            groups[-1].append(t)
+        else:
+            groups.append([t])
+    down = set(downbeats)
+
+    def rank(t: float):
+        f = int(round(t * FPS))
+        return t in down, float(beat_prob[f]) if beat_prob is not None and f < len(beat_prob) else 0.0
+    kept = [max(g, key=rank) for g in groups]
+    stays = {t: k for g, k in zip(groups, kept) for t in g}
+    return kept, sorted({stays.get(d, d) for d in downbeats})
+
+
 def beat_confidence(time: float, is_downbeat: bool, beat_prob: np.ndarray, downbeat_prob: np.ndarray,
                     fps: int = FPS) -> float:
     """Probability of the model at the beat; for a downbeat the highest downbeat probability within +-3 frames."""
@@ -447,6 +472,7 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
         try:
             print(f"[BeatAnalyzer Backend] Running {model_id} on: {original_filename}")
             beats_sec, downbeats_sec, beat_prob, downbeat_prob = runner(predictor, y, sr)
+            beats_sec, downbeats_sec = merge_close_beats(beats_sec, downbeats_sec, beat_prob)
             model_cache = (list(beats_sec), list(downbeats_sec), beat_prob, downbeat_prob)
         except Exception as e:
             beat_prob = downbeat_prob = None
