@@ -1,12 +1,9 @@
 import React, { useState, useRef } from 'react';
 import {
   Upload,
-  FileAudio,
   Sparkles,
   Music2,
-  Play,
   AlertCircle,
-  ArrowRight,
   Cpu,
   AlertTriangle,
   Settings,
@@ -14,7 +11,6 @@ import {
 } from 'lucide-react';
 import { AnalysisModel } from '../types/analyzer';
 import { BackendHealth } from '../utils/localBackend';
-import { SAMPLE_TRACKS, generateSampleWavBlob } from '../utils/sampleTracks';
 import { useI18n } from '../i18n';
 
 interface UploadZoneProps {
@@ -73,13 +69,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
       const file = e.target.files[0];
       onFileSelected(file, file.name);
     }
-  };
-
-  const handleSelectSample = (sampleId: string) => {
-    const sample = SAMPLE_TRACKS.find((s) => s.id === sampleId);
-    if (!sample) return;
-    const blob = generateSampleWavBlob(sampleId);
-    onFileSelected(blob, `${sample.name}.wav`);
   };
 
   const mdInstalledOnServer = backendHealth?.md_beat_this_installed;
@@ -320,52 +309,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
           </div>
         </div>
       )}
-
-      {/* Quick Demo Tracks Section */}
-      <div className="space-y-3 pt-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FileAudio className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-sm font-bold text-slate-200">
-              {t('web.upload.demo_title')}
-            </h3>
-          </div>
-          <span className="text-xs text-slate-500">{t('web.upload.demo_hint')}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {SAMPLE_TRACKS.map((sample) => (
-            <div
-              key={sample.id}
-              onClick={() => handleSelectSample(sample.id)}
-              className="group p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-600/60 hover:bg-slate-850/90 transition-all cursor-pointer flex items-center justify-between gap-3 shadow-md"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-indigo-950/60 border border-indigo-800/60 flex items-center justify-center text-cyan-400 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-colors">
-                  <Play className="w-4 h-4 ml-0.5 fill-current" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors">
-                      {sample.name}
-                    </h4>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400 border border-slate-700">
-                      {sample.bpm} BPM
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    {t(`web.sample.${sample.id}`)} • <span className="text-indigo-300 font-mono">{sample.meter}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="text-slate-600 group-hover:text-cyan-400 transition-colors">
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 };

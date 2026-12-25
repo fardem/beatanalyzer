@@ -373,12 +373,6 @@
       "script": "Resolve betiği:",
       "update": "Resolve'da güncelle"
     },
-    "sample": {
-      "funk_108": "Funk & Soul",
-      "house_126": "Elektronik / House",
-      "lofi_85": "Lo-Fi Hip Hop",
-      "waltz_150": "Klasik / Vals"
-    },
     "setup": {
       "file_cli": "Komut satırı: ses dosyasını .bat üzerine bırakın",
       "file_install": "İlk kurulum ve başlatma",
@@ -448,8 +442,6 @@
       "browse": "göz atın",
       "browser_active": "Sunucu yok – tarayıcı analizi",
       "choose_model": "Analiz modelini seçin",
-      "demo_hint": "Analiz için tıklayın",
-      "demo_title": "Ya da bir demo parçayla deneyin:",
       "drop": "Ses dosyasını buraya bırakın veya",
       "drop_hint": "Beat ve ölçüleri algılamak için bir müzik dosyası seçin",
       "error_title": "Analiz hatası",

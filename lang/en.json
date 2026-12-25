@@ -372,12 +372,6 @@
       "script": "Resolve script:",
       "update": "Update in Resolve"
     },
-    "sample": {
-      "funk_108": "Funk & Soul",
-      "house_126": "Electronic / House",
-      "lofi_85": "Lo-Fi Hip Hop",
-      "waltz_150": "Classical / Waltz"
-    },
     "setup": {
       "file_cli": "Command line: drop an audio file on the .bat",
       "file_install": "First installation and start",
@@ -447,8 +441,6 @@
       "browse": "browse",
       "browser_active": "No server – browser analysis",
       "choose_model": "Choose the analysis model",
-      "demo_hint": "Click to analyse",
-      "demo_title": "Or try a demo track:",
       "drop": "Drop an audio file here or",
       "drop_hint": "Choose a music file to detect beats and bars",
       "error_title": "Analysis error",

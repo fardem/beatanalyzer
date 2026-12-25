@@ -372,12 +372,6 @@
       "script": "Resolve-Skript:",
       "update": "In Resolve aktualisieren"
     },
-    "sample": {
-      "funk_108": "Funk & Soul",
-      "house_126": "Electronic / House",
-      "lofi_85": "Lo-Fi Hip Hop",
-      "waltz_150": "Klassik / Walzer"
-    },
     "setup": {
       "file_cli": "Kommandozeile: Audiodatei auf die .bat ziehen",
       "file_install": "Erstinstallation und Start",
@@ -447,8 +441,6 @@
       "browse": "durchsuchen",
       "browser_active": "Kein Server – Browser-Analyse",
       "choose_model": "Analyse-Modell auswählen",
-      "demo_hint": "Klick startet die Analyse",
-      "demo_title": "Oder mit einem Demo-Track ausprobieren:",
       "drop": "Audiodatei hier ablegen oder",
       "drop_hint": "Wähle eine Musikdatei für die Erkennung von Beats und Takten",
       "error_title": "Analysefehler",
