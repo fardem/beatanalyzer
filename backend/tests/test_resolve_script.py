@@ -508,6 +508,26 @@ class ResolveScriptTests(unittest.TestCase):
         self.assertEqual(len(self.markers(self.mock.song)), 50)
         self.assertEqual(job.srt_name, "Müller Song.srt")
 
+    def test_old_markers_go_in_portions_before_the_new_ones(self):
+        # number 11: a second run deleted 800 markers in one step, the window stood still
+        path = self.write_json(resolve_marker_data(sample_result(n_beats=120, interval=0.15)))
+        self.M.apply(path)
+        self.mock.song.AddMarker(self.mock.song, 499, "Green", "by hand", "", 1, "")
+        job, _ = self.M.start(path, None)
+        self.assertEqual((job.phase, job.cleaner.total, job.total), ("clear", 120, 120))
+        job.step()
+        self.assertEqual((job.cleaner.deleted, job.marked, len(self.markers(self.mock.song))), (50, 0, 71))
+        job.step()
+        job.step()
+        self.assertEqual((job.phase, sorted(self.markers(self.mock.song))), ("markers", [499]))   # by hand: stays
+        self.run_job(job)
+        self.assertEqual(len(self.markers(self.mock.song)), 121)
+
+    def test_a_clip_that_refuses_the_deletion_does_not_block(self):
+        self.run_apply()
+        self.lua.execute("MOCK.song.DeleteMarkerByCustomData = function() return false end")
+        self.assertEqual(self.M.remove(self.lua.table_from([self.mock.song]), None).markers, 0)
+
     def test_job_total_leaves_out_no_marker(self):
         colors = self.lua.table_from({"downbeat": "Red", "beat2": "none", "beat3": "none", "beat4": "none", "other": "none"})
         job, _ = self.M.start(self.write_json(resolve_marker_data(sample_result())), self.lua.table_from({"colors": colors}))

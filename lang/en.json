@@ -123,6 +123,7 @@
     "msg_timeout": "The analysis was not finished after 10 minutes and was cancelled. Nothing in the project has changed.",
     "tasks_title": "Tasks",
     "task_analyze": "Analysing the track",
+    "task_clear": "Removing the old markers",
     "task_markers": "Setting markers",
     "task_subtitle": "Creating the Subtitle",
     "task_track": "Subtitle Track in the Timeline",

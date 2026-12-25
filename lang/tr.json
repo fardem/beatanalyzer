@@ -124,6 +124,7 @@
     "msg_timeout": "Analiz 10 dakika sonra bitmedi ve iptal edildi. Projede hiçbir şey değişmedi.",
     "tasks_title": "Görevler",
     "task_analyze": "Parça analiz ediliyor",
+    "task_clear": "Eski marker'lar kaldırılıyor",
     "task_markers": "Marker'lar ekleniyor",
     "task_subtitle": "Subtitle oluşturuluyor",
     "task_track": "Timeline'da Subtitle Track",

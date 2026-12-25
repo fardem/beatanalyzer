@@ -164,6 +164,7 @@ local BA = {
       ["plugin.step_track"] = "Subtitle Track '{track}' in '{timeline}'",
       ["plugin.step_write"] = "writing the result",
       ["plugin.task_analyze"] = "Analysing the track",
+      ["plugin.task_clear"] = "Removing the old markers",
       ["plugin.task_markers"] = "Setting markers",
       ["plugin.task_subtitle"] = "Creating the Subtitle",
       ["plugin.task_track"] = "Subtitle Track in the Timeline",
@@ -909,15 +910,52 @@ function M.analysis_target(media_pool)
   return clips[1], nil
 end
 
-local function remove_own_markers(clip)
-  local removed = 0
-  for _ = 1, 100000 do
-    if not api(clip, "DeleteMarkerByCustomData", MARKER_TAG) then
-      break
+-- Media pool clips and timeline clips in one list.
+local function joined(clips, items)
+  local out = {}
+  for _, list in ipairs({ clips, items }) do
+    for _, x in ipairs(list) do
+      out[#out + 1] = x
     end
-    removed = removed + 1
   end
-  return removed
+  return out
+end
+
+-- Deletes the own markers of clips and timeline clips in portions: one step makes at most M.DELETE_CHUNK calls, so
+-- the window stays alive. Markers set by hand stay (deleting by colour would hit them too).
+local function marker_cleaner(items)
+  local c = { total = 0, deleted = 0 }
+  local list = {}
+  for _, item in ipairs(items) do
+    local n = 0
+    for _, m in pairs(api(item, "GetMarkers") or {}) do
+      if type(m) == "table" and m.customData == MARKER_TAG then
+        n = n + 1
+      end
+    end
+    if n > 0 then
+      list[#list + 1] = { item = item, left = n }
+      c.total = c.total + n
+    end
+  end
+  local i = 1
+  function c.step()
+    local calls = 0
+    while calls < M.DELETE_CHUNK and list[i] do
+      calls = calls + 1
+      if api(list[i].item, "DeleteMarkerByCustomData", MARKER_TAG) then
+        c.deleted = c.deleted + 1
+        list[i].left = list[i].left - 1
+      else
+        list[i].left = 0   -- refused: do not ask again
+      end
+      if list[i].left == 0 then
+        i = i + 1
+      end
+    end
+    return list[i] == nil
+  end
+  return c
 end
 
 -- Put the markers on one media pool clip. Returns added, skipped, removed.
@@ -1418,21 +1456,9 @@ M.place_in_timeline = place_in_timeline
 local function removal_targets(clips, tl)
   local song = tostring(api(clips[1], "GetClipProperty", "File Name") or api(clips[1], "GetName") or "")
   song = song:gsub("%.[^%.]*$", "")
-  local t = { song = song, markers = 0, tracks = 0, srt_clips = 0, srt_items = {} }
-  for _, clip in ipairs(clips) do
-    for _, m in pairs(api(clip, "GetMarkers") or {}) do
-      if type(m) == "table" and m.customData == MARKER_TAG then
-        t.markers = t.markers + 1
-      end
-    end
-  end
-  for _, item in ipairs(M.timeline_items(tl, clips)) do
-    for _, m in pairs(api(item, "GetMarkers") or {}) do
-      if type(m) == "table" and m.customData == MARKER_TAG then
-        t.markers = t.markers + 1
-      end
-    end
-  end
+  local t = { song = song, tracks = 0, srt_clips = 0, srt_items = {} }
+  t.cleaner = marker_cleaner(joined(clips, M.timeline_items(tl, clips)))
+  t.markers = t.cleaner.total
   if tl then
     local n = tonumber(api(tl, "GetTrackCount", "subtitle")) or 0
     for i = 1, n do
@@ -1466,25 +1492,33 @@ function M.removal(clips, tl)
   return t
 end
 
--- Delete it; markers set by hand stay.
-function M.remove(clips, tl)
+-- Delete it in steps, markers set by hand stay. r.step() is true when all is done; then r has the numbers and r.text.
+function M.start_removal(clips, tl)
   local t = removal_targets(clips, tl)
-  local done = { markers = 0, tracks = 0, srt_clips = 0 }
-  for _, clip in ipairs(clips) do
-    done.markers = done.markers + remove_own_markers(clip)
+  local r = { cleaner = t.cleaner, markers = 0, tracks = 0, srt_clips = 0 }
+  function r.step()
+    if not r.cleaner.step() then
+      return false
+    end
+    r.markers = r.cleaner.deleted
+    if tl then
+      r.tracks = delete_song_tracks(tl, t.song)
+    end
+    if #t.srt_items > 0 and api(t.media_pool, "DeleteClips", t.srt_items) then
+      r.srt_clips = #t.srt_items
+    end
+    r.text = T("plugin.remove_done", { markers = r.markers, tracks = r.tracks, srt = r.srt_clips })
+    log(r.text)
+    return true
   end
-  for _, item in ipairs(M.timeline_items(tl, clips)) do
-    done.markers = done.markers + remove_own_markers(item)
+  return r
+end
+
+function M.remove(clips, tl)
+  local r = M.start_removal(clips, tl)
+  while not r.step() do
   end
-  if tl then
-    done.tracks = delete_song_tracks(tl, t.song)
-  end
-  if #t.srt_items > 0 and api(t.media_pool, "DeleteClips", t.srt_items) then
-    done.srt_clips = #t.srt_items
-  end
-  done.text = T("plugin.remove_done", { markers = done.markers, tracks = done.tracks, srt = done.srt_clips })
-  log(done.text)
-  return done
+  return r
 end
 
 -- ─── Selection ───────────────────────────────────────────────────────────────
@@ -1691,6 +1725,7 @@ end
 -- part (at most CHUNK markers), so the window stays responsive. M.apply() runs all steps at once.
 
 M.CHUNK = 20
+M.DELETE_CHUNK = 50
 
 local Job = {}
 Job.__index = Job
@@ -1724,7 +1759,7 @@ function M.start(path, opts)
 
   local job = setmetatable({
     path = path, opts = opts, data = data, markers = markers, project = project, media_pool = media_pool,
-    file_name = file_name, clips = clips, how = how, phase = "markers", marked = 0, total = 0, mp3_shift = shift,
+    file_name = file_name, clips = clips, how = how, marked = 0, total = 0, mp3_shift = shift,
     clip_index = 1, marker_index = 1, added = 0, skipped = 0, names = {},
     fallback_fps = parse_fps(api(project, "GetSetting", "timelineFrameRate")) or 25,
   }, Job)
@@ -1759,11 +1794,13 @@ function M.start(path, opts)
     job.tl_beats[i] = job:visible_beats(item)
     job.total = job.total + #job.tl_beats[i]
   end
+  job.cleaner = marker_cleaner(joined(clips, job.tl_items))   -- markers of the last run go first
+  job.phase = job.cleaner.total > 0 and "clear" or "markers"
   job.step = function() return Job.step(job) end   -- works as job:step() and as job.step() (tests)
   return job, nil
 end
 
--- Up to CHUNK markers; the first step on a clip removes the markers of the last run.
+-- Up to CHUNK markers.
 function Job:mark_some()
   local budget = M.CHUNK
   while budget > 0 and self.clip_index <= #self.clips do
@@ -1772,7 +1809,7 @@ function Job:mark_some()
       self.cur = {
         fps = exact_fps(parse_fps(api(clip, "GetClipProperty", "FPS")) or self.fallback_fps),
         frames = tonumber(api(clip, "GetClipProperty", "Frames")),
-        removed = remove_own_markers(clip), added = 0, skipped = 0,
+        added = 0, skipped = 0,
       }
     end
     local c = self.cur
@@ -1798,8 +1835,8 @@ function Job:mark_some()
       end
     end
     if self.marker_index > #self.markers then
-      log(string.format("%s: %d markers added, %d skipped, %d old removed (%.3f fps)",
-          tostring(api(clip, "GetName") or "?"), c.added, c.skipped, c.removed, c.fps))
+      log(string.format("%s: %d markers added, %d skipped (%.3f fps)",
+          tostring(api(clip, "GetName") or "?"), c.added, c.skipped, c.fps))
       self.added, self.skipped = self.added + c.added, self.skipped + c.skipped
       self.names[#self.names + 1] = tostring(api(clip, "GetName") or "?")
       self.clip_index, self.marker_index = self.clip_index + 1, 1
@@ -1851,7 +1888,6 @@ function Job:mark_timeline()
   while budget > 0 and self.tl_index <= #self.tl_items do
     local item, beats = self.tl_items[self.tl_index], self.tl_beats[self.tl_index]
     if self.tl_marker_index == 1 then
-      remove_own_markers(item)
       self.tl_noted = false
     end
     while budget > 0 and self.tl_marker_index <= #beats do
@@ -1923,7 +1959,12 @@ end
 
 -- One step; true when the job is done.
 function Job:step()
-  if self.phase == "markers" then
+  if self.phase == "clear" then
+    if self.cleaner.step() then
+      log(string.format("%d old markers removed", self.cleaner.deleted))
+      self.phase = "markers"
+    end
+  elseif self.phase == "markers" then
     self:mark_some()
   elseif self.phase == "tl_markers" then
     self:mark_timeline()
@@ -2728,7 +2769,7 @@ function M.main()
 
   local function work_text()
     local job = S.job
-    local order = { markers = 1, tl_markers = 1, subtitles = 2, timeline = 3, done = 4 }
+    local order = { clear = 1, markers = 1, tl_markers = 1, subtitles = 2, timeline = 3, done = 4 }
     local now = order[job.phase] or 4
     local function mark(n)
       return n < now and "✓" or (n == now and "…" or "  ")
@@ -2737,7 +2778,12 @@ function M.main()
     if S.analyzed then
       lines[#lines + 1] = "✓ " .. T("plugin.task_analyze")
     end
-    lines[#lines + 1] = string.format("%s %s   %d / %d", mark(1), T("plugin.task_markers"), job.marked, job.total)
+    if job.phase == "clear" then
+      lines[#lines + 1] = string.format("%s %s   %d / %d", mark(1), T("plugin.task_clear"), job.cleaner.deleted,
+                                        job.cleaner.total)
+    else
+      lines[#lines + 1] = string.format("%s %s   %d / %d", mark(1), T("plugin.task_markers"), job.marked, job.total)
+    end
     lines[#lines + 1] = string.format("%s %s", mark(2), T("plugin.task_subtitle"))
     if S.track_step then
       lines[#lines + 1] = string.format("%s %s", mark(3), T("plugin.task_track"))
@@ -2841,6 +2887,14 @@ function M.main()
     status(work_text())
   end
 
+  -- Resolve closed the window during the work: end now that it is done.
+  local function end_if_closed()
+    if S.close_requested then
+      save()
+      disp:ExitLoop()
+    end
+  end
+
   local function finish()
     S.state = "result"
     S.last_result_msg = S.job.msg or ""
@@ -2851,10 +2905,7 @@ function M.main()
     status(S.last_result_msg, "done")
     lock(true)
     log(S.job.msg)
-    if S.close_requested then   -- Resolve closed the window during the work: end now that it is done
-      save()
-      disp:ExitLoop()
-    end
+    end_if_closed()
   end
 
   local function tick()
@@ -2868,16 +2919,26 @@ function M.main()
       -- unanswered. Now the click locks the window and shows "removing …"; the work starts two ticks later.
       S.remove_wait = (S.remove_wait or 0) - 1
       if S.remove_wait <= 0 then
-        local okr, done = pcall(M.remove, S.remove_clips, S.remove_tl)
-        S.state = "select"
+        local okr, done = pcall(function()
+          S.removal = S.removal or M.start_removal(S.remove_clips, S.remove_tl)
+          return S.removal.step()
+        end)
+        if okr and not done then
+          status(T("plugin.msg_removing") .. string.format("   %d / %d", S.removal.cleaner.deleted,
+                                                           S.removal.cleaner.total))
+          return
+        end
+        local r = S.removal
+        S.removal, S.state = nil, "select"
         lock(false)
         refresh()
         if okr then
-          status(done.text, "done")
+          status(r.text, "done")
         else
           log("Error:", done)
           status(tostring(done), "error")
         end
+        end_if_closed()
       end
     elseif S.state == "work" then
       local ok, done = pcall(S.job.step)
@@ -2916,7 +2977,7 @@ function M.main()
     if S.state == "analyze" then
       cancel_analysis()
     end
-    if S.state == "work" then
+    if S.state == "work" or S.state == "removing" then
       log("Close ignored: the work is not finished yet.")
       S.close_requested = true
       pcall(function() win:Show() end)

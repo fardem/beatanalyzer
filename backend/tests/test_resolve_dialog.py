@@ -342,6 +342,30 @@ class DialogTests(unittest.TestCase):
         self.run_dialog(scenario)
         self.assertTrue(self.exited())
 
+    def test_old_markers_go_in_portions_and_closing_waits(self):
+        data = resolve_marker_data(trs.sample_result(n_beats=120, interval=0.15))
+        Path(self.json_path).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        self.M.apply(self.json_path, None)
+
+        def scenario():
+            self.pick_json()
+            self.click("OK")                                       # second run
+            self.tick(1)
+            self.assertIn("… Alte Marker werden entfernt   50 / 120", self.item("Status").Text)
+            self.tick(3)
+            self.assertIn("… Marker werden gesetzt   20 / 120", self.item("Status").Text)
+            self.tick(20)
+            self.click("Remove")
+            self.click("RemoveYes")
+            self.tick(2)
+            self.assertEqual(self.item("Status").Text, "BeatAnalyzer-Marker werden entfernt …   50 / 120")
+            self.close()                                           # X in the middle: nothing half done
+            self.assertFalse(self.exited())
+            self.tick(2)
+            self.assertTrue(self.exited())
+        self.run_dialog(scenario)
+        self.assertEqual(self.markers(self.mock.song), {})
+
     def test_tabs_are_not_bold(self):
         # Resolve test 0.2.14: the bold text of the chosen tab was cut ("usgewählten Clip analysierei")
         def scenario():

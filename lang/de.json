@@ -123,6 +123,7 @@
     "msg_timeout": "Die Analyse ist nach 10 Minuten nicht fertig und wurde abgebrochen. Im Projekt wurde nichts verändert.",
     "tasks_title": "Tasks",
     "task_analyze": "Track wird analysiert",
+    "task_clear": "Alte Marker werden entfernt",
     "task_markers": "Marker werden gesetzt",
     "task_subtitle": "Subtitle wird angelegt",
     "task_track": "Subtitle Track in der Timeline",
