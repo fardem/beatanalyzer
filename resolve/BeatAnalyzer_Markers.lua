@@ -121,6 +121,7 @@ local BA = {
       ["plugin.msg_no_work_dir"] = "Subtitles: cannot create a working folder in {path}",
       ["plugin.msg_not_imported"] = "Resolve did not import {path}",
       ["plugin.msg_not_json"] = "The file is not a BeatAnalyzer marker JSON.",
+      ["plugin.msg_old_left"] = "{n} old BeatAnalyzer markers could not be removed and are still on the clip.",
       ["plugin.msg_other_file"] = "Note: the selected clip is not '{file}' from the JSON.",
       ["plugin.msg_removing"] = "Removing BeatAnalyzer markers …",
       ["plugin.msg_skipped"] = "{n} markers skipped (outside the clip or not accepted by Resolve).",
@@ -1855,6 +1856,10 @@ function Job:mark_some()
     if self.skipped > 0 then
       msg = msg .. "\n" .. T("plugin.msg_skipped", { n = self.skipped })
     end
+    local old_left = self.cleaner.total - self.cleaner.deleted
+    if old_left > 0 then
+      msg = msg .. "\n" .. T("plugin.msg_old_left", { n = old_left })
+    end
     if self.how == "selection" and self.file_name ~= "" then
       for _, clip in ipairs(self.clips) do
         if tostring(api(clip, "GetClipProperty", "File Name") or "") ~= self.file_name then
@@ -1864,7 +1869,7 @@ function Job:mark_some()
       end
     end
     self.msg = msg
-    self.warn = self.added == 0 or self.skipped > 0   -- the result box gets amber
+    self.warn = self.added == 0 or self.skipped > 0 or old_left > 0   -- the result box gets amber
     self.phase = #self.tl_items > 0 and "tl_markers" or "subtitles"
   end
 end

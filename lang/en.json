@@ -40,6 +40,7 @@
     "msg_no_clip": "No clip found. Select the audio clip in the media pool, or import '{file}' into the media pool.",
     "msg_markers": "{n} markers on {clips} clip(s): {names}",
     "msg_skipped": "{n} markers skipped (outside the clip or not accepted by Resolve).",
+    "msg_old_left": "{n} old BeatAnalyzer markers could not be removed and are still on the clip.",
     "msg_aborted": "Stopped by an error: {message}",
     "msg_other_file": "Note: the selected clip is not '{file}' from the JSON.",
     "msg_srt_ok": "Subtitles: {srt} in media pool bin '{bin}'",
@@ -661,6 +662,7 @@
     "work": {
       "offer": "Saved work from {date} – corrections: {ops}, cue marks: {cues}",
       "other_model": "There is saved work with {model} for this song (corrections: {ops}, cue marks: {cues}). To go on with it, load the file again with that model.",
+      "taken_swap": "Applied. Your previous work is offered above, so you can go back to it.",
       "discarded": "Saved work discarded",
       "cues_cleared": "All cue marks removed ({n})",
       "grid_reset": "All corrections reset ({n})",

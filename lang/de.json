@@ -40,6 +40,7 @@
     "msg_no_clip": "Kein Clip gefunden. Den Audio-Clip im Media Pool auswählen oder „{file}“ in den Media Pool importieren.",
     "msg_markers": "{n} Marker auf {clips} Clip(s): {names}",
     "msg_skipped": "{n} Marker übersprungen (außerhalb des Clips oder von Resolve abgelehnt).",
+    "msg_old_left": "{n} alte BeatAnalyzer-Marker ließen sich nicht entfernen und sind noch auf dem Clip.",
     "msg_aborted": "Abgebrochen wegen eines Fehlers: {message}",
     "msg_other_file": "Hinweis: Der ausgewählte Clip ist nicht „{file}“ aus der JSON.",
     "msg_srt_ok": "Subtitle: {srt} im Ordner {bin} im Media Pool",
@@ -661,6 +662,7 @@
     "work": {
       "offer": "Gespeicherte Bearbeitung vom {date} – Korrekturen: {ops}, Cue-Marken: {cues}",
       "other_model": "Für diesen Song ist eine Bearbeitung mit {model} gespeichert (Korrekturen: {ops}, Cue-Marken: {cues}). Zum Weiterarbeiten die Datei mit diesem Modell neu laden.",
+      "taken_swap": "Übernommen. Die bisherige Bearbeitung steht oben und lässt sich zurückholen.",
       "discarded": "Gespeicherte Bearbeitung verworfen",
       "cues_cleared": "Alle Cue-Marken entfernt ({n})",
       "grid_reset": "Alle Korrekturen zurückgesetzt ({n})",

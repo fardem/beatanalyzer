@@ -41,6 +41,7 @@
     "msg_no_clip": "Klip bulunamadı. Ses klibini Media Pool'da seçin veya '{file}' dosyasını Media Pool'a aktarın.",
     "msg_markers": "{clips} klip üzerinde {n} marker: {names}",
     "msg_skipped": "{n} marker atlandı (klip dışında veya Resolve kabul etmedi).",
+    "msg_old_left": "{n} eski BeatAnalyzer marker'ı silinemedi, hâlâ klipte duruyor.",
     "msg_aborted": "Bir hata nedeniyle durduruldu: {message}",
     "msg_other_file": "Not: Seçili klip, JSON'daki '{file}' değil.",
     "msg_srt_ok": "Subtitle: {srt}, Media Pool'daki {bin} klasöründe",
@@ -662,6 +663,7 @@
     "work": {
       "offer": "{date} tarihli kayıtlı çalışma – düzeltmeler: {ops}, cue işaretleri: {cues}",
       "other_model": "Bu şarkı için {model} ile yapılmış kayıtlı bir çalışma var (düzeltmeler: {ops}, cue işaretleri: {cues}). Devam etmek için dosyayı bu modelle yeniden yükleyin.",
+      "taken_swap": "Uygulandı. Önceki çalışmanız yukarıda duruyor, geri alabilirsiniz.",
       "discarded": "Kayıtlı çalışma silindi",
       "cues_cleared": "Tüm cue işaretleri silindi ({n})",
       "grid_reset": "Tüm düzeltmeler sıfırlandı ({n})",

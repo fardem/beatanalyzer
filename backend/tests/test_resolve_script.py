@@ -579,6 +579,19 @@ class ResolveScriptTests(unittest.TestCase):
             self.lua.execute(setup)
             self.assertEqual(bool(self.M.remove(self.lua.table_from([self.mock.song]), None).warn), warn, setup)
 
+    def test_job_warns_when_old_markers_stay(self):
+        # shifted beats: the old markers do not block the new ones, both would stand next to each other in a green box
+        self.run_apply()
+        self.lua.execute("MOCK.song.DeleteMarkerByCustomData = function() return false end")
+        shifted = sample_result()
+        for beat in shifted["beats"]:
+            beat["time"] += 0.24
+        job, _ = self.M.start(self.write_json(resolve_marker_data(shifted)), None)
+        self.run_job(job)
+        self.assertEqual((job.skipped, len(self.markers(self.mock.song))), (0, 16))
+        self.assertTrue(job.warn)
+        self.assertIn("8 old BeatAnalyzer markers could not be removed", job.msg)
+
     def test_job_total_leaves_out_no_marker(self):
         colors = self.lua.table_from({"downbeat": "Red", "beat2": "none", "beat3": "none", "beat4": "none", "other": "none"})
         job, _ = self.M.start(self.write_json(resolve_marker_data(sample_result())), self.lua.table_from({"colors": colors}))
