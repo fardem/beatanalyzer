@@ -845,6 +845,73 @@ class AnalysisDialogTests(DialogTests):
         self.run_dialog(scenario)
         self.assertEqual((len(self.spawned), len(self.markers(self.mock.other))), (2, 8))
 
+    def test_error_text_belongs_to_its_clip_model_and_way(self):
+        # number 19: the red box stayed when another clip was chosen, although that one can be analysed
+        self.lua.execute("MOCK.other.filepath = '/Musik/other.wav'")
+
+        def shown(text):
+            self.tick(20)
+            self.assertEqual((self.item("Status").Hidden, self.item("OK").Enabled), (not text, not text))
+            self.assertIn(text, self.item("Status").Text)
+
+        def scenario():
+            self.start_analysis()
+            self.python_writes(done="error")
+            shown("kaputt")
+            self.lua.execute("MOCK.selected = {}")                 # nothing selected: the last clip still counts
+            self.tick(20)
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.lua.execute("MOCK.selected = { MOCK.other }")
+            shown("")
+            self.click("OK")
+            self.python_writes(done="ok")
+            self.tick(60)
+            self.click("Next")
+            self.select_song()                                     # still locked (test 0.2.2), and the reason is there
+            shown("kaputt")
+            self.assertIn("#FDA4AF", self.item("Status").StyleSheet)
+            self.check("MdConfirm", True)
+            self.click("ModelMd")
+            shown("")
+            self.click("ModelBeatThis")
+            shown("kaputt")
+            self.way("json")
+            self.assertTrue(self.item("Status").Hidden)
+            self.close()
+        self.run_dialog(scenario)
+
+    def test_messages_that_must_stay(self):
+        self.lua.execute("MOCK.other.filepath = '/Musik/other.wav'")
+        self.M.apply(self.json_path, None)
+
+        def scenario():
+            self.start_analysis()
+            self.lua.execute("MOCK.selected = { MOCK.other }")     # another clip selected while the analysis runs
+            self.python_writes(done="error")
+            self.tick(60)
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.select_song()                                     # locked, but its old markers can go
+            self.tick(20)
+            self.click("Remove")
+            self.click("Close")                                    # question answered with no: the reason is back at once
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.click("Remove")
+            self.click("RemoveYes")
+            self.tick(60)
+            self.assertIn("Entfernt: 8 Marker", self.item("Status").Text)
+            self.lua.execute("MOCK.selected = { MOCK.other }")
+            self.tick(20)
+            self.assertTrue(self.item("Status").Hidden)
+            self.click("OK")
+            self.python_writes(done="error")                       # a second song fails: the first one stays locked
+            self.tick(20)
+            self.select_song()
+            self.tick(20)
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.assertFalse(self.item("OK").Enabled)
+            self.close()
+        self.run_dialog(scenario)
+
     def test_model_choice_only_in_the_analyze_way(self):
         def scenario():
             self.way("json")

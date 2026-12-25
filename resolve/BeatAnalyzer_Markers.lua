@@ -2221,7 +2221,8 @@ function M.main()
   local ui = fu.UIManager
   local disp = bmd.UIDispatcher(ui)
   local settings = M.load_settings()
-  local S = { state = "select", ticks = 0, ok_ready = false, way_idx = settings.way == "json" and 1 or 0,
+  -- failed: "path|model" -> error text of every analysis that failed in this window (locked, Resolve test 0.2.2)
+  local S = { state = "select", ticks = 0, failed = {}, ok_ready = false, way_idx = settings.way == "json" and 1 or 0,
               model = (settings.model == "md_beat_this") and "md_beat_this" or "beat_this" }
 
   local BTN_ANALYZE = T("plugin.btn_analyze")
@@ -2434,6 +2435,7 @@ function M.main()
     pcall(function() win:RecalcLayout() end)
     S.relayout = true
   end
+  local selection_key
   -- kind: nil = tasks and messages, "done" = green, "error" = red, "warn" = amber (something is missing),
   -- "ask" = amber (question before removing)
   local function status(text, kind)
@@ -2443,6 +2445,7 @@ function M.main()
     set("Status", "StyleSheet", kind == "done" and DONE_CSS or kind == "error" and ERROR_CSS
       or (kind == "ask" or kind == "warn") and LICENCE_CSS or STATUS_CSS)
     set("Status", "Hidden", empty)
+    S.msg_key = S.state == "select" and not empty and selection_key() or nil
     if not empty then
       fit_box("Status", t, 1, 6.5, 16)
     end
@@ -2517,6 +2520,13 @@ function M.main()
 
   local function model_value()
     return S.model == "md_beat_this" and "md_beat_this" or "beat_this"
+  end
+  -- What a message in the selection belongs to: way, model or JSON, and clip. Nothing selected: the last clip counts.
+  selection_key = function()
+    if S.info and S.info.ok then
+      S.last_clip = tostring(S.info.clip_text) .. "|" .. tostring(S.info.path)
+    end
+    return (analyze_way() and model_value() or "json|" .. tostring(S.json)) .. "|" .. tostring(S.last_clip)
   end
   -- md_beat_this may only analyse once its licence box is ticked
   local function model_ok()
@@ -2777,10 +2787,17 @@ function M.main()
     if analyze_way() and not model_ok() then
       ok = false
     end
-    if analyze_way() and ok and S.failed and S.failed.path == S.info.path and S.failed.model == model_value() then
-      ok = false   -- this file failed with this model: only Close, another clip or another model (Resolve test 0.2.2)
+    -- this file failed with this model: only Close, another clip or another model (Resolve test 0.2.2)
+    local error_text = analyze_way() and ok and S.failed[S.info.path .. "|" .. model_value()] or nil
+    -- a message goes away with its clip, model or way; back at a locked song its error is shown again
+    if S.msg_key ~= selection_key() then
+      if error_text then
+        status(error_text, "error")
+      elseif S.msg_key then
+        status("")
+      end
     end
-    S.ok_ready = ok
+    S.ok_ready = ok and not error_text
     sync_buttons()
   end
 
@@ -2837,11 +2854,13 @@ function M.main()
   end
 
   local function end_analysis(text, failed)
-    S.failed = failed and S.analysis and { path = S.analysis.path, model = S.analysis.model } or nil
+    if failed and S.analysis then
+      S.failed[S.analysis.path .. "|" .. S.analysis.model] = text
+    end
     S.state, S.analysis = "select", nil
     lock(false)
-    status(text, failed and "error" or nil)
     refresh()
+    status(text, failed and "error" or nil)   -- after refresh(): it belongs to the clip that is selected now
   end
 
   local function start_analysis()
@@ -3129,8 +3148,8 @@ function M.main()
         status(S.last_result_msg or "", S.last_result_kind)
       else
         lock(false)
-        refresh()
         status("")
+        refresh()   -- after status(): a locked song shows its error again
       end
       return
     end
