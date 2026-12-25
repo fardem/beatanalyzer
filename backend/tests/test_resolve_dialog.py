@@ -475,7 +475,7 @@ class DialogTests(unittest.TestCase):
     def test_text_labels_reserve_their_height(self):
         # Resolve does not grow wrapped labels by itself (seen in Resolve: texts overlapped)
         def scenario():
-            for id, lines in (("ClipInfo", 1), ("Engine", 1), ("Explain", 2)):
+            for id, lines in (("ClipInfo", 1), ("Engine", 1), ("Explain", 1)):
                 size = self.item(id).MinimumSize
                 self.assertIsNotNone(size, id)
                 self.assertGreaterEqual(size[2], 16 * lines, id)
@@ -490,6 +490,25 @@ class DialogTests(unittest.TestCase):
             self.assertGreaterEqual(self.item("Status").MinimumSize[2], 18 * lines)
             self.close()
         self.run_dialog(scenario)
+
+    def test_explanation_gets_only_the_lines_it_needs(self):
+        # number 23: always two lines were reserved; one line is 28 px, two are 46 px
+        short = "MOCK.timeline = MOCK.new_timeline(25, 0)"
+        song = short + " MOCK.timeline.audio = { { MOCK.timeline_item(MOCK.song, 0, 0, 500) } }"
+        long = short + " MOCK.timeline.GetName = function() return ('Hochzeit Ayşe '):rep(5) end"
+        for lang in i18n.LANGUAGES:
+            for setup, box, height in (("", True, 28), (song, True, 28), (song, False, 28), (short, True, 28), (long, True, 46)):
+                self.setUp()
+                block = resolve_plugin.render_config(self.tmp, None, lang, {c: i18n.texts(c) for c in i18n.LANGUAGES})
+                self.M = self.lua.execute(resolve_plugin.apply_config(trs.SCRIPT, block))
+                self.lua.execute(setup)
+
+                def scenario():
+                    self.pick_json()
+                    self.check("Timeline", box)
+                    self.assertEqual(self.item("Explain").MinimumSize[2], height, (lang, setup, box))
+                    self.close()
+                self.run_dialog(scenario)
 
     def test_json_line_shows_the_file_name_and_the_path_as_tooltip(self):
         def scenario():
@@ -541,7 +560,7 @@ class DialogTests(unittest.TestCase):
             self.pick_json()
             self.assertEqual(len(self.item("Warnings").Text.split("\n")), 2)
             self.assertGreaterEqual(self.item("Warnings").MinimumSize[2], 4 * 17)
-            self.assertGreaterEqual(self.item("Explain").MinimumSize[2], 2 * 17)
+            self.assertGreaterEqual(self.item("Explain").MinimumSize[2], 1 * 17)
             self.close()
         self.run_dialog(scenario)
         self.assertTrue(any("Window: requested" in line for line in self.out), self.out)   # size in the Console

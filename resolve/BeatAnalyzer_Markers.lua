@@ -93,7 +93,7 @@ local BA = {
       ["plugin.explain_present_many"] = "In the Timeline '{timeline}' the song lies on {tracks}. Each of these tracks gets its own Subtitle Track, e.g. '{track_name}'. Resolve allows only one active Subtitle Track; the others stay but are disabled.",
       ["plugin.explain_short_absent"] = "Song not in the Timeline '{timeline}' – only the Subtitle in the Media Pool.",
       ["plugin.explain_short_no_timeline"] = "No Timeline open – only the Subtitle in the Media Pool.",
-      ["plugin.explain_short_off"] = "The Timeline stays unchanged, Subtitle in the folder BeatAnalyzer.",
+      ["plugin.explain_short_off"] = "Timeline stays unchanged, Subtitle in the folder BeatAnalyzer.",
       ["plugin.explain_short_present"] = "The Subtitle Track goes under the song ({tracks}).",
       ["plugin.explain_short_tl_markers"] = "Markers also on the clips in the Timeline ({items}).",
       ["plugin.explain_tl_markers"] = "The song's clips in this Timeline ({items}) get the markers as well.",
@@ -2090,6 +2090,7 @@ local TICK_MS = 50
 local WIN_MIN = { 660, 360 }
 local WIN_HEIGHT = 440
 local LINE_PX, CHAR_PX = 19, 8
+local EXPLAIN_PX = 5.55   -- measured per character in the explanation (Open Sans 12 px): 110 characters in one line
 local REFRESH_TICKS = 20
 local LABEL_WIDTH = 86
 
@@ -2331,7 +2332,7 @@ function M.main()
       section_header("SecOutput", SEC_OUTPUT),
 
       ui:CheckBox({ ID = "Timeline", Text = T("plugin.check_timeline"), Checked = settings.timeline, Weight = 0 }),
-      ui:Label({ ID = "Explain", Text = "", WordWrap = true, Weight = 0, MinimumSize = { 0, 34 },
+      ui:Label({ ID = "Explain", Text = "", WordWrap = true, Weight = 0, MinimumSize = { 0, 28 },
                  StyleSheet = LABEL_CSS }),
       h_divider("OutputDivider"),
       ui:HGroup({ Weight = 0, Spacing = 8,
@@ -2739,7 +2740,7 @@ function M.main()
       local explain, explain_tip = M.explanation(get("Timeline", "Checked"), S.tinfo, S.info.song)
       set("Explain", "Text", explain)
       set("Explain", "ToolTip", explain_tip)
-      fit("Explain", explain, 2)
+      fit_box("Explain", explain, 1, EXPLAIN_PX, 10)
       relayout()
     elseif S.json then
       S.info = M.prepare(S.json)
@@ -2768,7 +2769,7 @@ function M.main()
       local explain, explain_tip = M.explanation(get("Timeline", "Checked"), S.tinfo, S.info.song)
       set("Explain", "Text", explain)
       set("Explain", "ToolTip", explain_tip)
-      fit("Explain", explain, 2)
+      fit_box("Explain", explain, 1, EXPLAIN_PX, 10)
       relayout()
     else
       S.info = nil
@@ -2783,7 +2784,7 @@ function M.main()
       local explain, explain_tip = M.explanation(get("Timeline", "Checked"), S.tinfo, "")
       set("Explain", "Text", explain)
       set("Explain", "ToolTip", explain_tip)
-      fit("Explain", explain, 2)
+      fit_box("Explain", explain, 1, EXPLAIN_PX, 10)
       relayout()
     end
     local ok = S.info ~= nil and S.info.ok == true
