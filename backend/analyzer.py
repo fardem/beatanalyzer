@@ -455,6 +455,22 @@ def _file_key(file_path: str) -> str:
     return h.hexdigest()
 
 
+def count_beats(is_down: List[bool], meter: int) -> List[Tuple[int, int]]:
+    """(bar, beat of the bar) of every beat, counted like the web app after a correction (beatTransforms.ts): the
+    pickup counts towards the first "1", every bar counts on to the next "1", also past the time signature."""
+    first = is_down.index(True) if True in is_down else 0
+    counted, bar, beat = [], 1, 0
+    for i, down in enumerate(is_down):
+        if down and i > 0:
+            bar += 1
+        if i < first:
+            counted.append((bar, max(1, meter - (first - i) + 1)))
+            continue
+        beat = 1 if down else beat + 1
+        counted.append((bar, beat))
+    return counted
+
+
 def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = True,
                        protect: float = PROTECT_CONF, model: str = "beat_this") -> Dict[str, Any]:
     """
@@ -550,52 +566,34 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
 
     # smooth the bars (beat_this only): an even grid, restarted only where the model clearly hears another "1"
     smoothing = {"applied": False, "meter": beats_per_bar, "changedBeats": 0, "reanchors": 0, "protect": protect}
-    positions = None
     if beat_prob is not None and smooth and len(downbeat_indices) >= 2:   # fewer: no bar the model heard
         conf = [beat_confidence(t, True, beat_prob, downbeat_prob) for t in beats_sec]
         smoothed = smooth_bars(conf, beats_per_bar, protect)
         if smoothed["applied"]:
-            positions = smoothed["positions"]
-            new_down = {i for i, pos in enumerate(positions) if pos == 1}
+            new_down = {i for i, pos in enumerate(smoothed["positions"]) if pos == 1}
             smoothing.update(applied=True, changedBeats=len(new_down ^ downbeat_indices),
                              reanchors=smoothed["reanchors"])
             downbeat_indices = new_down
 
+    is_down_list = [i in downbeat_indices or (i == 0 and not downbeat_indices) for i in range(len(beats_sec))]
     structured_beats = []
     structured_downbeats = []
-    current_bar = 1
-    beat_in_bar = 1
-    seen_downbeat = False
-
-    for idx, b_time in enumerate(beats_sec):
-        is_down = idx in downbeat_indices or (idx == 0 and len(downbeat_indices) == 0)
-
-        if is_down and idx > 0:
-            current_bar += 1
-            beat_in_bar = 1
-        if is_down:
-            seen_downbeat = True
-
-        delta_ms = int(round((b_time - beats_sec[idx - 1]) * 1000)) if idx > 0 else 0
-
+    for idx, (bar, beat) in enumerate(count_beats(is_down_list, beats_per_bar)):
         item = {
             "id": idx + 1,
-            "time": round(b_time, 3),
-            # smoothed: the pickup keeps its place in the grid (3, 4 | 1), after that the count since the last "1"
-            "beatInBar": positions[idx] if positions and not seen_downbeat else beat_in_bar,
-            "barIndex": current_bar,
-            "isDownbeat": is_down,
+            "time": times[idx],
+            "beatInBar": beat,
+            "barIndex": bar,
+            "isDownbeat": is_down_list[idx],
             # a downbeat the model did not report (first beat when there are no downbeats) gets the beat value
-            "confidence": (beat_confidence(b_time, is_down and idx in downbeat_indices, beat_prob, downbeat_prob)
+            "confidence": (beat_confidence(beats_sec[idx], idx in downbeat_indices, beat_prob, downbeat_prob)
                            if beat_prob is not None else None),
             "instantBpm": beat_bpms[idx],
-            "deltaMs": delta_ms
+            "deltaMs": int(round((times[idx] - times[idx - 1]) * 1000)) if idx > 0 else 0,
         }
         structured_beats.append(item)
-        if is_down:
+        if is_down_list[idx]:
             structured_downbeats.append(item)
-
-        beat_in_bar = beat_in_bar + 1 if positions else (beat_in_bar % beats_per_bar) + 1
 
     # waveform peaks for quick drawing in the canvas
     num_buckets = 2400

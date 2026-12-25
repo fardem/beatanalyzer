@@ -52,26 +52,6 @@ export function recomputeBeatStats(
 
   const downbeats = updatedBeats.filter((b) => b.isDownbeat);
 
-  // Recompute barShare (% of bars matching timeSignature.numerator)
-  let barShare: number | null = null;
-  if (downbeats.length >= 2) {
-    const barCounts = new Map<number, number>();
-    for (const b of updatedBeats) {
-      barCounts.set(b.barIndex, (barCounts.get(b.barIndex) ?? 0) + 1);
-    }
-    const barKeys = Array.from(barCounts.keys()).sort((a, b) => a - b);
-    // Exclude trailing/leading incomplete pickup bars if >2 bars exist
-    const fullCandidates = barKeys.filter((barIdx, idx) => {
-      if (idx === 0 && updatedBeats[0] && !updatedBeats[0].isDownbeat) return false;
-      if (idx === barKeys.length - 1 && (barCounts.get(barIdx) ?? 0) < meter) return false;
-      return true;
-    });
-    if (fullCandidates.length >= 1) {
-      const matching = fullCandidates.filter((k) => barCounts.get(k) === meter).length;
-      barShare = Math.round((matching / fullCandidates.length) * 100);
-    }
-  }
-
   return {
     ...result,
     beats: updatedBeats,
@@ -79,10 +59,6 @@ export function recomputeBeatStats(
     totalBeats: updatedBeats.length,
     totalBars: downbeats.length,
     ...tempoStats(times, fallbackBpm),
-    timeSignature: {
-      ...result.timeSignature,
-      barShare,
-    },
   };
 }
 
@@ -234,7 +210,13 @@ export function setBeatsPerBar(result: AnalysisResult, beatsPerBar: number): Ana
   const den = result.timeSignature.denominator || 4;
   const withMeter: AnalysisResult = {
     ...result,
-    timeSignature: { ...result.timeSignature, numerator: n, denominator: den, name: `${n}/${den}` },
+    timeSignature: {
+      ...result.timeSignature,
+      numerator: n,
+      denominator: den,
+      name: `${n}/${den}`,
+      barShare: n === result.timeSignature.numerator ? result.timeSignature.barShare : null,   // the model's own count
+    },
   };
   const beats = sorted.map((b, i) => ({ ...b, isDownbeat: (((i - first) % n) + n) % n === 0 }));
   return recomputeBeatStats(withMeter, beats);

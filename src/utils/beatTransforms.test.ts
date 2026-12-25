@@ -210,3 +210,15 @@ test('main tempo = median interval, also after a correction: double-counted part
   assert.ok(Math.abs(r.globalBpm - 115.4) < 0.3, `globalBpm ${r.globalBpm}`);
   assert.equal(r.medianBpm, r.globalBpm);
 });
+
+test('an edit counts the beats like the server and keeps "% of the bars" of the model', () => {
+  const s = song(14);
+  const base = { ...s, timeSignature: { ...s.timeSignature, barShare: 71 } };
+  const beats = base.beats.map((b, i) => ({ ...b, isDownbeat: [2, 6, 11].includes(i) }));
+  const r = applyGridOps({ ...base, beats }, [{ kind: 'nudge', time: 4, to: 4.01 }]);
+  assert.deepEqual(r.beats.map((b) => b.beatInBar), [3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 5, 1, 2, 3]);
+  assert.deepEqual(r.beats.map((b) => b.barIndex), [1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4]);
+  assert.equal(r.timeSignature.barShare, 71);
+  assert.equal(setBeatsPerBar(r, 4).timeSignature.barShare, 71);
+  assert.equal(setBeatsPerBar(r, 3).timeSignature.barShare, null);   // another bar length: the model said nothing about it
+});

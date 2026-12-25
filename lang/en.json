@@ -289,7 +289,7 @@
       "tempo_presto": "Presto (very fast)",
       "tempo_vivace": "Vivace (lively)",
       "tip_bpm": "Beats Per Minute (BPM): Speed of the pulse. Typical ranges: 70–95 BPM (Hip-Hop/ballad), 115–135 BPM (Pop/House/Techno), 160+ BPM (DnB).",
-      "tip_meter": "Time signature (e.g. 4/4 = 4 beats per bar, 3/4 = waltz). “% of bars” shows how consistently that bar length holds across the track.",
+      "tip_meter": "Time signature (e.g. 4/4 = 4 beats per bar, 3/4 = waltz). “% of the bars”: in that many bars the model itself counted exactly this many beats – before smoothing and before your corrections. “–” = there is no value for it.",
       "tip_bars": "Number of full bars (each starting on beat “1”) and total detected beats in the song.",
       "tip_stability": "How steady the tempo stays across the song: close to 100% = tight as a metronome. It says “tempo varies” when the tempo moves or jumps by more than 4% during the song (e.g. from 120 to 128 BPM).",
       "tip_ibi": "Gap between two beats at the main tempo, in milliseconds (e.g. 500 ms = 120 BPM).",

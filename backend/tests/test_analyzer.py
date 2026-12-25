@@ -385,6 +385,15 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual([b["beatInBar"] for b in result["beats"][:6]], [1, 2, 1, 2, 1, 2])
         self.assertTrue(result["beats"][2]["isDownbeat"])
 
+    def test_beats_are_counted_like_in_the_web_app(self):
+        self.analyze_without_beat_this()
+        down = {2, 6, 11}                                # pickup of 2 beats, then bars of 4, 5 and 3 beats
+        counted = self.analyzer.count_beats([i in down for i in range(14)], 4)
+        self.assertEqual([b for _, b in counted], [3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 5, 1, 2, 3])
+        self.assertEqual([b for b, _ in counted], [1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4])
+        long_pickup = self.analyzer.count_beats([False] * 6 + [True], 4)
+        self.assertEqual(long_pickup, [(1, 1), (1, 1), (1, 1), (1, 2), (1, 3), (1, 4), (2, 1)])
+
     # --- second run on the same file: only the smoothing is computed again ----------------------------
 
     def test_second_run_on_same_file_skips_the_model(self):

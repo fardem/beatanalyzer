@@ -289,7 +289,7 @@
       "tempo_presto": "Presto (sehr schnell)",
       "tempo_vivace": "Vivace (lebhaft)",
       "tip_bpm": "Schläge pro Minute (BPM): Misst, wie schnell der Grundpuls schlägt. Typisch: 70–95 BPM (Hip-Hop/Ballade), 115–135 BPM (Pop/House/Techno), 160+ BPM (DnB).",
-      "tip_meter": "Taktart (z. B. 4/4 = 4 Zählzeiten je Takt, 3/4 = Walzer). „% der Takte“ zeigt, wie einheitlich diese Taktlänge im ganzen Song durchläuft.",
+      "tip_meter": "Taktart (z. B. 4/4 = 4 Zählzeiten je Takt, 3/4 = Walzer). „% der Takte“: In so vielen Takten hat das Modell selbst genau so viele Beats gezählt – vor dem Glätten und vor deinen Korrekturen. „–“ = dazu gibt es keinen Wert.",
       "tip_bars": "Anzahl erkannter Takte (immer ab einer „1“) und die Gesamtzahl aller einzelnen Beats im Track.",
       "tip_stability": "Wie gleichmäßig das Tempo über den Song bleibt: nahe 100 % = fest wie ein Metronom. „Tempo schwankt“ steht hier, wenn es im Lauf des Songs um mehr als 4 % wandert oder springt (z. B. von 120 auf 128 BPM).",
       "tip_ibi": "Abstand zwischen zwei Beats beim Haupttempo in Millisekunden (z. B. 500 ms = 120 BPM).",

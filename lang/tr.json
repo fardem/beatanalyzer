@@ -290,7 +290,7 @@
       "tempo_presto": "Presto (çok hızlı)",
       "tempo_vivace": "Vivace (canlı)",
       "tip_bpm": "Dakikadaki beat sayısı (BPM): Temponun hızını ölçer. Örnek: 70–95 BPM (Hip-Hop/balad), 115–135 BPM (Pop/House/Techno), 160+ BPM (DnB).",
-      "tip_meter": "Ölçü birimi (ör. 4/4 = her ölçüde 4 beat, 3/4 = vals). “% ölçü” bu uzunluğun şarkı boyunca ne kadar tutarlı kaldığını gösterir.",
+      "tip_meter": "Ölçü birimi (ör. 4/4 = her ölçüde 4 beat, 3/4 = vals). “% ölçü”: modelin kendisi ölçülerin bu kadarında tam bu sayıda beat saydı – “Düzeltme” ayarından ve kendi düzeltmelerinden önce. “–” = bunun için değer yok.",
       "tip_bars": "Algılanan toplam ölçü (her biri “1” ile başlar) ve şarkıdaki toplam beat sayısı.",
       "tip_stability": "Temponun şarkı boyunca ne kadar sabit kaldığı: %100'e yakın = metronom gibi. Tempo şarkı boyunca %4'ten fazla kayar veya sıçrarsa (örn. 120'den 128 BPM'e) burada “tempo değişken” yazar.",
       "tip_ibi": "Ana tempoda iki beat arasındaki aralık, milisaniye cinsinden (örn. 500 ms = 120 BPM).",
