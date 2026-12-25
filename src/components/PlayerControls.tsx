@@ -15,6 +15,7 @@ import {
 import { BeatItem, PlaybackSpeed } from '../types/analyzer';
 import { MetronomeIcon } from './MetronomeIcon';
 import { useI18n } from '../i18n';
+import { SPEEDS } from '../utils/prefs';
 
 interface PlayerControlsProps {
   isPlaying: boolean;
@@ -112,8 +113,6 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
       setTapTimes([]);
     }, 3500);
   };
-
-  const speeds: PlaybackSpeed[] = [0.5, 0.75, 1.0, 1.25, 1.5];
 
   return (
     <div className="space-y-4">
@@ -301,7 +300,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
               className="bg-transparent font-mono text-slate-200 focus:outline-none cursor-pointer min-w-[4.25rem] h-full"
               aria-label={t('web.player.speed')}
             >
-              {speeds.map((sp) => (
+              {SPEEDS.map((sp) => (
                 <option key={sp} value={sp} className="bg-slate-900">
                   {sp}x
                 </option>

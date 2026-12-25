@@ -33,6 +33,7 @@ import { findWork, putWork, removeWork, SavedWork } from './utils/savedWork';
 import { isUndoKey, shortcutsOff, stepKey } from './utils/keyboard';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';
+import { loadPrefs, savePrefs, toProtect, toSlider } from './utils/prefs';
 import { FileDrop } from './components/FileDrop';
 import { ExportModal } from './components/ExportModal';
 import { ModelInfoModal } from './components/ModelInfoModal';
@@ -56,8 +57,10 @@ export default function App() {
   const [serverGone, setServerGone] = useState<boolean>(false);   // the last analysis failed for lack of a server: offer a choice
   // the decoded audio, for a detailed waveform (the peaks in the result are too coarse when zoomed in)
   const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
-  const [smoothBars, setSmoothBars] = useState<boolean>(true);
-  const [protect, setProtect] = useState<number>(0.95); // protection of clear "1"s; 0.95 = "Glätten" 90 %
+  const [prefs] = useState(loadPrefs);   // as left the last time
+  const [smoothBars, setSmoothBars] = useState<boolean>(prefs.smoothing > 0);
+  const [protect, setProtect] = useState<number>(prefs.smoothing > 0 ? toProtect(prefs.smoothing) : 0.95); // protection of clear "1"s; 0.95 = "Glätten" 90 %
+  const smoothing = smoothBars ? Math.max(1, toSlider(protect)) : 0;
   // analysis result as the server gave it, and the grid corrections on top of it (see commitGrid)
   const baseRef = useRef<AnalysisResult | null>(null);
   const [gridOps, setGridOps] = useState<GridOp[]>([]);
@@ -69,10 +72,13 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [activeBeat, setActiveBeat] = useState<BeatItem | null>(null);
-  const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>(1.0);
-  const [metronomeEnabled, setMetronomeEnabled] = useState<boolean>(true);
-  const [metronomeVolume, setMetronomeVolume] = useState<number>(0.65);
-  const [musicVolume, setMusicVolume] = useState<number>(1.0);
+  const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>(prefs.speed);
+  const [metronomeEnabled, setMetronomeEnabled] = useState<boolean>(prefs.clickOn);
+  const [metronomeVolume, setMetronomeVolume] = useState<number>(prefs.clickVolume);
+  const [musicVolume, setMusicVolume] = useState<number>(prefs.songVolume);
+  useEffect(() => {
+    savePrefs({ smoothing, songVolume: musicVolume, clickVolume: metronomeVolume, clickOn: metronomeEnabled, speed: playbackSpeed });
+  }, [smoothing, musicVolume, metronomeVolume, metronomeEnabled, playbackSpeed]);
   const [songMuted, setSongMuted] = useState<boolean>(false);
   // loop: off, the section the waveform shows at the click, or the whole song
   const [loopMode, setLoopMode] = useState<'off' | 'view' | 'song'>('off');
@@ -130,6 +136,10 @@ export default function App() {
   useEffect(() => {
     const player = new BeatPlayer();
     playerRef.current = player;
+    player.setMusicVolume(prefs.songVolume);
+    player.setMetronomeVolume(prefs.clickVolume);
+    player.setMetronomeEnabled(prefs.clickOn);
+    player.setPlaybackRate(prefs.speed);
 
     player.onTimeUpdate = (time) => {
       setCurrentTime(time);
@@ -149,7 +159,7 @@ export default function App() {
       player.destroy();
       playerRef.current = null;
     };
-  }, []);
+  }, [prefs]);
 
   // the server may start or stop while the page is open: ask at the start and whenever the user comes back to the tab
   const askServer = useCallback(() => {
@@ -182,8 +192,8 @@ export default function App() {
       ops?: GridOp[];
     } = {}
   ): Promise<boolean> => {
-    const smooth = opts.smooth ?? true;
-    const protectValue = opts.protect ?? 0.95;
+    const smooth = opts.smooth ?? smoothBars;
+    const protectValue = opts.protect ?? protect;
     const activeModel = opts.model ?? selectedModel;
     if (opts.reanalysis) handleCancel();
     else {
@@ -577,6 +587,11 @@ export default function App() {
               setSelectedModel(model);
             }}
             onOpenMdSetup={() => setShowMdSetupModal(true)}
+            smoothing={smoothing}
+            onChangeSmoothing={(value) => {
+              setSmoothBars(value > 0);
+              if (value > 0) setProtect(toProtect(value));
+            }}
             backendHealth={backendHealth}
             onRetry={
               serverGone && lastFileRef.current

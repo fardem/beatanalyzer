@@ -25,6 +25,9 @@ interface UploadZoneProps {
   selectedModel: AnalysisModel;
   onSelectModel: (model: AnalysisModel) => void;
   onOpenMdSetup: () => void;
+  /** "Glätten" 0 ... 100 of the next analysis (0 = off) */
+  smoothing: number;
+  onChangeSmoothing: (value: number) => void;
   /** null: no server; undefined: not asked yet */
   backendHealth: BackendHealth | null | undefined;
   /** the server is gone: analyse the same file again, with the server or roughly in the browser */
@@ -50,10 +53,12 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
   selectedModel,
   onSelectModel,
   onOpenMdSetup,
+  smoothing,
+  onChangeSmoothing,
   backendHealth,
   onRetry,
 }) => {
-  const { t } = useI18n();
+  const { t, pctValue } = useI18n();
   const busy = startedAt !== null;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -210,6 +215,24 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               {t('web.upload.md_notice')}
             </p>
           </div>
+        )}
+
+        {/* the remembered smoothing, seen before it is used; without a model on the server nothing is smoothed */}
+        {selectedModel === 'beat_this' && beatThisInstalledOnServer && (
+          <label className={`flex items-center gap-3 px-1 text-xs text-slate-300 ${busy ? 'opacity-60' : ''}`} title={t('plugin.smooth_tip')}>
+            <span>{t('plugin.smooth_label')}</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={smoothing}
+              disabled={busy}
+              onChange={(e) => onChangeSmoothing(Number(e.target.value))}
+              className="w-48 accent-purple-500"
+            />
+            <span className="tabular-nums">{smoothing === 0 ? t('plugin.smooth_off') : pctValue(smoothing)}</span>
+          </label>
         )}
       </div>
 

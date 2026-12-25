@@ -3,6 +3,7 @@ import { AnalysisResult } from '../types/analyzer';
 import { Gauge, Clock, Radio, Music, Zap, Disc3 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { hasTempoDrift, intervalJitterMs } from '../utils/beatStats';
+import { toProtect, toSlider } from '../utils/prefs';
 import { ValueTooltip } from './DiagramInfoTooltip';
 
 interface MetricsCardsProps {
@@ -18,10 +19,6 @@ interface MetricsCardsProps {
   /** new smoothing from the "Glätten" slider: off, or on with the protection of clear "1"s (0.5 ... 1) */
   onChangeSmoothing: (smooth: boolean, protect: number) => void;
 }
-
-// slider 1 ... 100 % <-> protection of clear "1"s 0.5 ... 1.0 (a "1" beat_this hears at least this sure stays)
-const toSlider = (protect: number) => Math.round((protect - 0.5) * 200);
-const toProtect = (slider: number) => Math.round((0.5 + slider / 200) * 1000) / 1000;
 
 const COMMIT_MS = 300; // the slider rests this long before the bars are computed again
 
