@@ -642,7 +642,7 @@
       "help_label": "Cue işaretleri açıklaması",
       "help_summary": "Kesme noktalarını dinlerken, durmadan işaretle: kesmek istediğin yerde M'ye bas. İşaret en yakın beat'e oturur, böylece Resolve'da da beat üzerindedir.",
       "help_1": "M = en yakın beat'e cue, Shift+M = en yakın “1”e (ölçü başı).",
-      "help_2": "Cue'lar her yerde sarıdır: şeritte bayraklar, bölümlerin arasında düğmeler, DaVinci Resolve dışa aktarımında “Cue 1”, “Cue 2” … marker'ları (renk Resolve penceresinde ayarlanabilir) ve Audacity etiketleri.",
+      "help_2": "Cue'lar her yerde sarıdır: dalga biçiminde ve şeritte bayraklar, bölümlerin arasında düğmeler, DaVinci Resolve dışa aktarımında “Cue 1”, “Cue 2” … marker'ları (renk Resolve penceresinde ayarlanabilir) ve Audacity etiketleri.",
       "help_tip": "İpucu: geç basmaktansa biraz erken bas – işaret en yakın beat'e oturur. Bir cue'ya tıklamak oraya atlar, × siler. Cue'lar ölçü ayarlarını takip eder.",
       "name": "Cue {n}",
       "jump": "Buraya atla",

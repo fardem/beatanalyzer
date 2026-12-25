@@ -10,11 +10,14 @@ import {
   parseDefaultWindow,
   toggleDefaultWindow,
 } from '../utils/waveView';
+import { PlacedCue } from '../utils/cues';
 import { useI18n } from '../i18n';
 
 interface WaveformBeatVisualizerProps {
   result: AnalysisResult;
   audioBuffer?: AudioBuffer | null;
+  /** cue marks: yellow flags in the waveform and in the overview */
+  cues: PlacedCue[];
   /** looped range in seconds, marked in the waveform */
   loopRange?: { start: number; end: number } | null;
   /** the section the waveform shows (for the loop "section") */
@@ -32,6 +35,7 @@ interface WaveformBeatVisualizerProps {
 
 const EDIT_MAX_VISIBLE_SEC = 30;   // wider views are too coarse to place a beat by hand
 const DELETE_HIT_PX = 8;
+const CUE_COLOR = '#facc15';   // as in the strip of the song structure
 
 const LOUPE_MIN_VISIBLE_SEC = 45;
 const LOUPE_TARGET_OPTICAL_GAIN = 5.0;
@@ -145,6 +149,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
   activeBeat,
   onEditBeat,
   onPlayFrom,
+  cues,
 }) => {
   // the detailed waveform of the current view, drawn once and reused while only the playhead moves
   const waveCacheRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
@@ -493,6 +498,23 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
       }
     }
 
+    // Cue marks: line and flag below the bar flags and beat numbers; close cues keep their line, not their flag
+    ctx.font = 'bold 11px Inter, sans-serif';
+    let flagsEnd = -Infinity;
+    cues.forEach((c, i) => {
+      const x = ((c.time - scrollOffsetSec) / visibleDuration) * width;
+      const label = t('web.cue.name', { n: i + 1 });
+      const flagWidth = Math.ceil(ctx.measureText(label).width) + 8;
+      if (x < -flagWidth || x > width + 1) return;
+      ctx.fillStyle = CUE_COLOR;
+      ctx.fillRect(x - 1, 38, 2, height - 38);
+      if (x < flagsEnd + 2) return;
+      ctx.fillRect(x - 1, 38, flagWidth, 16);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(label, x + 3, 50);
+      flagsEnd = x + flagWidth;
+    });
+
     // 4. Loupe inspection bracket on main canvas when Loupe is active
     if (isLoupeActive && hoverInfo) {
       const span = Math.min(loupeSpan, duration);
@@ -571,6 +593,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
     result,
     detail,
     t,
+    cues,
     loopRange,
     currentTime,
     zoom,
@@ -645,11 +668,24 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
       ctx.fillRect(viewLeft + viewWidth - 5, gripY, 2, gripH);
     }
 
+    // Cue marks
+    ctx.fillStyle = CUE_COLOR;
+    for (const c of cues) {
+      const x = (c.time / duration) * width;
+      ctx.fillRect(x - 1, 0, 2, height);
+      ctx.beginPath();
+      ctx.moveTo(x - 5, 0);
+      ctx.lineTo(x + 5, 0);
+      ctx.lineTo(x, 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     // Playhead in minimap
     const playX = (currentTime / duration) * width;
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(playX - 1, 0, 2, height);
-  }, [result, duration, scrollOffsetSec, visibleDuration, currentTime, zoom, isHoveringViewportBox, minimapDragMode, loopRange]);
+  }, [result, duration, scrollOffsetSec, visibleDuration, currentTime, zoom, isHoveringViewportBox, minimapDragMode, loopRange, cues]);
 
   // Floating HiDPI Loupe Canvas Rendering
   const drawLoupeCanvas = useCallback(() => {

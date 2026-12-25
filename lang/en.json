@@ -641,7 +641,7 @@
       "help_label": "Cue marks explanation",
       "help_summary": "Mark cut points while listening, without stopping: press M where you want a cut. The mark snaps to the nearest beat, so it is on the beat in Resolve too.",
       "help_1": "M = cue on the nearest beat, Shift+M = on the nearest “1” (start of the bar).",
-      "help_2": "Cues are yellow everywhere: flags in the strip, buttons between the sections, markers “Cue 1”, “Cue 2” … in the DaVinci Resolve export (colour adjustable in the Resolve window) and Audacity labels.",
+      "help_2": "Cues are yellow everywhere: flags in the waveform and the strip, buttons between the sections, markers “Cue 1”, “Cue 2” … in the DaVinci Resolve export (colour adjustable in the Resolve window) and Audacity labels.",
       "help_tip": "Tip: rather press a little early than late – the mark snaps to the nearest beat. Click a cue to jump there, × removes it. Cues follow grid fixes.",
       "name": "Cue {n}",
       "jump": "Jump here",

@@ -713,6 +713,7 @@ export default function App() {
                       <WaveformBeatVisualizer
                         result={result}
                         audioBuffer={audioBuffer}
+                        cues={cues}
                         loopRange={loopRange}
                         onViewChange={handleViewChange}
                         followPlayhead={loopMode !== 'view'}

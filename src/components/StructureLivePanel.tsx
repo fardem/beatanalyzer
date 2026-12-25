@@ -332,7 +332,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
           )}
         </div>
         {/* sections and cue marks in one row, by time; swipe it with the mouse held down */}
-        {chipItems.length > 1 && (
+        {chipItems.length > 0 && (
           <SectionChips activeIndex={chipItems.findIndex((c) => c.kind === 'section' && currentTime >= c.s.time - 0.02 && currentTime < c.s.end)}>
             {chipItems.map((c) => {
               if (c.kind === 'cue') {
