@@ -139,8 +139,7 @@ export async function analyzeAudioFile(
   onProgress?.(95, 'web.progress.browser_stats');
   const tempo = tempoStats(beats.map((b) => b.time), globalBpmEstimate);
 
-  // Sample down activation curve for fast rendering (around 800 - 1200 points)
-  const activationCurve = downsampleActivationCurve(baf, frameRate, 1000);
+  const activationCurve = downsampleActivationCurve(baf, frameRate, 10000);
 
   const fileFormat = detectFormat(fileName, file.type);
   const metadata: AudioMetadata = {
@@ -512,24 +511,19 @@ function trackBeatsAndDownbeats(
   return { beats, downbeats, timeSig };
 }
 
-// Onset strength of the browser analysis; there is no downbeat curve (downbeatActivation null).
-function downsampleActivationCurve(
-  baf: Float32Array,
-  frameRate: number,
-  targetPoints: number
-): ActivationPoint[] {
-  const step = Math.max(1, Math.floor(baf.length / targetPoints));
+/** Onset strength of the browser analysis: the highest value of each block at its own time; no downbeat curve. */
+export function downsampleActivationCurve(baf: Float32Array, frameRate: number, targetPoints: number): ActivationPoint[] {
+  const step = Math.max(1, Math.ceil(baf.length / targetPoints));
   const points: ActivationPoint[] = [];
-
-  for (let i = 0; i < baf.length; i += step) {
-    const time = Math.round((i / frameRate) * 1000) / 1000;
+  for (let start = 0; start < baf.length; start += step) {
+    let f = start;
+    for (let i = start; i < Math.min(start + step, baf.length); i++) if (baf[i] > baf[f]) f = i;
     points.push({
-      time,
-      beatActivation: Math.round(baf[i] * 100) / 100,
+      time: Math.round((f / frameRate) * 1000) / 1000,
+      beatActivation: Math.round(baf[f] * 100) / 100,
       downbeatActivation: null,
     });
   }
-
   return points;
 }
 

@@ -296,15 +296,22 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(max(p["beatActivation"] for p in curve), 0.982)
         self.assertEqual(max(p["downbeatActivation"] for p in curve), 0.881)
 
-    def test_downsampling_keeps_peaks(self):
+    def test_curve_peaks_stand_at_their_own_time(self):
         self.analyze_without_beat_this()
-        beat = np.zeros(5000)
-        beat[2501] = 0.9
-        curve = self.analyzer.activation_curve(beat, None)
-        self.assertEqual(len(curve), 1000)
-        self.assertEqual(max(p["beatActivation"] for p in curve), 0.9)
+        beat, down = np.zeros(30000), np.zeros(30000)           # 10 minutes: blocks of 3 frames
+        beat[2501], down[2503] = 0.9, 0.8
+        curve = self.analyzer.activation_curve(beat, down)
+        self.assertEqual([p["time"] for p in curve if p["beatActivation"] == 0.9], [50.02])
+        self.assertEqual([p["time"] for p in curve if p["downbeatActivation"] == 0.8], [50.06])
+        self.assertLessEqual(len(curve), 20000)
+        times = [p["time"] for p in curve]
+        self.assertEqual(times, sorted(set(times)))
+
+    def test_curve_of_a_song_up_to_200_s_has_every_frame(self):
+        self.analyze_without_beat_this()
+        curve = self.analyzer.activation_curve(np.zeros(10000), None)
+        self.assertEqual((len(curve), curve[1]["time"], curve[-1]["time"]), (10000, 0.02, 199.98))
         self.assertTrue(all(p["downbeatActivation"] is None for p in curve))
-        self.assertEqual(curve[500]["time"], 50.0)
 
     def test_librosa_has_no_confidence(self):
         result = self.analyze_without_beat_this()

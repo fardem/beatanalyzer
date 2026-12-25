@@ -307,19 +307,21 @@ def beat_confidence(time: float, is_downbeat: bool, beat_prob: np.ndarray, downb
     return round(value, 3)
 
 
-def activation_curve(beat_prob: np.ndarray, downbeat_prob: Optional[np.ndarray], fps: int = FPS,
-                     points: int = 1000) -> List[Dict[str, Any]]:
-    """Curve with at most `points` points; each point is the maximum of its block, so no peak gets lost."""
+def activation_curve(beat_prob: np.ndarray, downbeat_prob: Optional[np.ndarray], fps: float = FPS,
+                     blocks: int = 10000) -> List[Dict[str, Any]]:
+    """Curve for drawing: of each block the frame with the highest beat value and the one with the highest downbeat
+    value, each at its own time, so every peak stands where the model has it."""
     n = len(beat_prob)
-    size = max(1, int(math.ceil(n / points)))
+    size = max(1, int(math.ceil(n / blocks)))
     curve = []
     for start in range(0, n, size):
-        curve.append({
-            "time": round(start / fps, 3),
-            "beatActivation": round(float(np.max(beat_prob[start:start + size])), 3),
-            "downbeatActivation": (round(float(np.max(downbeat_prob[start:start + size])), 3)
-                                   if downbeat_prob is not None else None),
-        })
+        frames = {start + int(np.argmax(probs[start:start + size])) for probs in (beat_prob, downbeat_prob) if probs is not None}
+        for f in sorted(frames):
+            curve.append({
+                "time": round(f / fps, 3),
+                "beatActivation": round(float(beat_prob[f]), 3),
+                "downbeatActivation": round(float(downbeat_prob[f]), 3) if downbeat_prob is not None else None,
+            })
     return curve
 
 
