@@ -835,6 +835,24 @@ class ResolveScriptTests(unittest.TestCase):
         self.assertEqual(len(self.item_markers(tl.audio[2][1])), 8)
         self.assertEqual(len(self.item_markers(tl.video[1][1])), 8)
 
+    def test_cut_song_counts_only_the_visible_beats(self):
+        # number 10: beats outside a piece used up the work of a step, a song in 20 pieces waited 42 s instead of 4 s
+        self.lua.execute("""
+          MOCK.timeline = MOCK.new_timeline(25, 0)
+          for i = 0, 3 do MOCK.timeline.audio[1][i + 1] = MOCK.timeline_item(MOCK.song, i * 125, i * 125, 125) end
+        """)
+        job, _ = self.M.start(self.write_json(resolve_marker_data(sample_result(n_beats=36))), None)
+        self.assertEqual(job.total, 72)                 # 36 on the clip + 36 on the four pieces, not 36 + 4 * 36
+        steps = 0
+        while job.phase != "subtitles":
+            job.step()
+            steps += 1
+        self.assertEqual((steps, job.marked), (4, 72))  # 20 markers per step: 2 steps for the clip, 2 for the pieces
+        pieces = self.mock.timeline.audio[1]
+        self.assertEqual([len(self.item_markers(pieces[i])) for i in (1, 2, 3, 4)], [9, 10, 10, 7])
+        named = [[f for f, m in self.markers(pieces[i]).items() if m["note"].startswith("BeatAnalyzer")] for i in (1, 2, 3, 4)]
+        self.assertEqual(named, [[13], [125], [250], [375]])   # only the first marker of a piece names the program
+
     def test_other_clips_in_the_timeline_get_no_markers(self):
         tl = self.setup_timeline()
         self.lua.execute("MOCK.timeline.audio[2] = { MOCK.timeline_item(MOCK.other, 90000, 0, 500) }")

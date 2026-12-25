@@ -1754,7 +1754,11 @@ function M.start(path, opts)
   job.tl_fps = exact_fps(parse_fps(marker_tl and api(marker_tl, "GetSetting", "timelineFrameRate"))
                          or job.fallback_fps)
   job.tl_index, job.tl_marker_index, job.tl_added = 1, 1, 0
-  job.total = job.total + (#clips > 0 and job.total / #clips or 0) * #job.tl_items
+  job.tl_beats = {}
+  for i, item in ipairs(job.tl_items) do
+    job.tl_beats[i] = job:visible_beats(item)
+    job.total = job.total + #job.tl_beats[i]
+  end
   job.step = function() return Job.step(job) end   -- works as job:step() and as job.step() (tests)
   return job, nil
 end
@@ -1822,43 +1826,46 @@ function Job:mark_some()
   end
 end
 
--- Markers on the song's clips in the timeline, up to CHUNK per step. Frames count from the start of the
--- timeline clip; a clip trimmed at the start (left offset) shows only the beats of its visible part.
+-- The beats of a timeline clip that get a marker: { { marker, frame, color }, ... }. Resolve counts the markers of a
+-- timeline clip from the start of the source file (test 0.1.7: subtracting the left offset shifted them on a trimmed
+-- clip); only the visible part gets markers.
+function Job:visible_beats(item)
+  local left = tonumber(api(item, "GetLeftOffset")) or 0
+  local duration = tonumber(api(item, "GetDuration"))
+  local beats = {}
+  for _, m in ipairs(self.markers) do
+    local color = M.marker_color(m, self.opts.colors)
+    local frame = round((tonumber(m.time) or -1) * self.tl_fps)
+    if color and frame >= left and (not duration or frame < left + duration) then
+      beats[#beats + 1] = { marker = m, frame = frame, color = color }
+    end
+  end
+  log(string.format("Timeline clip: left offset %s, duration %s frames, %d beats", tostring(left), tostring(duration),
+      #beats))
+  return beats
+end
+
+-- Markers on the song's clips in the timeline, up to CHUNK per step.
 function Job:mark_timeline()
   local budget = M.CHUNK
   while budget > 0 and self.tl_index <= #self.tl_items do
-    local item = self.tl_items[self.tl_index]
+    local item, beats = self.tl_items[self.tl_index], self.tl_beats[self.tl_index]
     if self.tl_marker_index == 1 then
-      self.tl_cur = {
-        left = tonumber(api(item, "GetLeftOffset")) or 0,
-        duration = tonumber(api(item, "GetDuration")),
-        removed = remove_own_markers(item),
-      }
-      log(string.format("Timeline clip %d: left offset %s, duration %s frames", self.tl_index,
-          tostring(self.tl_cur.left), tostring(self.tl_cur.duration)))
+      remove_own_markers(item)
+      self.tl_noted = false
     end
-    local c = self.tl_cur
-    while budget > 0 and self.tl_marker_index <= #self.markers do
-      local m = self.markers[self.tl_marker_index]
+    while budget > 0 and self.tl_marker_index <= #beats do
+      local b = beats[self.tl_marker_index]
       self.tl_marker_index = self.tl_marker_index + 1
-      local color = M.marker_color(m, self.opts.colors)
-      if color then
-        budget = budget - 1
-        self.marked = self.marked + 1
-        -- Resolve counts the markers of a timeline clip from the start of the source file (test 0.1.7: subtracting
-        -- the left offset shifted them on a trimmed clip); only the visible part gets markers
-        local frame = round((tonumber(m.time) or -1) * self.tl_fps)
-        if frame >= c.left and (not c.duration or frame < c.left + c.duration) then
-          local name = M.marker_name(m)
-          local note = M.marker_note(m, not c.noted and self.data or nil)   -- first marker: "BeatAnalyzer x.y.z"
-          if api(item, "AddMarker", frame, color, name, note, 1, MARKER_TAG) then
-            c.noted = true
-            self.tl_added = self.tl_added + 1
-          end
-        end
+      budget = budget - 1
+      self.marked = self.marked + 1
+      local note = M.marker_note(b.marker, not self.tl_noted and self.data or nil)   -- first marker: "BeatAnalyzer x.y.z"
+      if api(item, "AddMarker", b.frame, b.color, M.marker_name(b.marker), note, 1, MARKER_TAG) then
+        self.tl_noted = true
+        self.tl_added = self.tl_added + 1
       end
     end
-    if self.tl_marker_index > #self.markers then
+    if self.tl_marker_index > #beats then
       self.tl_index, self.tl_marker_index = self.tl_index + 1, 1
     end
   end
