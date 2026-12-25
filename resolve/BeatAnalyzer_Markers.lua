@@ -978,13 +978,16 @@ end
 -- Colour of a marker by its beat in the bar: downbeat, beat 2-4, all others; nil = no marker.
 -- An unknown colour falls back to the default of that slot. Cue marks and section changes from the web app have
 -- their own colours (adjustable in the window, test 0.6.0) and are set also when their beat slot is "no marker";
--- with "no marker" for cue / section they keep the colour of their beat.
+-- with "no marker" for cue / section they keep the colour of their beat. Both on one beat: the cue colour, because the
+-- cue mark was set by hand; the name has both.
+local function has_section(m)
+  return m.section == "up" or m.section == "down" or m.section == "change"
+end
+
 function M.marker_color(m, colors)
-  local own = tonumber(m.cue) and "cue"
-    or ((m.section == "up" or m.section == "down" or m.section == "change") and "section") or nil
-  if own then
+  for _, own in ipairs({ tonumber(m.cue) and "cue" or false, has_section(m) and "section" or false }) do
     local c = colors and colors[own]
-    if c ~= M.NO_MARKER then
+    if own and c ~= M.NO_MARKER then
       return COLOR_OK[c] and c or M.DEFAULT_COLORS[own]
     end
   end
@@ -1117,20 +1120,22 @@ M.build_srt = build_srt
 
 -- Name of a marker: "Bar 24" on a downbeat, "24.2" on other beats; cue marks and section changes from the web
 -- app put their own label in front, e.g. "Cue 2 – Bar 33" or "Section B ▲ +6 dB – Bar 33" (B: the letter of the
--- part in the song structure; older JSON without a letter gives "Section ▲ +6 dB – Bar 33").
+-- part in the song structure; older JSON without a letter gives "Section ▲ +6 dB – Bar 33"). Resolve allows one marker
+-- per frame, so a beat with both gets both: "Cue 1 · Section B ▲ +6 dB – Bar 33".
 function M.marker_name(m)
   local name = m.type == "downbeat" and T("output.marker_downbeat", { bar = tonumber(m.bar) or 0 })
     or string.format("%d.%d", tonumber(m.bar) or 0, tonumber(m.beat) or 0)
+  local labels = {}
   if tonumber(m.cue) then
-    return T("output.marker_cue", { n = math.floor(tonumber(m.cue)) }) .. " – " .. name
-  elseif m.section == "up" or m.section == "down" or m.section == "change" then
+    labels[1] = T("output.marker_cue", { n = math.floor(tonumber(m.cue)) })
+  end
+  if has_section(m) then
     local d = tonumber(m.sectionDelta) or 0
     local db = (d > 0 and "+" or (d < 0 and "−" or "")) .. string.format("%d", math.floor(math.abs(d) + 0.5))
     local label = type(m.sectionLabel) == "string" and m.sectionLabel or ""
-    local text = T("output.marker_section_" .. m.section, { db = db, label = label }):gsub("%s+", " ")
-    return text .. " – " .. name
+    labels[#labels + 1] = (T("output.marker_section_" .. m.section, { db = db, label = label }):gsub("%s+", " "))
   end
-  return name
+  return #labels > 0 and (table.concat(labels, " · ") .. " – " .. name) or name
 end
 
 -- Note of a marker: the same parts as its subtitle, e.g. "Takt 24 – Beat 2 | 106,860 s | 120,0 BPM | Confidence 75 %".

@@ -462,6 +462,22 @@ class ResolveScriptTests(unittest.TestCase):
         change = self.lua.table_from({"type": "downbeat", "bar": 9, "beat": 1, "section": "change", "sectionLabel": "C"})
         self.assertEqual(self.M.marker_name(change), "Section C ◆ – Bar 9")
 
+    def test_cue_and_section_on_the_same_beat_share_one_marker(self):
+        # number 13: Resolve allows one marker per frame; the section change was lost under the cue mark
+        data = resolve_marker_data(sample_result())
+        data["markers"][4].update({"cue": 1, "section": "up", "sectionDelta": 6.4, "sectionLabel": "B"})
+        m = self.lua.table_from(data["markers"][4])
+        color = lambda **c: self.M.marker_color(m, self.lua.table_from({"downbeat": "Red", **c}))
+        self.assertEqual(color(cue="Lemon", section="Sky"), "Lemon")          # the cue mark was set by hand: it wins
+        self.assertEqual(color(cue="none", section="Sky"), "Sky")
+        self.assertEqual(color(cue="none", section="none"), "Red")
+        self.M.apply(self.write_json(data))
+        marks = self.markers(self.mock.song)
+        self.assertEqual((len(marks), marks[63]["name"], marks[63]["color"]),
+                         (8, "Cue 1 · Section B ▲ +6 dB – Bar 2", "Yellow"))
+        self.M.remove(self.lua.table_from([self.mock.song]), None)
+        self.assertEqual(self.markers(self.mock.song), {})
+
     def test_only_downbeats_by_colors(self):
         msg = self.run_apply(colors={"downbeat": "Red", "beat2": "none", "beat3": "none", "beat4": "none", "other": "none"})
         self.assertEqual(sorted(self.markers(self.mock.song)), [13, 63])
