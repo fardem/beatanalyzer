@@ -58,6 +58,16 @@ class GlossaryTests(unittest.TestCase):
             task, step = plugin["task_analyze"].lower(), plugin["step_analyze"].lower()
             self.assertNotIn(step, task, code)
 
+    def test_the_program_speaks_english(self):
+        # printed lines, error texts and comments outside lang/*.json
+        german = re.compile(r"\b(aktualisiert|Aufruf|Dateien?|einrichten|entfernt|ersetzt|extrahieren|Fehler|ggf|installieren|"
+                            r"Installiert|kein|keine|neu|Neuestes|nicht|oder|Signalverarbeitung|Skript|unbekannt|und|wird|geschrieben|Vorlage)\b")
+        files = [p for pattern in ("backend/*.py", "scripts/*.*", "*.bat", "*.sh", "requirements.txt", ".github/workflows/*.yml")
+                 for p in sorted(ROOT.glob(pattern))]
+        self.assertGreater(len(files), 20)
+        self.assertEqual([f"{p.name}:{no}: {line.strip()}" for p in files
+                          for no, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if german.search(line)], [])
+
 
 if __name__ == "__main__":
     unittest.main()

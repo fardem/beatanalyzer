@@ -369,7 +369,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
         ctx.lineTo(x, height - 3);
         ctx.stroke();
 
-        const barLbl = `T${b.barIndex}`;
+        const barLbl = `${b.barIndex}`;
         const barLblW = ctx.measureText(barLbl).width;
         if (x - lastLabelX >= 36 && x + 2 + barLblW <= width - 4) {
           ctx.fillStyle = '#fda4af';

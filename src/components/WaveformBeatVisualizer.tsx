@@ -852,7 +852,7 @@ export const WaveformBeatVisualizer: React.FC<WaveformBeatVisualizerProps> = ({
           ctx.fillRect(x, 0, 38, 13);
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 11px Inter, sans-serif';
-          ctx.fillText(`T${b.barIndex}`, x + 3, 10);
+          ctx.fillText(`${b.barIndex}`, x + 3, 10);
         } else {
           ctx.save();
           ctx.strokeStyle = isLowConf ? 'rgba(245, 158, 11, 0.78)' : 'rgba(56, 189, 248, 0.55)';

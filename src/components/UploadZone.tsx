@@ -110,7 +110,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Analyse-Modell">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label={t('web.upload.choose_model')}>
           {/* Option 1: CPJKU beat_this */}
           <button
             type="button"

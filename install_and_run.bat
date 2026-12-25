@@ -209,7 +209,7 @@ echo.
 echo [5/6] Checking the Python environment...
 echo [5/6] Testing imports in Python... >> "%LOGFILE%"
 
-!VENV_PY! -c "import numpy, scipy, librosa, soundfile; print('Audio-Module OK, numpy', numpy.__version__)" >> "%LOGFILE%" 2>&1
+!VENV_PY! -c "import numpy, scipy, librosa, soundfile; print('Audio modules OK, numpy', numpy.__version__)" >> "%LOGFILE%" 2>&1
 if !errorlevel! neq 0 (
     color 0C
     echo.

@@ -102,7 +102,7 @@ def read_app_version():
         with open(os.path.join(PROJECT_ROOT, "VERSION"), encoding="utf-8") as f:
             return f.read().strip()
     except OSError:
-        return "unbekannt"
+        return "unknown"
 
 
 APP_VERSION = read_app_version()
@@ -174,7 +174,7 @@ def extract_uploaded_file(headers, rfile):
         raw_body = rfile.read(content_length)
         return raw_body, "upload_audio.wav"
 
-    # Multipart Boundary extrahieren
+    # multipart boundary
     boundary = content_type.split('boundary=')[1].strip()
     if boundary.startswith('"') and boundary.endswith('"'):
         boundary = boundary[1:-1]

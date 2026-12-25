@@ -219,7 +219,7 @@ def load_audio_safely(file_path: str, target_sr: int = 44100):
             except Exception as ff_err:
                 raise RuntimeError(
                     f"Cannot read the format of {os.path.basename(file_path)} ({sf_err}; {ff_err}). "
-                    "PyAV installieren (venv: pip install av) oder ffmpeg einrichten.") from ff_err
+                    "Install PyAV (in venv: pip install av) or set up ffmpeg.") from ff_err
     if sr != target_sr:
         mono = librosa.resample(np.asarray(mono, dtype=np.float32), orig_sr=sr, target_sr=target_sr)
     return np.asarray(mono, dtype=np.float32), target_sr
