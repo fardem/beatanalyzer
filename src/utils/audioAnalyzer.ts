@@ -102,7 +102,11 @@ export async function analyzeAudioFile(
       stage('decode');
       const audioCtx = new (window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-      audioBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+      try {
+        audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);   // takes the buffer over: no second copy of the file
+      } finally {
+        audioCtx.close();   // else every loaded song leaves a running context behind
+      }
     }
   } catch (err) {
     options.signal?.throwIfAborted();

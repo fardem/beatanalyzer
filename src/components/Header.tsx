@@ -34,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Brand & Title */}
         <div className="flex items-center gap-3">
           <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/25 ring-1 ring-white/20">
-            <Activity className="w-5 h-5 text-white animate-pulse" />
+            <Activity className="w-5 h-5 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-2">

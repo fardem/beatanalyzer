@@ -6,6 +6,7 @@ Ausfuehren:  python -m unittest discover -s backend/tests -v
 import os
 import sys
 import tempfile
+import time
 import types
 import importlib
 import unittest
@@ -393,6 +394,22 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual([b for b, _ in counted], [1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4])
         long_pickup = self.analyzer.count_beats([False] * 6 + [True], 4)
         self.assertEqual(long_pickup, [(1, 1), (1, 1), (1, 1), (1, 2), (1, 3), (1, 4), (2, 1)])
+
+    def test_bars_of_a_two_hour_mix_are_counted_at_once(self):
+        self.analyze_without_beat_this()
+        beats = [round(i * 60 / 128, 2) for i in range(15360)]
+        start = time.process_time()
+        self.assertEqual(self.analyzer.meter_from_beats(beats, beats[::4]), (4, 100))
+        self.assertEqual(self.analyzer.nearest_beats(beats, beats[::4]), set(range(0, 15360, 4)))
+        self.assertLess(time.process_time() - start, 0.5)
+
+    def test_nearest_beat_of_a_downbeat(self):
+        self.analyze_without_beat_this()
+        near = self.analyzer.nearest_beats
+        self.assertEqual(near([1.0, 1.5, 2.0], [0.95, 1.6, 2.1]), {0, 1, 2})
+        self.assertEqual(near([1.0, 1.125], [1.0625]), {0})                # in the middle: the earlier one
+        self.assertEqual(near([1.0, 2.0], [0.87, 1.5, 2.13]), set())     # further than 0.12 s: no beat there
+        self.assertEqual((near([], [1.0]), near([1.0], [1.0])), (set(), {0}))
 
     # --- second run on the same file: only the smoothing is computed again ----------------------------
 

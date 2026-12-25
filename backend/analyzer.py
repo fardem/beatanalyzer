@@ -3,6 +3,7 @@ CPJKU beat_this Python Integration Engine
 Beat and downbeat tracking with PyTorch / beat_this, md_beat_this or the librosa fallback.
 """
 
+import bisect
 import math
 import hashlib
 import os
@@ -379,12 +380,25 @@ def tempo_stats(beats: List[float]) -> dict:
 
 def meter_from_beats(beats_sec: List[float], downbeats_sec: List[float]) -> Tuple[int, Optional[int]]:
     """Beats per bar (most frequent of 2, 3, 4, 6, else 4) and the share of bars with that count in percent."""
-    counts = [sum(1 for b in beats_sec if d1 <= b < d2) for d1, d2 in zip(downbeats_sec, downbeats_sec[1:])]
+    starts = [bisect.bisect_left(beats_sec, d) for d in downbeats_sec]   # both lists are sorted
+    counts = [b - a for a, b in zip(starts, starts[1:])]
     if not counts:
         return 4, None
     allowed = [c for c in counts if c in (2, 3, 4, 6)]
     numerator = max(set(allowed), key=allowed.count) if allowed else 4
     return numerator, int(round(100 * counts.count(numerator) / len(counts)))
+
+
+def nearest_beats(beats_sec: List[float], downbeats_sec: List[float]) -> set:
+    """Numbers of the beats the downbeats sit on: the nearest one, less than 0.12 s away. Both lists are sorted."""
+    found = set()
+    for d in downbeats_sec:
+        i = bisect.bisect_left(beats_sec, d)
+        around = [k for k in (i - 1, i) if 0 <= k < len(beats_sec)]
+        best = min(around, key=lambda k: abs(beats_sec[k] - d), default=None)
+        if best is not None and abs(beats_sec[best] - d) < 0.12:
+            found.add(best)
+    return found
 
 
 REANCHOR_PENALTY = 9.0   # cost (nats) of starting the bar grid anew: about two bars of clear contrary evidence
@@ -557,12 +571,7 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
         bar_share = None   # librosa puts a downbeat on every 3rd/4th beat: a share of those bars says nothing
 
     # structured beat list with bar and beat of the bar
-    downbeat_indices = set()
-    for d in downbeats_sec:
-        # next beat
-        closest_idx = min(range(len(beats_sec)), key=lambda i: abs(beats_sec[i] - d), default=None)
-        if closest_idx is not None and abs(beats_sec[closest_idx] - d) < 0.12:
-            downbeat_indices.add(closest_idx)
+    downbeat_indices = nearest_beats(beats_sec, downbeats_sec)
 
     # smooth the bars (beat_this only): an even grid, restarted only where the model clearly hears another "1"
     smoothing = {"applied": False, "meter": beats_per_bar, "changedBeats": 0, "reanchors": 0, "protect": protect}
