@@ -528,6 +528,41 @@ class ResolveScriptTests(unittest.TestCase):
         self.lua.execute("MOCK.song.DeleteMarkerByCustomData = function() return false end")
         self.assertEqual(self.M.remove(self.lua.table_from([self.mock.song]), None).markers, 0)
 
+    def test_job_warns_when_something_is_missing(self):
+        # number 12: the result box is green only when everything was done
+        def run(setup):
+            self.setUp()
+            self.setup_timeline()
+            self.lua.execute(setup)
+            job, _ = self.M.start(self.write_json(resolve_marker_data(sample_result())), None)
+            self.run_job(job)
+            return bool(job.warn), job.msg
+        append = "local add = MOCK.pool.AppendToTimeline MOCK.pool.AppendToTimeline = function(p, c) "
+        self.assertFalse(run("")[0])
+        self.assertFalse(run("MOCK.selected = { MOCK.other }")[0])          # known before OK, shown there as a warning
+        for setup, text in (
+                ("MOCK.song.AddMarker = function() return false end", "0 markers on 1 clip(s)"),
+                ("MOCK.song:AddMarker(13, 'Green', 'by hand', '', 1, '')", "1 markers skipped"),
+                ("MOCK.timeline.audio[1][1]:AddMarker(25, 'Green', 'by hand', '', 1, '')", "1 markers skipped"),
+                ("MOCK.fail_import, MOCK.timeline = true, nil", "did not import"),
+                ("MOCK.fail_add_track = true", "cannot add a subtitle track"),
+                ("MOCK.pool.AppendToTimeline = function() return {} end", "placed no subtitles"),
+                (append + "add(p, c) table.remove(MOCK.timeline.subs[1].items) end", "the SRT has"),
+                (append + "MOCK.timeline.start = 90005 add(p, c) MOCK.timeline.start = 90000 end", "first subtitle"),
+                ("local it = MOCK.timeline.audio[1][1] it.left, it.duration = 26, 5", "no beats in the part"),
+                ("MOCK.fail_delete = { ['Müller Song (Timeline).srt'] = true }", "could not be removed")):
+            warn, msg = run(setup)
+            self.assertTrue(warn, setup)
+            self.assertIn(text, msg)
+
+    def test_removal_that_leaves_something_warns(self):
+        for setup, warn in (("", False), ("MOCK.fail_delete = { ['Müller Song.srt'] = true }", True),
+                            ("MOCK.song.DeleteMarkerByCustomData = function() return false end", True)):
+            self.setUp()
+            self.run_apply()
+            self.lua.execute(setup)
+            self.assertEqual(bool(self.M.remove(self.lua.table_from([self.mock.song]), None).warn), warn, setup)
+
     def test_job_total_leaves_out_no_marker(self):
         colors = self.lua.table_from({"downbeat": "Red", "beat2": "none", "beat3": "none", "beat4": "none", "other": "none"})
         job, _ = self.M.start(self.write_json(resolve_marker_data(sample_result())), self.lua.table_from({"colors": colors}))

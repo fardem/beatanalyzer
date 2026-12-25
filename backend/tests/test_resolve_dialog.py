@@ -366,6 +366,42 @@ class DialogTests(unittest.TestCase):
         self.run_dialog(scenario)
         self.assertEqual(self.markers(self.mock.song), {})
 
+    def test_result_colour_says_whether_it_worked(self):
+        for setup, text, color in (
+                ("", "8 Marker auf 1 Clip(s): Song", "#6EE7B7"),
+                ("MOCK.song.AddMarker = function() return false end", "0 Marker auf 1 Clip(s): Song", "#FDE68A"),
+                ("M_.marker_note = function() error('kaputt', 0) end", "Abgebrochen wegen eines Fehlers: kaputt", "#FDA4AF")):
+            self.setUp()
+
+            def scenario():
+                self.lua.globals().M_ = self.M
+                self.lua.execute(setup)
+                self.pick_json()
+                self.click("OK")
+                self.tick(10)
+                self.assertTrue(self.item("Status").Text.startswith(text), self.item("Status").Text)
+                self.assertIn(color, self.item("Status").StyleSheet)
+                self.click("Remove")
+                if not self.item("RemoveYes").Hidden:
+                    self.click("Close")                            # question answered with no: the same box again
+                    self.assertTrue(self.item("Status").Text.startswith(text))
+                    self.assertIn(color, self.item("Status").StyleSheet)
+                self.close()
+            self.run_dialog(scenario)
+
+        def refused():
+            self.pick_json()
+            self.click("Remove")
+            self.click("RemoveYes")
+            self.tick(2)
+            self.assertIn("Entfernt: 0 Marker", self.item("Status").Text)
+            self.assertIn("#FDE68A", self.item("Status").StyleSheet)
+            self.close()
+        self.setUp()
+        self.M.apply(self.json_path, None)
+        self.lua.execute("MOCK.song.DeleteMarkerByCustomData = function() return false end")
+        self.run_dialog(refused)
+
     def test_tabs_are_not_bold(self):
         # Resolve test 0.2.14: the bold text of the chosen tab was cut ("usgewählten Clip analysierei")
         def scenario():

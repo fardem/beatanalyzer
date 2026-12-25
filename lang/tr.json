@@ -41,6 +41,7 @@
     "msg_no_clip": "Clip bulunamadı. Ses clip'ini Media Pool'da seçin veya '{file}' dosyasını Media Pool'a aktarın.",
     "msg_markers": "{clips} clip üzerinde {n} marker: {names}",
     "msg_skipped": "{n} marker atlandı (clip dışında veya Resolve kabul etmedi).",
+    "msg_aborted": "Bir hata nedeniyle durduruldu: {message}",
     "msg_other_file": "Not: Seçili clip, JSON'daki '{file}' değil.",
     "msg_srt_ok": "Subtitle: {srt}, Media Pool'daki {bin} klasöründe",
     "msg_srt_write": "Subtitle: {path} yazılamıyor",

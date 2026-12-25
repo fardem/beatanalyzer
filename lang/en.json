@@ -40,6 +40,7 @@
     "msg_no_clip": "No clip found. Select the audio clip in the media pool, or import '{file}' into the media pool.",
     "msg_markers": "{n} markers on {clips} clip(s): {names}",
     "msg_skipped": "{n} markers skipped (outside the clip or not accepted by Resolve).",
+    "msg_aborted": "Stopped by an error: {message}",
     "msg_other_file": "Note: the selected clip is not '{file}' from the JSON.",
     "msg_srt_ok": "Subtitles: {srt} in media pool bin '{bin}'",
     "msg_srt_write": "Subtitles: cannot write {path}",

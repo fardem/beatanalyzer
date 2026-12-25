@@ -103,6 +103,7 @@ local BA = {
       ["plugin.model_beat_this"] = "beat_this (MIT)\nStandard · also commercial",
       ["plugin.model_md"] = "md_beat_this (CC BY-NC 4.0)\nNon-commercial only",
       ["plugin.model_tip"] = "beat_this (CPJKU, MIT): standard, also for commercial work.\nmd_beat_this (Masked Diffusion, CC BY-NC 4.0): non-commercial use only; installed separately (see README).",
+      ["plugin.msg_aborted"] = "Stopped by an error: {message}",
       ["plugin.msg_analysis_error"] = "Analysis failed: {message}. Nothing in the project has changed.",
       ["plugin.msg_bad_format"] = "Unknown format '{format}', expected '{expected}'. Export the file in BeatAnalyzer under Export -> DaVinci Resolve.",
       ["plugin.msg_bin_missing"] = "media pool bin '{bin}' not available",
@@ -1358,6 +1359,7 @@ local function place_track(media_pool, tl, prep, replaced, fps, tl_start)
     local deleted_clip = api(media_pool, "DeleteClips", { srt_item })
     remove_file(srt_file)
     if not deleted_clip then
+      prep.ok = false
       msg = msg .. "\n" .. T("plugin.msg_tl_vehicle_left", { clip = srt_name })
     end
     return msg
@@ -1381,6 +1383,7 @@ local function place_track(media_pool, tl, prep, replaced, fps, tl_start)
   end
   api(tl, "SetTrackName", "subtitle", target, track_name)
 
+  prep.ok = placed == count   -- false = the result box gets amber
   local msg = T("plugin.msg_tl_ok", { n = placed, track = target, name = track_name,
                                      replaced = replaced and T("plugin.msg_tl_replaced") or "" })
   if placed ~= count then
@@ -1396,6 +1399,7 @@ local function place_track(media_pool, tl, prep, replaced, fps, tl_start)
   local expected = tl_start + round(first * fps)
   log(string.format("Timeline: first subtitle at frame %s, expected %d", tostring(actual), expected))
   if actual and math.abs(actual - expected) > 1 then
+    prep.ok = false
     msg = msg .. "\n" .. T("plugin.msg_tl_offset", { actual = actual, expected = expected, diff = actual - expected })
   end
   return drop_vehicle(msg)
@@ -1403,7 +1407,7 @@ end
 
 -- Subtitles under the song in the open timeline: one track per audio track with the song (user: one per track),
 -- each with all uses of the song on that track, only their visible parts. Returns the result lines, or nil when
--- the song is not on an audio track of the timeline.
+-- the song is not on an audio track of the timeline. Third value: true when something is missing.
 local function place_in_timeline(media_pool, tl, data, clips, dir, base)
   local groups = song_tracks(tl, clips)
   if #groups == 0 then
@@ -1412,7 +1416,7 @@ local function place_in_timeline(media_pool, tl, data, clips, dir, base)
   end
   local fps = exact_fps(parse_fps(api(tl, "GetSetting", "timelineFrameRate")) or 25)
   local tl_start = tonumber(api(tl, "GetStartFrame")) or 0
-  local lines, kept, preps = {}, false, {}
+  local lines, kept, warn, preps = {}, false, false, {}
   for _, g in ipairs(groups) do
     local segments = {}
     for _, item in ipairs(g.items) do
@@ -1431,10 +1435,11 @@ local function place_in_timeline(media_pool, tl, data, clips, dir, base)
     else
       lines[#lines + 1] = line
       kept = kept or k == true
+      warn = true
     end
   end
   if #preps == 0 then   -- nothing new to place: the tracks of the last run stay as they are
-    return table.concat(lines, "\n"), kept
+    return table.concat(lines, "\n"), kept, warn
   end
   -- The old tracks go before the import: Resolve may refuse to delete a clip that a timeline still uses, so the
   -- clip of the last run can only be replaced once its track is gone. Only now, when the new files exist.
@@ -1443,8 +1448,9 @@ local function place_in_timeline(media_pool, tl, data, clips, dir, base)
     local line, k = place_track(media_pool, tl, prep, replaced, fps, tl_start)
     lines[#lines + 1] = line
     kept = kept or k == true
+    warn = warn or not prep.ok
   end
-  return table.concat(lines, "\n"), kept
+  return table.concat(lines, "\n"), kept, warn
 end
 M.place_in_timeline = place_in_timeline
 
@@ -1507,6 +1513,7 @@ function M.start_removal(clips, tl)
     if #t.srt_items > 0 and api(t.media_pool, "DeleteClips", t.srt_items) then
       r.srt_clips = #t.srt_items
     end
+    r.warn = r.markers < t.markers or r.tracks < t.tracks or r.srt_clips < t.srt_clips
     r.text = T("plugin.remove_done", { markers = r.markers, tracks = r.tracks, srt = r.srt_clips })
     log(r.text)
     return true
@@ -1788,7 +1795,7 @@ function M.start(path, opts)
   job.tl_name = marker_tl and tostring(api(marker_tl, "GetName") or "?") or nil
   job.tl_fps = exact_fps(parse_fps(marker_tl and api(marker_tl, "GetSetting", "timelineFrameRate"))
                          or job.fallback_fps)
-  job.tl_index, job.tl_marker_index, job.tl_added = 1, 1, 0
+  job.tl_index, job.tl_marker_index, job.tl_added, job.tl_skipped = 1, 1, 0, 0
   job.tl_beats = {}
   for i, item in ipairs(job.tl_items) do
     job.tl_beats[i] = job:visible_beats(item)
@@ -1859,6 +1866,7 @@ function Job:mark_some()
       end
     end
     self.msg = msg
+    self.warn = self.added == 0 or self.skipped > 0   -- the result box gets amber
     self.phase = #self.tl_items > 0 and "tl_markers" or "subtitles"
   end
 end
@@ -1899,6 +1907,8 @@ function Job:mark_timeline()
       if api(item, "AddMarker", b.frame, b.color, M.marker_name(b.marker), note, 1, MARKER_TAG) then
         self.tl_noted = true
         self.tl_added = self.tl_added + 1
+      else
+        self.tl_skipped = self.tl_skipped + 1
       end
     end
     if self.tl_marker_index > #beats then
@@ -1908,6 +1918,10 @@ function Job:mark_timeline()
   if self.tl_index > #self.tl_items then
     self.msg = self.msg .. "\n" .. T("plugin.msg_tl_markers", { n = self.tl_added, items = #self.tl_items,
                                                                 timeline = self.tl_name or "?" })
+    if self.tl_skipped > 0 then
+      self.msg = self.msg .. "\n" .. T("plugin.msg_skipped", { n = self.tl_skipped })
+      self.warn = true
+    end
     self.phase = "subtitles"
   end
 end
@@ -1917,6 +1931,7 @@ end
 function Job:subtitles()
   self.dir = self.opts.work_dir or M.work_dir()
   self.keep = false
+  local imported = false
   local srt_file = srt_path(self.dir or "", self.file_name, self.path)
   if not self.dir then
     self.msg = self.msg .. "\n" .. T("plugin.msg_no_work_dir", { path = work_base() })
@@ -1925,6 +1940,7 @@ function Job:subtitles()
   else
     local item, ierr = import_subtitles(self.media_pool, srt_file, self.srt_name)
     if item then
+      imported = true
       self.msg = self.msg .. "\n" .. T("plugin.msg_srt_ok", { srt = self.srt_name, bin = BIN_NAME })
       remove_file(srt_file)
     else
@@ -1932,6 +1948,7 @@ function Job:subtitles()
       self.keep = true
     end
   end
+  self.warn = self.warn or not imported
   self.phase = "timeline"
 end
 
@@ -1941,11 +1958,12 @@ function Job:timeline_step()
   if tl and self.dir then
     local before = api(self.project, "GetCurrentTimeline")
     api(self.project, "SetCurrentTimeline", tl)
-    local line, kept = place_in_timeline(self.media_pool, tl, self.data, self.clips, self.dir, self.base)
+    local line, kept, warn = place_in_timeline(self.media_pool, tl, self.data, self.clips, self.dir, self.base)
     if line then
       self.msg = self.msg .. "\n" .. line
     end
     self.keep = self.keep or kept == true
+    self.warn = self.warn or warn == true
     if before and before ~= tl then   -- the user had opened another timeline meanwhile: show it again
       api(self.project, "SetCurrentTimeline", before)
     end
@@ -2409,13 +2427,14 @@ function M.main()
     pcall(function() win:RecalcLayout() end)
     S.relayout = true
   end
-  -- kind: nil = tasks and messages, "done" = green, "error" = red, "ask" = amber (question before removing)
+  -- kind: nil = tasks and messages, "done" = green, "error" = red, "warn" = amber (something is missing),
+  -- "ask" = amber (question before removing)
   local function status(text, kind)
     local t = tostring(text or "")
     local empty = (t == "")
     set("Status", "Text", t)
     set("Status", "StyleSheet", kind == "done" and DONE_CSS or kind == "error" and ERROR_CSS
-      or kind == "ask" and LICENCE_CSS or STATUS_CSS)
+      or (kind == "ask" or kind == "warn") and LICENCE_CSS or STATUS_CSS)
     set("Status", "Hidden", empty)
     if not empty then
       fit_box("Status", t, 1, 6.5, 16)
@@ -2902,7 +2921,8 @@ function M.main()
       M.remove_job(S.job_dir)
       S.job_dir = nil
     end
-    status(S.last_result_msg, "done")
+    S.last_result_kind = S.job.failed and "error" or S.job.warn and "warn" or "done"
+    status(S.last_result_msg, S.last_result_kind)
     lock(true)
     log(S.job.msg)
     end_if_closed()
@@ -2933,7 +2953,7 @@ function M.main()
         lock(false)
         refresh()
         if okr then
-          status(r.text, "done")
+          status(r.text, r.warn and "warn" or "done")
         else
           log("Error:", done)
           status(tostring(done), "error")
@@ -2944,7 +2964,8 @@ function M.main()
       local ok, done = pcall(S.job.step)
       if not ok then
         log("Error:", done)
-        S.job.msg = (S.job.msg or "") .. "\n" .. tostring(done)
+        S.job.failed = true
+        S.job.msg = T("plugin.msg_aborted", { message = tostring(done) }) .. (S.job.msg and ("\n" .. S.job.msg) or "")
         done = true
       end
       if done then
@@ -3087,7 +3108,7 @@ function M.main()
       S.state = back
       if back == "result" then
         lock(true)
-        status(S.last_result_msg or "", "done")
+        status(S.last_result_msg or "", S.last_result_kind)
       else
         lock(false)
         refresh()
