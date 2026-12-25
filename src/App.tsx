@@ -13,7 +13,7 @@ import { PlayerControls } from './components/PlayerControls';
 import { BeatEvidenceLab } from './components/BeatEvidenceLab';
 import { TempoPanel, TempoRangeLabel } from './components/TempoPanel';
 import { LiveSpectrumSource } from './components/LiveSpectrum';
-import { CueMark, StructureLivePanel } from './components/StructureLivePanel';
+import { StructureLivePanel } from './components/StructureLivePanel';
 import { PanelDrag, PanelShell } from './components/PanelShell';
 import { DiagramInfoTooltip } from './components/DiagramInfoTooltip';
 import {
@@ -27,7 +27,8 @@ import {
   saveLayout,
 } from './utils/panelLayout';
 import { hasTempoDrift } from './utils/beatStats';
-import { barFeatures, computeSongStructure, nearestBeatIndex } from './utils/songStructure';
+import { barFeatures, computeSongStructure } from './utils/songStructure';
+import { CueMark, placeCues } from './utils/cues';
 import { isTextField } from './utils/keyboard';
 import { BeatTable } from './components/BeatTable';
 import { applyGridOps, GridOp, opsFromBeatEdit } from './utils/beatTransforms';
@@ -93,8 +94,10 @@ export default function App() {
   const dragOverRef = useRef(dragOver);
   dragOverRef.current = dragOver;
 
-  // cue marks set while listening (key M), on the nearest beat; cleared with a new song
-  const [cues, setCues] = useState<CueMark[]>([]);
+  // cue marks set while listening (key M), kept where the key was pressed; the beat is only looked up for the display,
+  // so undoing a grid correction puts them back; cleared with a new song
+  const [cueMarks, setCueMarks] = useState<CueMark[]>([]);
+  const cues = useMemo(() => (result ? placeCues(cueMarks, result.beats) : []), [cueMarks, result]);
 
   // Modals
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
@@ -372,28 +375,14 @@ export default function App() {
   }, [result, audioBuffer]);
 
   // a cue goes on the nearest beat (Shift: the nearest "1"); a second cue on the same beat is ignored
-  const handleAddCue = useCallback((downbeatOnly: boolean) => {
+  const handleAddCue = useCallback((downbeat: boolean) => {
     const r = resultRef.current;
     if (!r) return;
-    const time = playerRef.current?.getCurrentTime() ?? 0;
-    const i = nearestBeatIndex(r.beats, time, downbeatOnly);
-    if (i < 0) return;
-    const at = r.beats[i].time;
-    setCues((prev) => (prev.some((c) => Math.abs(c.time - at) < 0.001) ? prev : [...prev, { time: at }].sort((a, b) => a.time - b.time)));
+    const mark = { time: playerRef.current?.getCurrentTime() ?? 0, downbeat };
+    setCueMarks((prev) =>
+      placeCues([...prev, mark], r.beats).length > placeCues(prev, r.beats).length ? [...prev, mark] : prev
+    );
   }, []);
-  // a grid correction moves the beats: cues follow to the nearest beat of the new grid
-  useEffect(() => {
-    if (!result) return;
-    setCues((prev) => {
-      if (prev.length === 0) return prev;
-      const moved = prev.map((c) => {
-        const i = nearestBeatIndex(result.beats, c.time);
-        return i >= 0 ? { time: result.beats[i].time } : c;
-      });
-      const unique = moved.filter((c, k) => moved.findIndex((d) => Math.abs(d.time - c.time) < 0.001) === k);
-      return unique.length === prev.length && unique.every((c, k) => c.time === prev[k].time) ? prev : unique;
-    });
-  }, [result]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTextField(e.target)) return;
@@ -456,7 +445,7 @@ export default function App() {
     setCurrentTime(0);
     setActiveBeat(null);
     setViewRange(null);
-    setCues([]);
+    setCueMarks([]);
     baseRef.current = null;
     gridOpsRef.current = [];
     setGridOps([]);
@@ -660,8 +649,8 @@ export default function App() {
                         liveSource={liveSource}
                         cues={cues}
                         onAddCue={handleAddCue}
-                        onRemoveCue={(i) => setCues((prev) => prev.filter((_, k) => k !== i))}
-                        onClearCues={() => setCues([])}
+                        onRemoveCue={(i) => setCueMarks((prev) => prev.filter((m) => !cues[i].marks.includes(m)))}
+                        onClearCues={() => setCueMarks([])}
                       />
                     </PanelShell>
                   );

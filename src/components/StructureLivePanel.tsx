@@ -6,11 +6,7 @@ import { useI18n } from '../i18n';
 import { DiagramInfoTooltip } from './DiagramInfoTooltip';
 import { LiveSpectrum, LiveSpectrumSource } from './LiveSpectrum';
 import { SectionChips } from './SectionChips';
-
-export interface CueMark {
-  /** time of the beat it sits on (s) */
-  time: number;
-}
+import { PlacedCue } from '../utils/cues';
 
 interface StructureLivePanelProps {
   result: AnalysisResult;
@@ -19,7 +15,7 @@ interface StructureLivePanelProps {
   isPlaying: boolean;
   onSeek: (time: number) => void;
   liveSource: LiveSpectrumSource;
-  cues: CueMark[];
+  cues: PlacedCue[];
   onAddCue: (downbeatOnly: boolean) => void;
   onRemoveCue: (index: number) => void;
   onClearCues: () => void;
@@ -252,10 +248,10 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
     ...cues.map((c, index) => ({ kind: 'cue' as const, time: c.time, n: index + 1, index })),
   ].sort((x, y) => x.time - y.time || (x.kind === 'section' ? -1 : 1));
 
-  const cueLabel = (c: CueMark) => {
-    const i = nearestBeatIndex(beats, c.time);
+  const cueLabel = (time: number) => {
+    const i = nearestBeatIndex(beats, time);
     const b = i >= 0 ? beats[i] : null;
-    return b ? `${b.barIndex}.${b.beatInBar} · ${formatClock(c.time, true)}` : formatClock(c.time, true);
+    return b ? `${b.barIndex}.${b.beatInBar} · ${formatClock(time, true)}` : formatClock(time, true);
   };
 
   return (
@@ -347,7 +343,7 @@ export const StructureLivePanel: React.FC<StructureLivePanelProps> = ({
                   >
                     <button type="button" onClick={() => onSeek(c.time)} className="inline-flex items-center gap-1 cursor-pointer hover:text-white" title={t('web.cue.jump')}>
                       <Flag className="w-3 h-3 text-yellow-400" />
-                      {t('web.cue.name', { n: c.n })} · {cueLabel({ time: c.time })}
+                      {t('web.cue.name', { n: c.n })} · {cueLabel(c.time)}
                     </button>
                     <button
                       type="button"
