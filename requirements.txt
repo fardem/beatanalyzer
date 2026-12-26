@@ -1,7 +1,7 @@
 # Python dependencies of BeatAnalyzer (CPJKU beat_this)
-# Tested with Python 3.10, 3.11, 3.12, 3.13 (Windows 10 / 11)
+# Python 3.10 to 3.13 (checked by backend/python_check.py)
 
-# Audio & Signalverarbeitung (High-Performance MIR)
+# audio and signal processing
 numpy>=1.24  # no <2: there are no numpy 1.x wheels for Python 3.13+
 scipy>=1.10.0
 librosa>=0.10.0
@@ -13,8 +13,8 @@ av>=12.0
 torch>=2.0.0
 torchaudio>=2.0.0
 
-# CPJKU beat_this Transformer Modell direkt von GitHub
-git+https://github.com/CPJKU/beat_this.git#egg=beat_this
+# CPJKU beat_this (PyPI; raise it here and in install_and_run.bat)
+beat-this==1.1.0
 
 # Optional: Masked Diffusion (fosfrancesco/md_beat_this) - NON-COMMERCIAL use only (CC BY-NC 4.0)!
 # Needs ffmpeg (folder can be set in the web app):

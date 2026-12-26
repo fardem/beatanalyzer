@@ -10,20 +10,6 @@ interface TempoPanelProps {
   onSeek: (time: number) => void;
 }
 
-/** true when the tempo moves noticeably (live band, rubato, tempo change): then the panel is unfolded by default */
-export function hasTempoDrift(result: AnalysisResult): boolean {
-  const validBpms = result.beats
-    .slice(1)
-    .map((b) => b.instantBpm)
-    .filter((v) => Number.isFinite(v) && v > 35 && v < 260);
-  if (validBpms.length < 4) return false;
-  const refBpm = result.medianBpm || result.averageBpm || result.globalBpm || 120;
-  if (refBpm <= 0) return false;
-  const relativeSpan = (result.maxBpm - result.minBpm) / refBpm;
-  const hasOutlier = validBpms.some((bpm) => Math.abs(bpm - refBpm) / refBpm > 0.15);
-  return relativeSpan > 0.04 || hasOutlier;
-}
-
 /** short tempo info for the title bar of the panel (also visible when folded) */
 export const TempoRangeLabel: React.FC<{ result: AnalysisResult }> = ({ result }) => {
   const { t, num } = useI18n();
@@ -31,7 +17,7 @@ export const TempoRangeLabel: React.FC<{ result: AnalysisResult }> = ({ result }
     <ValueTooltip
       title={`${t('web.tempo.range')} ${num(result.minBpm, 1)} – ${num(result.maxBpm, 1)} BPM`}
       body={t('web.tempo.tip_range')}
-      className="text-[11px] text-slate-400 font-mono tabular-nums truncate"
+      className="text-[12px] text-slate-400 font-mono tabular-nums truncate"
     >
       {t('web.tempo.range')} <span className="text-white font-semibold">{num(result.minBpm, 1)}</span> –{' '}
       <span className="text-white font-semibold">{num(result.maxBpm, 1)} BPM</span> · {t('web.tempo.main')}{' '}
@@ -91,7 +77,7 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
     for (const b of hist.bins) maxS = Math.max(maxS, b.smoothed);
     const xFor = (bpm: number) => padL + ((bpm - hist.minBpm) / span) * plotW;
 
-    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';
     for (const tick of [60, 90, 120, 150, 180, 210]) {
@@ -116,7 +102,7 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
       ctx.stroke();
       ctx.restore();
       ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
-      ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillText(label, x, 3);
     };
     refLine(hist.halfTimeBpm, t('web.evidence.tempo_halftime', { bpm: Math.round(hist.halfTimeBpm) }));
@@ -183,7 +169,7 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
       {/* tempo over the song */}
       <div className="space-y-1.5 min-w-0">
-        <div className="flex items-center gap-1.5 text-[11px]">
+        <div className="flex items-center gap-1.5 text-[12px]">
           <span className="font-medium text-slate-300">{t('web.tempo.curve_title')}</span>
           <DiagramInfoTooltip
             buttonLabel={t('web.tempo.help_label')}
@@ -244,7 +230,7 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
             )}
           </svg>
         </div>
-        <div className="flex justify-between text-[10px] font-mono text-slate-500 tabular-nums px-1">
+        <div className="flex justify-between text-[12px] font-mono text-slate-400 tabular-nums px-1">
           <span>{minBpm}–{maxBpm} BPM</span>
           <span className="text-sky-400/80">{t('web.tempo.main')} {num(result.globalBpm, 1)}</span>
         </div>
@@ -253,7 +239,7 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
       {/* how often each tempo occurs */}
       {hist && (
         <div className="flex flex-col gap-1.5 min-w-0">
-          <div className="flex items-center gap-1.5 text-[11px]">
+          <div className="flex items-center gap-1.5 text-[12px]">
             <span className="font-medium text-slate-300">{t('web.evidence.tempo_title')}</span>
             <DiagramInfoTooltip
               buttonLabel={t('web.evidence.help_tempo_label')}
@@ -278,13 +264,13 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
               className="absolute inset-0 w-full h-full block cursor-crosshair"
             />
           </div>
-          <div className="flex flex-wrap gap-x-2 text-[10px] font-mono tabular-nums text-slate-400 px-1">
+          <div className="flex flex-wrap gap-x-2 text-[12px] font-mono tabular-nums text-slate-400 px-1">
             <ValueTooltip
-              title={t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 0), pct: pctValue(hist.primarySharePct) })}
+              title={t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 1), pct: pctValue(hist.primarySharePct) })}
               body={t('web.evidence.tip_tempo_primary')}
               className="text-cyan-300"
             >
-              {t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 0), pct: pctValue(hist.primarySharePct) })}
+              {t('web.evidence.tempo_primary', { bpm: num(hist.primaryBpm, 1), pct: pctValue(hist.primarySharePct) })}
             </ValueTooltip>
             {hist.secondaryBpm !== null && hist.secondarySharePct !== null && (
               <ValueTooltip

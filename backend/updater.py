@@ -183,7 +183,7 @@ def copy_program(src: Path, dst: Path, log=print) -> dict:
             shutil.move(str(p), str(backup / rel))
             removed.append(rel)
     (dst / MANIFEST).write_text("\n".join(new) + "\n", encoding="utf-8")
-    log(f"[Update] {len(copied)} Dateien ersetzt, {len(removed)} entfernt. Backup: {backup}")
+    log(f"[Update] {len(copied)} files replaced, {len(removed)} removed. Backup: {backup}")
     return {"copied": copied, "removed": removed, "requirements": changed_requirements, "backup": str(backup)}
 
 
@@ -221,7 +221,7 @@ def update(root: Path = PROJECT_ROOT, release: Optional[dict] = None, log=print,
     plugin = resolve_plugin.status()
     if plugin["state"] == "outdated":
         resolve_plugin.install()
-        log(f"[Update] Resolve-Skript aktualisiert: {plugin['path']}")
+        log(f"[Update] Resolve script updated: {plugin['path']}")
     msg = f"BeatAnalyzer {info['latest']} installed. Restart BeatAnalyzer (start.bat)."
     if not pip_ok:
         msg += " Warning: the Python packages could not be installed - run install_and_run.bat."
@@ -236,7 +236,7 @@ def main(argv) -> int:
             if info.get("error"):
                 print(f"[Update] {info['error']}")
                 return 1
-            print(f"[Update] Installiert: {info['current']} | Neuestes Release: {info['latest']}"
+            print(f"[Update] Installed: {info['current']} | Latest release: {info['latest']}"
                   + (" -> update available" if info["available"] else " -> up to date"))
             return 0
         if cmd == "update":
@@ -245,7 +245,7 @@ def main(argv) -> int:
     except UpdateError as e:
         print(f"[Update] Error: {e}")
         return 1
-    print("Aufruf: python backend/updater.py [check|update]")
+    print("Usage: python backend/updater.py [check|update]")
     return 2
 
 

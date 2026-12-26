@@ -32,7 +32,10 @@ export function generateBeatThisJson(result: AnalysisResult): string {
   const exportData = {
     generator: isMdBeatThis
       ? 'BeatAnalyzer (fosfrancesco/md_beat_this · CC BY-NC 4.0)'
-      : 'CPJKU/beat_this Web Analyzer',
+      : result.engineInfo?.id === 'beat_this'
+      ? 'CPJKU/beat_this Web Analyzer'
+      : 'BeatAnalyzer',
+    ...(result.engineInfo ? { engine: result.engineInfo } : {}),
     ...(isMdBeatThis
       ? {
           license: result.license ?? 'CC BY-NC 4.0',
@@ -251,7 +254,15 @@ export function generateResolveMarkerJson(
           }
         : {}),
     })),
-    ...(result.engineInfo ? { engine: result.engineInfo } : {}),
+    ...(result.engineInfo
+      ? {
+          engine: {
+            ...result.engineInfo,
+            // another engine stood in for md_beat_this: Resolve names the model that is missing (as in the server's JSON)
+            ...(result.selectedModel === 'md_beat_this' && !isMdBeatThis ? { requestedModel: 'md_beat_this' } : {}),
+          },
+        }
+      : {}),
     // seconds Resolve plays this MP3 later (Xing frame + encoder delay); the script moves the markers
     // also 0: the server checked the MP3 and Resolve plays it on time (without the field the script warns)
     ...(result.resolveOffset !== undefined && result.resolveOffset !== null ? { resolveOffset: result.resolveOffset } : {}),

@@ -1,12 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Upload,
-  FileAudio,
   Sparkles,
   Music2,
-  Play,
   AlertCircle,
-  ArrowRight,
   Cpu,
   AlertTriangle,
   Settings,
@@ -14,58 +11,60 @@ import {
 } from 'lucide-react';
 import { AnalysisModel } from '../types/analyzer';
 import { BackendHealth } from '../utils/localBackend';
-import { SAMPLE_TRACKS, generateSampleWavBlob } from '../utils/sampleTracks';
 import { useI18n } from '../i18n';
+import { AUDIO_ACCEPT } from '../utils/audioFile';
+import { formatClock } from './StructureLivePanel';
 
 interface UploadZoneProps {
   onFileSelected: (file: File | Blob, name: string) => void;
-  isAnalyzing: boolean;
-  progress: number;
+  /** start of the running analysis; null: none runs */
+  startedAt: number | null;
+  onCancel: () => void;
   stageText: string;
   error: string | null;
   selectedModel: AnalysisModel;
   onSelectModel: (model: AnalysisModel) => void;
   onOpenMdSetup: () => void;
-  backendHealth: BackendHealth | null;
+  /** "Glätten" 0 ... 100 of the next analysis (0 = off) */
+  smoothing: number;
+  onChangeSmoothing: (value: number) => void;
+  /** null: no server; undefined: not asked yet */
+  backendHealth: BackendHealth | null | undefined;
+  /** the server is gone: analyse the same file again, with the server or roughly in the browser */
+  onRetry: ((browser: boolean) => void) | null;
 }
+
+/** time since the start of the analysis, new every second */
+const Elapsed: React.FC<{ since: number }> = ({ since }) => {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <p className="text-[12px] text-slate-400 font-mono pt-1">{formatClock((now - since) / 1000)}</p>;
+};
 
 export const UploadZone: React.FC<UploadZoneProps> = ({
   onFileSelected,
-  isAnalyzing,
-  progress,
+  startedAt,
+  onCancel,
   stageText,
   error,
   selectedModel,
   onSelectModel,
   onOpenMdSetup,
+  smoothing,
+  onChangeSmoothing,
   backendHealth,
+  onRetry,
 }) => {
   const { t, pctValue } = useI18n();
-  const [isDragOver, setIsDragOver] = useState(false);
+  const busy = startedAt !== null;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChooseModel = (model: AnalysisModel) => {
-    if (isAnalyzing) return;
+    if (busy) return;
     onSelectModel(model);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const file = e.dataTransfer.files[0];
-      onFileSelected(file, file.name);
-    }
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -73,13 +72,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
       const file = e.target.files[0];
       onFileSelected(file, file.name);
     }
-  };
-
-  const handleSelectSample = (sampleId: string) => {
-    const sample = SAMPLE_TRACKS.find((s) => s.id === sampleId);
-    if (!sample) return;
-    const blob = generateSampleWavBlob(sampleId);
-    onFileSelected(blob, `${sample.name}.wav`);
   };
 
   const mdInstalledOnServer = backendHealth?.md_beat_this_installed;
@@ -113,18 +105,18 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               {t('web.upload.choose_model')}
             </h3>
           </div>
-          <span className="text-[11px] text-slate-500">
-            {backendHealth ? t('web.upload.server_connected') : t('web.upload.browser_active')}
+          <span className={`text-[12px] ${backendHealth === null ? 'text-rose-300' : 'text-slate-400'}`}>
+            {backendHealth ? t('web.upload.server_connected') : backendHealth === null ? t('web.upload.no_server') : ''}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Analyse-Modell">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label={t('web.upload.choose_model')}>
           {/* Option 1: CPJKU beat_this */}
           <button
             type="button"
             role="radio"
             aria-checked={selectedModel === 'beat_this'}
-            disabled={isAnalyzing}
+            disabled={busy}
             onClick={() => handleChooseModel('beat_this')}
             className={`text-left p-4 rounded-xl border transition-all cursor-pointer disabled:opacity-60 ${
               selectedModel === 'beat_this'
@@ -136,7 +128,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-bold text-white">CPJKU beat_this</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">
+                  <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/60">
                     {t('web.upload.mit')}
                   </span>
                 </div>
@@ -144,7 +136,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
                   {t('web.upload.beat_this_text')}
                 </p>
                 {backendHealth && (
-                  <p className="text-[11px] text-slate-500 pt-0.5">
+                  <p className="text-[12px] text-slate-400 pt-0.5">
                     {t('web.upload.local')}{' '}
                     <span className={beatThisInstalledOnServer ? 'text-emerald-400' : 'text-slate-400'}>
                       {beatThisInstalledOnServer ? t('web.upload.installed') : t('web.upload.not_installed_librosa')}
@@ -164,20 +156,20 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               selectedModel === 'md_beat_this'
                 ? 'bg-amber-950/30 border-amber-500/80 shadow-lg shadow-amber-950/30'
                 : 'bg-slate-900/70 border-slate-800 hover:border-amber-700/60 hover:bg-slate-900'
-            } ${isAnalyzing ? 'opacity-60' : ''}`}
+            } ${busy ? 'opacity-60' : ''}`}
           >
             <button
               type="button"
               role="radio"
               aria-checked={selectedModel === 'md_beat_this'}
-              disabled={isAnalyzing}
+              disabled={busy}
               onClick={() => handleChooseModel('md_beat_this')}
               className="flex-1 text-left p-4 pr-2 cursor-pointer disabled:cursor-not-allowed rounded-l-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-bold text-white">Masked Diffusion (md_beat_this)</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-700/70">
+                  <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-700/70">
                     {t('web.upload.nc_only')}
                   </span>
                 </div>
@@ -185,7 +177,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
                   {t('web.upload.md_text')} (<span className="font-mono text-slate-300">CC BY-NC 4.0</span>).
                 </p>
                 {backendHealth && (
-                  <p className="text-[11px] text-slate-500 pt-0.5">
+                  <p className="text-[12px] text-slate-400 pt-0.5">
                     {t('web.upload.local')}{' '}
                     <span className={mdInstalledOnServer ? 'text-emerald-400' : 'text-amber-300'}>
                       {mdInstalledOnServer ? t('web.upload.installed') : t('web.upload.not_installed_fallback')}
@@ -198,7 +190,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
             <div className="flex items-start gap-1 p-3 pl-1 shrink-0">
               <button
                 type="button"
-                disabled={isAnalyzing}
+                disabled={busy}
                 onClick={onOpenMdSetup}
                 aria-label={t('web.upload.md_setup')}
                 title={t('web.upload.md_setup')}
@@ -224,21 +216,60 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
             </p>
           </div>
         )}
+
+        {/* the remembered smoothing, seen before it is used; without a model on the server nothing is smoothed */}
+        {selectedModel === 'beat_this' && beatThisInstalledOnServer && (
+          <label className={`flex items-center gap-3 px-1 text-xs text-slate-300 ${busy ? 'opacity-60' : ''}`} title={t('plugin.smooth_tip')}>
+            <span>{t('plugin.smooth_label')}</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={smoothing}
+              disabled={busy}
+              onChange={(e) => onChangeSmoothing(Number(e.target.value))}
+              className="w-48 accent-purple-500"
+            />
+            <span className="tabular-nums">{smoothing === 0 ? t('plugin.smooth_off') : pctValue(smoothing)}</span>
+          </label>
+        )}
       </div>
 
       {/* Error Banner */}
       {error && (
-        <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-800/80 text-rose-300 text-sm flex items-start gap-3 shadow-lg">
+        <div role="alert" className="p-4 rounded-xl bg-rose-950/50 border border-rose-800/80 text-rose-300 text-sm flex items-start gap-3 shadow-lg">
           <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-rose-200">{t('web.upload.error_title')}</p>
             <p className="text-xs text-rose-300/90 mt-0.5">{error}</p>
+            {onRetry && (
+              <>
+                <p className="text-xs text-rose-300/90 mt-2">{t('web.upload.browser_hint')}</p>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={() => onRetry(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-cyan-700 hover:bg-cyan-600 cursor-pointer"
+                  >
+                    {t('web.upload.retry')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRetry(true)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer"
+                  >
+                    {t('web.upload.use_browser')}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
       {/* Analyzing Progress State */}
-      {isAnalyzing ? (
+      {busy ? (
         <div className="p-8 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl text-center space-y-6">
           <div className="relative flex items-center justify-center w-20 h-20 mx-auto">
             <div className="absolute inset-0 rounded-full border-4 border-slate-800 animate-pulse"></div>
@@ -256,35 +287,28 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
             </p>
 
             <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700/60 mt-4">
-              <div
-                className="bg-gradient-to-r from-cyan-500 to-indigo-500 h-full rounded-full transition-all duration-300 shadow-sm shadow-cyan-500/50"
-                style={{ width: `${Math.max(5, progress)}%` }}
-              ></div>
+              <div className="busy-bar bg-gradient-to-r from-cyan-500 to-indigo-500 h-full rounded-full shadow-sm shadow-cyan-500/50"></div>
             </div>
-            <div className="flex justify-between text-[11px] text-slate-500 font-mono pt-1">
-              <span>Beats</span>
-              <span>{pctValue(progress)}</span>
-              <span>Downbeats</span>
-            </div>
+            <Elapsed since={startedAt!} />
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer"
+            >
+              {t('web.common.cancel')}
+            </button>
           </div>
         </div>
       ) : (
         /* Upload Area */
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`relative group cursor-pointer rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 shadow-xl ${
-            isDragOver
-              ? 'border-cyan-400 bg-cyan-950/20 scale-[1.01]'
-              : 'border-slate-750 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-600'
-          }`}
+          className="relative group cursor-pointer rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200 shadow-xl border-slate-750 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-600"
         >
           <input
             ref={fileInputRef}
             type="file"
-            accept=".mp3,.wav,.flac,.aac,.m4a,.ogg,audio/*"
+            accept={AUDIO_ACCEPT}
             className="hidden"
             onChange={handleFileInputChange}
           />
@@ -311,7 +335,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               {['MP3', 'WAV', 'FLAC', 'AAC / M4A', 'OGG'].map((fmt) => (
                 <span
                   key={fmt}
-                  className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/60"
+                  className="px-2.5 py-1 rounded-md text-[12px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/60"
                 >
                   {fmt}
                 </span>
@@ -320,52 +344,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
           </div>
         </div>
       )}
-
-      {/* Quick Demo Tracks Section */}
-      <div className="space-y-3 pt-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FileAudio className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-sm font-bold text-slate-200">
-              {t('web.upload.demo_title')}
-            </h3>
-          </div>
-          <span className="text-xs text-slate-500">{t('web.upload.demo_hint')}</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {SAMPLE_TRACKS.map((sample) => (
-            <div
-              key={sample.id}
-              onClick={() => handleSelectSample(sample.id)}
-              className="group p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-600/60 hover:bg-slate-850/90 transition-all cursor-pointer flex items-center justify-between gap-3 shadow-md"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-indigo-950/60 border border-indigo-800/60 flex items-center justify-center text-cyan-400 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-colors">
-                  <Play className="w-4 h-4 ml-0.5 fill-current" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors">
-                      {sample.name}
-                    </h4>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400 border border-slate-700">
-                      {sample.bpm} BPM
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    {t(`web.sample.${sample.id}`)} • <span className="text-indigo-300 font-mono">{sample.meter}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="text-slate-600 group-hover:text-cyan-400 transition-colors">
-                <ArrowRight className="w-4 h-4" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 };

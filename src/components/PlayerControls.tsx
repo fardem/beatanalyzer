@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Play,
   Pause,
@@ -15,6 +15,7 @@ import {
 import { BeatItem, PlaybackSpeed } from '../types/analyzer';
 import { MetronomeIcon } from './MetronomeIcon';
 import { useI18n } from '../i18n';
+import { SPEEDS } from '../utils/prefs';
 
 interface PlayerControlsProps {
   isPlaying: boolean;
@@ -77,27 +78,6 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   const [tapDiffPercent, setTapDiffPercent] = useState<number | null>(null);
   const tapResetTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Keyboard shortcut: Space for Play/Pause
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept if user is typing in an input
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (isPlaying) {
-          onPause();
-        } else {
-          onPlay();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPlaying, onPlay, onPause]);
-
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
@@ -133,8 +113,6 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
       setTapTimes([]);
     }, 3500);
   };
-
-  const speeds: PlaybackSpeed[] = [0.5, 0.75, 1.0, 1.25, 1.5];
 
   return (
     <div className="space-y-4">
@@ -230,7 +208,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   {t('output.marker_downbeat', { bar: activeBeat.barIndex })}
                 </div>
                 {/* glossary: Downbeat stays English; the downbeat is beat 1 of the bar */}
-                <div className="text-slate-200 font-mono text-[11px] whitespace-nowrap">
+                <div className="text-slate-200 font-mono text-[12px] whitespace-nowrap">
                   {activeBeat.isDownbeat ? (
                     <>
                       <span className="text-rose-300 font-bold">Downbeat</span> (Beat {activeBeat.beatInBar})
@@ -241,7 +219,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                 </div>
               </>
             ) : (
-              <span className="text-slate-500 font-mono text-[11px]">{t('web.player.ready')}</span>
+              <span className="text-slate-400 font-mono text-[12px]">{t('web.player.ready')}</span>
             )}
           </div>
         </div>
@@ -322,7 +300,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
               className="bg-transparent font-mono text-slate-200 focus:outline-none cursor-pointer min-w-[4.25rem] h-full"
               aria-label={t('web.player.speed')}
             >
-              {speeds.map((sp) => (
+              {SPEEDS.map((sp) => (
                 <option key={sp} value={sp} className="bg-slate-900">
                   {sp}x
                 </option>
@@ -356,7 +334,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             <span className="text-white font-bold">{num(globalBpm, 0)} BPM</span>
             {tapDiffPercent !== null && (
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                className={`text-[12px] px-1.5 py-0.5 rounded font-bold ${
                   tapDiffPercent >= 90
                     ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                     : 'bg-amber-950 text-amber-300 border border-amber-800'

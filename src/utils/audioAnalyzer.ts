@@ -1,11 +1,52 @@
 import { AnalysisModel, AnalysisResult, AudioMetadata, BeatItem, ActivationPoint } from '../types/analyzer';
 import { bandEvidence } from './beatEvidence';
+import { localBpms, tempoStats } from './beatStats';
+import { BackendHealth, getBackendHealth } from './localBackend';
+import { songIdOf } from './savedWork';
 
 /** An error whose text comes from the language files (key under web.*), translated where it is shown. */
 export class LocalizedError extends Error {
   constructor(public key: string, public params: Record<string, string | number> = {}) {
     super(key);
   }
+}
+
+/** The server does not answer before the analysis (down) or stopped in the middle of it (lost). */
+export class ServerGoneError extends LocalizedError {
+  constructor(public when: 'down' | 'lost') {
+    super(`web.error.server_${when}`);
+  }
+}
+
+/** Analysis in the local server; the answer is its JSON. Cancelled with `signal`: AbortError, whatever arrives later. */
+export async function analyzeOnServer(
+  file: File | Blob,
+  fileName: string,
+  options: { model: AnalysisModel; smoothBars?: boolean; protect?: number },
+  signal?: AbortSignal
+): Promise<AnalysisResult> {
+  const formData = new FormData();
+  formData.append('audio', file, fileName);
+  const params = new URLSearchParams();
+  if (options.smoothBars === false) params.set('smoothBars', '0');
+  if (options.protect !== undefined) params.set('protect', String(options.protect));
+  if (options.model !== 'beat_this') params.set('model', options.model);
+  const url = params.toString() ? `/api/analyze?${params}` : '/api/analyze';
+  let resp: Response;
+  let data;
+  try {
+    resp = await fetch(url, { method: 'POST', body: formData, signal });
+    data = await resp.json().catch((err) => {
+      if (resp.ok) throw err;
+      return null;
+    });
+  } catch {
+    signal?.throwIfAborted();
+    throw new ServerGoneError('lost');
+  }
+  signal?.throwIfAborted();
+  if (!resp.ok) throw new LocalizedError('web.error.server_failed', { message: data?.error || `HTTP ${resp.status}` });
+  return data;
 }
 
 /**
@@ -19,35 +60,56 @@ export class LocalizedError extends Error {
 export async function analyzeAudioFile(
   file: File | Blob,
   fileName: string = 'audio.mp3',
-  // stage: key under web.progress.* of the language files, params for its placeholders
-  onProgress?: (progress: number, stage: string, params?: Record<string, string | number>) => void,
-  // requireServer: no silent fallback to the browser analysis (re-analysis of a server result)
-  // protect: protection of clear "1"s for the smoothing (0.5 ... 1); audioBuffer: already decoded, skip decoding
+  // key under web.progress.* of the language files, params for its placeholders
+  onStage?: (key: string, params?: Record<string, string | number>) => void,
+  // browser: the rough analysis in the browser, only when the user asked for it; onServer: the server state found
+  // protect: protection of clear "1"s for the smoothing (0.5 ... 1); audioBuffer: already decoded, skip decoding;
+  // signal: cancelled = AbortError, no later stage and no result
   options: {
     smoothBars?: boolean;
-    requireServer?: boolean;
+    browser?: boolean;
+    onServer?: (health: BackendHealth | null) => void;
     protect?: number;
     audioBuffer?: AudioBuffer;
     model?: AnalysisModel;
+    signal?: AbortSignal;
   } = {}
-): Promise<{ result: AnalysisResult; audioBuffer: AudioBuffer }> {
+  // songId: content of the file (saved work); null: already decoded or no crypto in this browser
+): Promise<{ result: AnalysisResult; audioBuffer: AudioBuffer; songId: string | null }> {
   const model: AnalysisModel = options.model === 'md_beat_this' ? 'md_beat_this' : 'beat_this';
   const modelLabel = model === 'md_beat_this' ? 'Masked Diffusion md_beat_this' : 'CPJKU beat_this';
+  const stage = (key: string) => {
+    options.signal?.throwIfAborted();
+    onStage?.(`web.progress.${key}`, { model: modelLabel });
+  };
+  if (!options.browser) {
+    stage('connect');
+    const health = await getBackendHealth();
+    options.onServer?.(health);
+    if (!health) throw new ServerGoneError('down');
+  }
   let audioBuffer: AudioBuffer;
+  let songId: string | null = null;
   let head: Uint8Array | null = null;
   try {
     if (options.audioBuffer) {
       audioBuffer = options.audioBuffer;
     } else {
-      onProgress?.(5, 'web.progress.load');
+      stage('load');
       const arrayBuffer = await file.arrayBuffer();
       head = new Uint8Array(arrayBuffer.slice(0, 4 * 1024 * 1024)); // an ID3 tag may hold a cover picture
-      onProgress?.(15, 'web.progress.decode');
+      if (globalThis.crypto?.subtle) songId = await songIdOf(arrayBuffer);
+      stage('decode');
       const audioCtx = new (window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-      audioBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+      try {
+        audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);   // takes the buffer over: no second copy of the file
+      } finally {
+        audioCtx.close();   // else every loaded song leaves a running context behind
+      }
     }
   } catch (err) {
+    options.signal?.throwIfAborted();
     console.error('AudioContext decode error:', err);
     // Resolve test 0.2.14: a whole album of FLAC files had an ID3 tag in front of "fLaC"; browser and Resolve
     // refused them. Say so instead of the general message.
@@ -59,74 +121,34 @@ export async function analyzeAudioFile(
   const sampleRate = audioBuffer.sampleRate;
   const channels = audioBuffer.numberOfChannels;
 
-  onProgress?.(30, 'web.progress.waveform');
   const waveformPeaks = extractWaveformPeaks(audioBuffer, 2400);
 
-  // is the local Python server running (e.g. started by install_and_run.bat)?
-  let pythonResult: AnalysisResult | null = null;
-  // the server answered: an error of its analysis is shown, never replaced by the browser analysis without a word
-  // (test 0.2.3: an m4a failed on the server and the browser silently computed a much worse result)
-  let serverError: Error | null = null;
-  try {
-    const healthCheck = await fetch('/api/health', { signal: AbortSignal.timeout(3000) });
-    const healthContentType = healthCheck.headers.get('content-type') || '';
-    const healthData =
-      healthCheck.ok && healthContentType.includes('application/json')
-        ? await healthCheck.json().catch(() => null)
-        : null;
-    if (healthData && typeof healthData === 'object' && 'status' in healthData) {
-      onProgress?.(40, 'web.progress.connect', { model: modelLabel });
-      const formData = new FormData();
-      formData.append('audio', file, fileName);
-
-      onProgress?.(65, 'web.progress.inference', { model: modelLabel });
-      const params = new URLSearchParams();
-      if (options.smoothBars === false) params.set('smoothBars', '0');
-      if (options.protect !== undefined) params.set('protect', String(options.protect));
-      if (model !== 'beat_this') params.set('model', model);
-      const url = params.toString() ? `/api/analyze?${params}` : '/api/analyze';
-      const apiResp = await fetch(url, { method: 'POST', body: formData });
-      if (apiResp.ok) {
-        const data = await apiResp.json();
-        const rawPeaks = data.waveformPeaks;
-        const peaks = Array.isArray(rawPeaks) ? new Float32Array(rawPeaks) : waveformPeaks;
-
-        pythonResult = {
-          ...data,
-          selectedModel: data.selectedModel ?? model,
-          waveformPeaks: peaks.length > 0 ? peaks : waveformPeaks,
-        };
-      } else {
-        const body = await apiResp.json().catch(() => null);
-        serverError = new LocalizedError('web.error.server_failed', {
-          message: body?.error || `HTTP ${apiResp.status}`,
-        });
-      }
-    } else if (options.requireServer) {
-      throw new LocalizedError('web.error.no_server');
-    }
-  } catch (err) {
-    if (options.requireServer) throw err;
-    // no local server -> the browser analysis takes over (the banner shows "fallback active")
-  }
-  if (serverError) throw serverError;
-
-  if (pythonResult) {
-    onProgress?.(100, 'web.progress.done_model', { model: modelLabel });
-    return { result: pythonResult, audioBuffer };
+  if (!options.browser) {
+    stage('inference');
+    const data = await analyzeOnServer(
+      file,
+      fileName,
+      { model, smoothBars: options.smoothBars, protect: options.protect },
+      options.signal
+    );
+    const peaks = Array.isArray(data.waveformPeaks) ? new Float32Array(data.waveformPeaks) : waveformPeaks;
+    return {
+      result: { ...data, selectedModel: data.selectedModel ?? model, waveformPeaks: peaks.length > 0 ? peaks : waveformPeaks },
+      audioBuffer,
+      songId,
+    };
   }
 
-  onProgress?.(45, 'web.progress.browser_flux');
+  stage('browser');
+  await new Promise((r) => setTimeout(r, 50));   // show the text first: the analysis blocks the page
+  options.signal?.throwIfAborted();
   // the same band curves as the beat evidence (zero-phase filters, see dsp.ts) – one signal chain in the app
   const bands = bandEvidence(audioBuffer);
 
-  onProgress?.(60, 'web.progress.browser_activation');
   const { baf, daf, frameRate } = computeActivationFunctions(bands.lowOnset, bands.midOnset, bands.highOnset, bands.frameRate);
 
-  onProgress?.(75, 'web.progress.browser_tempo');
-  const globalBpmEstimate = estimateTempoFromActivation(baf, frameRate);
+  const globalBpmEstimate = Math.round(estimateTempoFromActivation(baf, frameRate) * 10) / 10;
 
-  onProgress?.(85, 'web.progress.browser_tracking');
   const { beats, downbeats, timeSig } = trackBeatsAndDownbeats(
     baf,
     daf,
@@ -135,22 +157,9 @@ export async function analyzeAudioFile(
     globalBpmEstimate
   );
 
-  onProgress?.(95, 'web.progress.browser_stats');
-  const bpms = beats.map((b) => b.instantBpm).filter((b) => b > 30 && b < 300);
-  const averageBpm = bpms.length > 0 ? bpms.reduce((a, b) => a + b, 0) / bpms.length : globalBpmEstimate;
-  const sortedBpms = [...bpms].sort((a, b) => a - b);
-  const medianBpm = sortedBpms.length > 0 ? sortedBpms[Math.floor(sortedBpms.length / 2)] : globalBpmEstimate;
-  const minBpm = sortedBpms.length > 0 ? sortedBpms[0] : globalBpmEstimate;
-  const maxBpm = sortedBpms.length > 0 ? sortedBpms[sortedBpms.length - 1] : globalBpmEstimate;
+  const tempo = tempoStats(beats.map((b) => b.time), globalBpmEstimate);
 
-  // Tempo stability: 100 - standard deviation percentage
-  const stdDev = Math.sqrt(
-    bpms.reduce((sq, n) => sq + Math.pow(n - averageBpm, 2), 0) / (bpms.length || 1)
-  );
-  const tempoStability = Math.max(0, Math.min(100, Math.round(100 - (stdDev / (averageBpm || 1)) * 100)));
-
-  // Sample down activation curve for fast rendering (around 800 - 1200 points)
-  const activationCurve = downsampleActivationCurve(baf, frameRate, 1000);
+  const activationCurve = downsampleActivationCurve(baf, frameRate, 10000);
 
   const fileFormat = detectFormat(fileName, file.type);
   const metadata: AudioMetadata = {
@@ -165,21 +174,14 @@ export async function analyzeAudioFile(
   const totalBars = downbeats.length;
   const totalBeats = beats.length;
 
-  onProgress?.(100, 'web.progress.done');
-
   const result: AnalysisResult = {
     engine: model === 'md_beat_this' ? 'Browser MIR (Fallback, md_beat_this)' : 'Browser MIR (Fallback)',
-    engineInfo: { id: 'librosa', device: null, gpu: null, fallbackReason: 'not_installed' },
+    engineInfo: { id: 'browser', device: null, gpu: null, fallbackReason: 'no_server' },
     selectedModel: model,
     metadata,
     beats,
     downbeats,
-    globalBpm: Math.round(globalBpmEstimate * 10) / 10,
-    averageBpm: Math.round(averageBpm * 10) / 10,
-    medianBpm: Math.round(medianBpm * 10) / 10,
-    minBpm: Math.round(minBpm * 10) / 10,
-    maxBpm: Math.round(maxBpm * 10) / 10,
-    tempoStability,
+    ...tempo,
     timeSignature: timeSig,
     totalBeats,
     totalBars,
@@ -189,7 +191,7 @@ export async function analyzeAudioFile(
     waveformDuration: duration,
   };
 
-  return { result, audioBuffer };
+  return { result, audioBuffer, songId };
 }
 
 function detectFormat(name: string, mime: string): string {
@@ -483,27 +485,17 @@ function trackBeatsAndDownbeats(
   const downbeats: BeatItem[] = [];
 
   let currentBar = 1;
+  const times = beatFrames.map((f) => Math.round((f / frameRate) * 1000) / 1000);
+  const bpms = localBpms(times, estimatedBpm);
 
   for (let i = 0; i < beatFrames.length; i++) {
-    const f = beatFrames[i];
-    const time = Math.round((f / frameRate) * 1000) / 1000;
+    const time = times[i];
     
     // Beat index in bar: 1, 2, 3, 4...
     const beatIndexInBar = ((i - bestPhase) % meterBeats + meterBeats) % meterBeats + 1;
     const isDownbeat = beatIndexInBar === 1;
 
-    // Instantaneous BPM based on interval to next beat
-    let instantBpm = estimatedBpm;
-    let deltaMs = 0;
-
-    if (i > 0) {
-      const prevTime = beats[i - 1].time;
-      const intervalSec = time - prevTime;
-      deltaMs = Math.round(intervalSec * 1000);
-      if (intervalSec > 0.15 && intervalSec < 2.0) {
-        instantBpm = Math.round((60 / intervalSec) * 10) / 10;
-      }
-    }
+    const deltaMs = i > 0 ? Math.round((time - times[i - 1]) * 1000) : 0;
 
     if (isDownbeat && i > 0) {
       currentBar++;
@@ -516,7 +508,7 @@ function trackBeatsAndDownbeats(
       barIndex: currentBar,
       isDownbeat,
       confidence: null, // only beat_this gives a confidence
-      instantBpm,
+      instantBpm: bpms[i],
       deltaMs,
     };
 
@@ -537,24 +529,19 @@ function trackBeatsAndDownbeats(
   return { beats, downbeats, timeSig };
 }
 
-// Onset strength of the browser analysis; there is no downbeat curve (downbeatActivation null).
-function downsampleActivationCurve(
-  baf: Float32Array,
-  frameRate: number,
-  targetPoints: number
-): ActivationPoint[] {
-  const step = Math.max(1, Math.floor(baf.length / targetPoints));
+/** Onset strength of the browser analysis: the highest value of each block at its own time; no downbeat curve. */
+export function downsampleActivationCurve(baf: Float32Array, frameRate: number, targetPoints: number): ActivationPoint[] {
+  const step = Math.max(1, Math.ceil(baf.length / targetPoints));
   const points: ActivationPoint[] = [];
-
-  for (let i = 0; i < baf.length; i += step) {
-    const time = Math.round((i / frameRate) * 1000) / 1000;
+  for (let start = 0; start < baf.length; start += step) {
+    let f = start;
+    for (let i = start; i < Math.min(start + step, baf.length); i++) if (baf[i] > baf[f]) f = i;
     points.push({
-      time,
-      beatActivation: Math.round(baf[i] * 100) / 100,
+      time: Math.round((f / frameRate) * 1000) / 1000,
+      beatActivation: Math.round(baf[f] * 100) / 100,
       downbeatActivation: null,
     });
   }
-
   return points;
 }
 

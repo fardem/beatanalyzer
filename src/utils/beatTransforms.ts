@@ -1,4 +1,5 @@
 import { AnalysisResult, BeatItem } from '../types/analyzer';
+import { localBpms, tempoStats } from './beatStats';
 
 /**
  * Recomputes derived beat/bar/tempo metadata after any manual or 1-click grid edit,
@@ -12,6 +13,10 @@ export function recomputeBeatStats(
   const sorted = [...rawBeats]
     .sort((a, b) => a.time - b.time)
     .map((b) => ({ ...b, time: Math.round(Math.max(0, b.time) * 1000) / 1000 }));
+
+  const times = sorted.map((b) => b.time);
+  const fallbackBpm = result.globalBpm || 120;
+  const bpms = localBpms(times, fallbackBpm);
 
   const firstDownIdx = sorted.findIndex((b) => b.isDownbeat);
   let currentBar = 1;
@@ -33,20 +38,7 @@ export function recomputeBeatStats(
       beatInBar = posInBar;
     }
 
-    let deltaMs = 0;
-    let instantBpm = b.instantBpm || result.globalBpm || 120;
-    if (i > 0) {
-      const dt = b.time - sorted[i - 1].time;
-      deltaMs = Math.round(dt * 1000);
-      if (dt > 0.14 && dt < 2.2) {
-        instantBpm = Math.round((60 / dt) * 10) / 10;
-      }
-    } else if (sorted.length > 1) {
-      const dt0 = sorted[1].time - b.time;
-      if (dt0 > 0.14 && dt0 < 2.2) {
-        instantBpm = Math.round((60 / dt0) * 10) / 10;
-      }
-    }
+    const deltaMs = i > 0 ? Math.round((b.time - sorted[i - 1].time) * 1000) : 0;
 
     return {
       ...b,
@@ -54,65 +46,11 @@ export function recomputeBeatStats(
       barIndex: currentBar,
       beatInBar,
       deltaMs,
-      instantBpm,
+      instantBpm: bpms[i],
     };
   });
 
   const downbeats = updatedBeats.filter((b) => b.isDownbeat);
-  const validBpms = updatedBeats
-    .slice(1)
-    .map((b) => b.instantBpm)
-    .filter((v) => Number.isFinite(v) && v >= 35 && v <= 260);
-
-  const fallbackBpm = result.globalBpm || 120;
-  const averageBpm =
-    validBpms.length > 0
-      ? Math.round((validBpms.reduce((acc, v) => acc + v, 0) / validBpms.length) * 10) / 10
-      : fallbackBpm;
-  const sortedBpms = [...validBpms].sort((a, b) => a - b);
-  // main tempo: 60 / median interval – parts counted at double or half speed do not move it (test 0.6.0: the
-  // tile, the tempo curve and the histogram showed 131, 152 and 115 BPM for the same song)
-  const intervals = updatedBeats
-    .slice(1)
-    .map((b, i) => b.time - updatedBeats[i].time)
-    .filter((d) => d > 0.15 && d < 2.5)
-    .sort((a, b) => a - b);
-  const medianBpm =
-    intervals.length > 0
-      ? Math.round((60 / intervals[Math.floor(intervals.length / 2)]) * 10) / 10
-      : fallbackBpm;
-  const minBpm = sortedBpms.length > 0 ? sortedBpms[0] : fallbackBpm;
-  const maxBpm = sortedBpms.length > 0 ? sortedBpms[sortedBpms.length - 1] : fallbackBpm;
-
-  const variance =
-    validBpms.length > 0
-      ? validBpms.reduce((acc, v) => acc + Math.pow(v - averageBpm, 2), 0) / validBpms.length
-      : 0;
-  const stdDev = Math.sqrt(variance);
-  const tempoStability = Math.max(
-    0,
-    Math.min(100, Math.round(100 - (stdDev / (averageBpm || 1)) * 100))
-  );
-
-  // Recompute barShare (% of bars matching timeSignature.numerator)
-  let barShare: number | null = null;
-  if (downbeats.length >= 2) {
-    const barCounts = new Map<number, number>();
-    for (const b of updatedBeats) {
-      barCounts.set(b.barIndex, (barCounts.get(b.barIndex) ?? 0) + 1);
-    }
-    const barKeys = Array.from(barCounts.keys()).sort((a, b) => a - b);
-    // Exclude trailing/leading incomplete pickup bars if >2 bars exist
-    const fullCandidates = barKeys.filter((barIdx, idx) => {
-      if (idx === 0 && updatedBeats[0] && !updatedBeats[0].isDownbeat) return false;
-      if (idx === barKeys.length - 1 && (barCounts.get(barIdx) ?? 0) < meter) return false;
-      return true;
-    });
-    if (fullCandidates.length >= 1) {
-      const matching = fullCandidates.filter((k) => barCounts.get(k) === meter).length;
-      barShare = Math.round((matching / fullCandidates.length) * 100);
-    }
-  }
 
   return {
     ...result,
@@ -120,16 +58,7 @@ export function recomputeBeatStats(
     downbeats,
     totalBeats: updatedBeats.length,
     totalBars: downbeats.length,
-    globalBpm: medianBpm,
-    averageBpm,
-    medianBpm,
-    minBpm,
-    maxBpm,
-    tempoStability,
-    timeSignature: {
-      ...result.timeSignature,
-      barShare,
-    },
+    ...tempoStats(times, fallbackBpm),
   };
 }
 
@@ -281,7 +210,13 @@ export function setBeatsPerBar(result: AnalysisResult, beatsPerBar: number): Ana
   const den = result.timeSignature.denominator || 4;
   const withMeter: AnalysisResult = {
     ...result,
-    timeSignature: { ...result.timeSignature, numerator: n, denominator: den, name: `${n}/${den}` },
+    timeSignature: {
+      ...result.timeSignature,
+      numerator: n,
+      denominator: den,
+      name: `${n}/${den}`,
+      barShare: n === result.timeSignature.numerator ? result.timeSignature.barShare : null,   // the model's own count
+    },
   };
   const beats = sorted.map((b, i) => ({ ...b, isDownbeat: (((i - first) % n) + n) % n === 0 }));
   return recomputeBeatStats(withMeter, beats);

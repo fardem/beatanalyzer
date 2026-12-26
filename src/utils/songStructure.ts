@@ -296,3 +296,14 @@ export function nearestBeatIndex(beats: BeatItem[], time: number, downbeatsOnly 
   }
   return best;
 }
+
+/**
+ * The beat (or "1") before or after `time`; null when there is none. While the song plays, the last 0.4 s do not count
+ * for a step back: otherwise every press only returns to the beat just heard.
+ */
+export function stepBeat(beats: BeatItem[], time: number, dir: -1 | 1, downbeatsOnly = false, playing = false): BeatItem | null {
+  const list = downbeatsOnly ? beats.filter((b) => b.isDownbeat) : beats;
+  if (dir > 0) return list.find((b) => b.time > time + 0.02) ?? null;
+  const before = time - (playing ? 0.4 : 0.02);
+  return list.filter((b) => b.time < before).pop() ?? null;
+}

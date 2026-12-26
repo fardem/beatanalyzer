@@ -34,11 +34,13 @@ echo [1/6] Looking for Python... >> "%LOGFILE%"
 
 set "PY_CMD="
 
-:: First try 'py' (Windows Python Launcher)
-py -3 --version >nul 2>&1
-if !errorlevel! equ 0 (
-    set "PY_CMD=py -3"
-    goto :python_found
+:: First try 'py' (Windows Python Launcher): the newest tested version (backend\python_check.py)
+for %%V in (3.13 3.12 3.11 3.10) do (
+    py -%%V --version >nul 2>&1
+    if !errorlevel! equ 0 (
+        set "PY_CMD=py -%%V"
+        goto :python_found
+    )
 )
 
 :: Try 'python'
@@ -56,9 +58,11 @@ if !errorlevel! equ 0 (
 )
 
 :: Search the usual Windows installation folders
+if exist "%LOCALAPPDATA%\Programs\Python\Python313\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python313\python.exe" & goto :python_found
 if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python312\python.exe" & goto :python_found
 if exist "%LOCALAPPDATA%\Programs\Python\Python311\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python311\python.exe" & goto :python_found
 if exist "%LOCALAPPDATA%\Programs\Python\Python310\python.exe" set "PY_CMD=%LOCALAPPDATA%\Programs\Python\Python310\python.exe" & goto :python_found
+if exist "C:\Python313\python.exe" set "PY_CMD=C:\Python313\python.exe" & goto :python_found
 if exist "C:\Python312\python.exe" set "PY_CMD=C:\Python312\python.exe" & goto :python_found
 if exist "C:\Python311\python.exe" set "PY_CMD=C:\Python311\python.exe" & goto :python_found
 if exist "C:\Python310\python.exe" set "PY_CMD=C:\Python310\python.exe" & goto :python_found
@@ -72,7 +76,7 @@ echo ======================================================================
 echo [ERROR] Python not found in PATH or the usual folders. >> "%LOGFILE%"
 echo.
 echo Please install Python:
-echo 1. Download Python 3.10 or newer: https://www.python.org/downloads/
+echo 1. Download Python 3.13 (3.10 to 3.13 are tested): https://www.python.org/downloads/
 echo 2. IMPORTANT: at the start of the installer, tick:
 echo    "Add python.exe to PATH" (at the bottom of the installer window)
 echo 3. Then run this install_and_run.bat again.
@@ -97,6 +101,19 @@ echo [2/6] Setting up the Python environment (venv)...
 echo [2/6] Checking/creating venv... >> "%LOGFILE%"
 
 if not exist "venv\Scripts\activate.bat" (
+    !PY_CMD! backend\python_check.py
+    if !errorlevel! equ 1 (
+        echo [ERROR] Python too old: !PY_VER! >> "%LOGFILE%"
+        color 0C
+        echo Press any key to exit.
+        pause >nul
+        exit /b 1
+    )
+    if !errorlevel! equ 2 (
+        echo [WARNING] Python newer than tested: !PY_VER! >> "%LOGFILE%"
+        echo Press any key to try it anyway - or close the window.
+        pause >nul
+    )
     echo Creating the folder "venv"... ^(please wait^)
     echo Running: !PY_CMD! -m venv venv >> "%LOGFILE%"
     !PY_CMD! -m venv venv >> "%LOGFILE%" 2>&1
@@ -176,22 +193,13 @@ if !errorlevel! neq 0 (
     echo   [OK] PyTorch ready.
 )
 
-echo   - Checking Git and CPJKU beat_this...
-where git >nul 2>&1
-if !errorlevel! equ 0 (
-    echo   Git found. Installing CPJKU beat_this from GitHub...
-    !VENV_PIP! install "git+https://github.com/CPJKU/beat_this.git" >> "%LOGFILE%" 2>&1
-    if !errorlevel! equ 0 (
-        echo   [OK] CPJKU beat_this installed.
-        echo   [OK] beat_this installed from GitHub. >> "%LOGFILE%"
-    ) else (
-        echo   [WARNING] beat_this could not be installed, see install_log.txt.
-        echo   [WARNING] pip install of beat_this failed. >> "%LOGFILE%"
-    )
+echo   - Installing CPJKU beat_this...
+!VENV_PIP! install "beat-this==1.1.0" >> "%LOGFILE%" 2>&1
+if !errorlevel! neq 0 (
+    echo   [WARNING] beat_this could not be installed, see install_log.txt.
+    echo   [WARNING] pip install of beat_this failed. >> "%LOGFILE%"
 ) else (
-    echo   [WARNING] Git not found - beat_this cannot be installed.
-    echo   [WARNING] Install Git: https://git-scm.com/download/win and then run this file again.
-    echo   [WARNING] Git not installed, beat_this missing. >> "%LOGFILE%"
+    echo   [OK] CPJKU beat_this installed.
 )
 
 :: ----------------------------------------------------------------------
@@ -201,7 +209,7 @@ echo.
 echo [5/6] Checking the Python environment...
 echo [5/6] Testing imports in Python... >> "%LOGFILE%"
 
-!VENV_PY! -c "import numpy, scipy, librosa, soundfile; print('Audio-Module OK, numpy', numpy.__version__)" >> "%LOGFILE%" 2>&1
+!VENV_PY! -c "import numpy, scipy, librosa, soundfile; print('Audio modules OK, numpy', numpy.__version__)" >> "%LOGFILE%" 2>&1
 if !errorlevel! neq 0 (
     color 0C
     echo.
@@ -222,8 +230,8 @@ if !errorlevel! neq 0 (
     color 0E
     echo.
     echo [WARNING] beat_this is NOT available. BeatAnalyzer then uses librosa - less exact,
-    echo           without confidence. Common causes: Git missing, no internet connection, or a
-    echo           BeatAnalyzer server ran during the installation. Details in install_log.txt.
+    echo           without confidence. Common causes: no internet connection, or a BeatAnalyzer
+    echo           server ran during the installation. Details in install_log.txt.
     echo [WARNING] beat_this cannot be loaded. >> "%LOGFILE%"
     echo.
     echo Press any key to start anyway with librosa - or close the window.

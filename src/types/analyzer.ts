@@ -27,10 +27,10 @@ export interface AudioMetadata {
 export type AnalysisModel = 'beat_this' | 'md_beat_this';
 
 export interface EngineInfo {
-  id: 'beat_this' | 'md_beat_this' | 'librosa';
+  id: 'beat_this' | 'md_beat_this' | 'librosa' | 'browser';
   device: 'cuda' | 'cpu' | null;
   gpu: string | null;
-  fallbackReason: 'not_installed' | 'model_load_failed' | 'inference_failed' | 'analyzer_failed' | null;
+  fallbackReason: 'not_installed' | 'model_load_failed' | 'inference_failed' | 'analyzer_failed' | 'no_server' | null;
   model?: { name: string; license: string; commercial: boolean } | null; // model and licence for the subtitles
 }
 

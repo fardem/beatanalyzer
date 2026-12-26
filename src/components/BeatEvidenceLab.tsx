@@ -31,6 +31,7 @@ const STORAGE_LANES_HEIGHT_KEY = 'beatanalyzer.lanesHeight';
 // height of the band lanes: normal or twice as high (button next to the title)
 const LANES_MIN_H = 108;
 const LANES_MAX_H = LANES_MIN_H * 2;
+const LANE_LABEL_PX = 132;   // room for the names of the lanes; the same for drawing and clicks
 
 function readLanesHeight(): number {
   try {
@@ -155,6 +156,8 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
     return () => clearTimeout(timer);
   }, [evidence, result, fixRange]);
   const preview = suggestion && suggestion.ops.length > 0 ? suggestion.preview : null;
+  // the applied suggestion stays clickable until the next one is computed: a double click applies it only once
+  const appliedRef = useRef<FixSuggestion | null>(null);
 
   const activeFoldedBar: FoldedBarData | null = useMemo(() => {
     if (!evidence) return null;
@@ -221,7 +224,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
 
-    const plotX = 114;
+    const plotX = LANE_LABEL_PX;
     const plotW = Math.max(20, width - plotX - 10);
     const topPad = 14;
     const botPad = 4;
@@ -276,12 +279,12 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
       // Two-line honest band caption on the left
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.font = '600 9.5px ui-sans-serif, system-ui, -apple-system, sans-serif';
+      ctx.font = '600 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
       ctx.fillStyle = lane.labelColor;
-      ctx.fillText(lane.title, 8, yMid - 5);
-      ctx.font = '500 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(lane.title, 8, yMid - 6);
+      ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
-      ctx.fillText(lane.range, 8, yMid + 5.5);
+      ctx.fillText(lane.range, 8, yMid + 6.5);
 
       const fr = evidence.frameRate;
       const maxIdx = lane.onset.length - 1;
@@ -349,7 +352,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
       ctx.stroke();
     });
 
-    ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
 
@@ -366,7 +369,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
         ctx.lineTo(x, height - 3);
         ctx.stroke();
 
-        const barLbl = `T${b.barIndex}`;
+        const barLbl = `${b.barIndex}`;
         const barLblW = ctx.measureText(barLbl).width;
         if (x - lastLabelX >= 36 && x + 2 + barLblW <= width - 4) {
           ctx.fillStyle = '#fda4af';
@@ -437,7 +440,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
     }
     if (preview) for (let i = 0; i < preview.low.length; i++) maxVal = Math.max(maxVal, preview.low[i]);
 
-    ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';
 
@@ -537,7 +540,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
         ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
         ctx.strokeStyle = 'rgba(241, 245, 249, 0.6)';
-        ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textBaseline = 'top';
         ctx.textAlign = 'left';
         for (let b = 0; b < preview.numerator; b++) {
@@ -581,7 +584,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
   const handleLanesClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const rect = e.currentTarget.getBoundingClientRect();
-      const plotX = 114;
+      const plotX = LANE_LABEL_PX;
       const plotW = Math.max(20, rect.width - plotX - 10);
       const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - plotX) / plotW));
       onSeek(winStart + frac * (winEnd - winStart));
@@ -612,7 +615,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
 
           {/* 1: Compact Toggleable Band-Onset-Lanes */}
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-400">
               <div className="flex items-center gap-2">
                 <span className="font-medium text-slate-300">{t('web.evidence.lanes_title')}</span>
                 <DiagramInfoTooltip
@@ -634,7 +637,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                   type="button"
                   onClick={toggleLanesVisible}
                   aria-expanded={lanesVisible}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-700/90 bg-slate-950/75 text-[10px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-700/90 bg-slate-950/75 text-[12px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {lanesVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                   <span>{lanesVisible ? t('web.evidence.lanes_hide') : t('web.evidence.lanes_show')}</span>
@@ -646,7 +649,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                     aria-pressed={lanesTall}
                     title={lanesTall ? t('web.evidence.lanes_lower') : t('web.evidence.lanes_taller')}
                     aria-label={lanesTall ? t('web.evidence.lanes_lower') : t('web.evidence.lanes_taller')}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-700/90 bg-slate-950/75 text-[10px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-700/90 bg-slate-950/75 text-[12px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {lanesTall ? <ChevronsUp className="w-3 h-3" /> : <ChevronsDown className="w-3 h-3" />}
                     <span>{lanesTall ? '1×' : '2×'}</span>
@@ -679,7 +682,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
           {/* 2: Folded Bar + Direct 1-Click Correction Controls */}
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18.5rem] gap-4 items-stretch">
             <div className="space-y-1.5 flex flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
                 <div className="flex items-center gap-1.5">
                   <span className="font-medium text-slate-300">
                     {t('web.evidence.folded_title', { bars: fb.barCount, meter: meterStr })}
@@ -703,7 +706,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                     <button
                       type="button"
                       onClick={toggleFoldedScope}
-                      className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-950/80 text-[10px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap shrink-0"
+                      className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-950/80 text-[12px] font-medium text-slate-300 hover:text-white hover:border-slate-600 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {fb.isWindowScoped ? t('web.evidence.scope_window') : t('web.evidence.scope_all')}
                     </button>
@@ -735,13 +738,13 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                 <ValueTooltip
                   title={t('web.evidence.fix_title')}
                   body={t('web.evidence.fix_help')}
-                  className="text-[11px] font-semibold text-slate-200 whitespace-nowrap"
+                  className="text-[12px] font-semibold text-slate-200 whitespace-nowrap"
                 >
                   {t('web.evidence.fix_title')}
                 </ValueTooltip>
                 {correctionCount > 0 && (
                   <span
-                    className="text-[10px] font-medium text-amber-300 whitespace-nowrap"
+                    className="text-[12px] font-medium text-amber-300 whitespace-nowrap"
                     title={t('web.evidence.fix_count_tip')}
                   >
                     {t('web.evidence.fix_count', { n: correctionCount })}
@@ -754,7 +757,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                     onClick={onUndoGrid}
                     disabled={!canUndoGrid}
                     title={t('web.evidence.fix_undo_tip')}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[12px] font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                       canUndoGrid
                         ? 'border-slate-700 bg-slate-900 text-slate-200 hover:text-white hover:border-slate-500 cursor-pointer'
                         : 'border-slate-800/70 bg-slate-950/50 text-slate-600 cursor-not-allowed'
@@ -781,7 +784,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
               </div>
 
               {/* where the fixes apply: whole song or only the section in the blue frame */}
-              <div className="flex items-center gap-1.5 text-[10px]">
+              <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
                 <span className="text-slate-400 shrink-0">{t('web.evidence.scope_fix_label')}</span>
                 <div className="inline-flex p-0.5 rounded-md bg-slate-900 border border-slate-800">
                   <button
@@ -800,7 +803,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                     aria-pressed={sectionActive}
                     disabled={!isZoomed}
                     title={isZoomed ? t('web.evidence.scope_fix_section_tip') : t('web.evidence.scope_fix_need_zoom')}
-                    className={`px-1.5 py-0.5 rounded font-medium whitespace-nowrap font-mono tabular-nums ${
+                    className={`px-1.5 py-0.5 rounded font-medium whitespace-nowrap tabular-nums ${
                       sectionActive
                         ? 'bg-cyan-950/70 text-cyan-200 cursor-pointer'
                         : isZoomed
@@ -818,7 +821,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
               {/* suggestion: the best fix found on the folded bar, with a dashed preview there */}
               {suggestion !== undefined && (
                 <div
-                  className={`rounded-lg border px-2 py-1.5 text-[11px] ${
+                  className={`rounded-lg border px-2 py-1.5 text-[12px] ${
                     suggestion && suggestion.ops.length > 0
                       ? 'border-cyan-800/70 bg-cyan-950/40 text-cyan-100'
                       : suggestion
@@ -832,11 +835,15 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                       <div className="min-w-0">
                         <div className="font-semibold">{t('web.evidence.suggest_title')}</div>
                         <div className="truncate">{describeOps(suggestion.ops, t)}</div>
-                        <div className="text-[10px] text-cyan-300/70">{t('web.evidence.suggest_preview')}</div>
+                        <div className="text-[12px] text-cyan-300/70">{t('web.evidence.suggest_preview')}</div>
                       </div>
                       <button
                         type="button"
-                        onClick={() => onApplyOps(suggestion.ops)}
+                        onClick={() => {
+                          if (appliedRef.current === suggestion) return;
+                          appliedRef.current = suggestion;
+                          onApplyOps(suggestion.ops);
+                        }}
                         className="shrink-0 px-2.5 py-1 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold cursor-pointer"
                       >
                         {t('web.evidence.suggest_apply')}
@@ -853,7 +860,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
               <div className="space-y-2">
                 {/* Downbeat -1 / +1 Beat */}
                 <div className="space-y-1">
-                  <div className="text-[10px] font-medium text-slate-400">
+                  <div className="text-[12px] font-medium text-slate-400">
                     {t('web.evidence.fix_downbeat_group')}
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -861,7 +868,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                       type="button"
                       onClick={() => apply({ kind: 'downbeat', dir: -1 })}
                       title={t('web.evidence.fix_downbeat_prev_tip')}
-                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                         fb.verdict === 'shifted_backbeat'
                           ? 'bg-amber-950/45 border-amber-600/80 text-amber-200 hover:bg-amber-900/50'
                           : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:bg-slate-800 hover:border-slate-700'
@@ -874,7 +881,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                       type="button"
                       onClick={() => apply({ kind: 'downbeat', dir: 1 })}
                       title={t('web.evidence.fix_downbeat_next_tip')}
-                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                         fb.verdict === 'shifted_backbeat'
                           ? 'bg-amber-950/45 border-amber-600/80 text-amber-200 hover:bg-amber-900/50'
                           : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:bg-slate-800 hover:border-slate-700'
@@ -888,7 +895,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
 
                 {/* Half-Beat Grid -1/2 / +1/2 */}
                 <div className="space-y-1">
-                  <div className="text-[10px] font-medium text-slate-400">
+                  <div className="text-[12px] font-medium text-slate-400">
                     {t('web.evidence.fix_half_beat_group')}
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -896,7 +903,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                       type="button"
                       onClick={() => apply({ kind: 'half', dir: -1 })}
                       title={t('web.evidence.fix_half_beat_prev_tip')}
-                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                         fb.verdict === 'shifted_offbeat'
                           ? 'bg-amber-950/45 border-amber-600/80 text-amber-200 hover:bg-amber-900/50'
                           : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:bg-slate-800 hover:border-slate-700'
@@ -909,7 +916,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                       type="button"
                       onClick={() => apply({ kind: 'half', dir: 1 })}
                       title={t('web.evidence.fix_half_beat_next_tip')}
-                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                      className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                         fb.verdict === 'shifted_offbeat'
                           ? 'bg-amber-950/45 border-amber-600/80 text-amber-200 hover:bg-amber-900/50'
                           : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:bg-slate-800 hover:border-slate-700'
@@ -927,7 +934,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                   type="button"
                   onClick={() => apply({ kind: 'tempo', factor: 0.5 })}
                   title={t('web.evidence.fix_tempo_tip')}
-                  className="px-2 py-1 rounded-lg border border-slate-800 bg-slate-900/80 text-[11px] font-medium text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  className="px-2 py-1 rounded-lg border border-slate-800 bg-slate-900/80 text-[12px] font-medium text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 >
                   {t('web.evidence.fix_halftime')}
                 </button>
@@ -935,14 +942,14 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                   type="button"
                   onClick={() => apply({ kind: 'tempo', factor: 2 })}
                   title={t('web.evidence.fix_tempo_tip')}
-                  className="px-2 py-1 rounded-lg border border-slate-800 bg-slate-900/80 text-[11px] font-medium text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  className="px-2 py-1 rounded-lg border border-slate-800 bg-slate-900/80 text-[12px] font-medium text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 >
                   {t('web.evidence.fix_doubletime')}
                 </button>
               </div>
               {/* time signature: beats per bar, from the first "1" on */}
               <div className="space-y-1">
-                <div className="text-[10px] font-medium text-slate-400">{t('web.evidence.fix_meter_group')}</div>
+                <div className="text-[12px] font-medium text-slate-400">{t('web.evidence.fix_meter_group')}</div>
                 <div className="grid grid-cols-6 gap-1" role="group" aria-label={t('web.evidence.fix_meter_group')}>
                   {METER_CHOICES.map((n) => {
                     const active = !sectionActive && result.timeSignature.numerator === n;
@@ -953,7 +960,7 @@ export const BeatEvidenceLab: React.FC<BeatEvidenceLabProps> = ({
                         onClick={() => (!active || sectionActive) && apply({ kind: 'meter', beats: n })}
                         aria-pressed={active}
                         title={t('web.evidence.fix_meter_tip', { n })}
-                        className={`px-1 py-1 rounded-lg border text-[11px] font-mono font-medium transition-colors ${
+                        className={`px-1 py-1 rounded-lg border text-[12px] font-mono font-medium transition-colors ${
                           active
                             ? 'bg-cyan-950/60 border-cyan-700/80 text-cyan-200 cursor-default'
                             : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 cursor-pointer'

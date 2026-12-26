@@ -361,8 +361,7 @@ export function computeTempoHistogram(beats: BeatItem[], globalBpm: number): Tem
   let totalIntervals = 0;
 
   for (let i = 1; i < beats.length; i++) {
-    const dt = beats[i].time - beats[i - 1].time;
-    const bpm = dt > 0.2 ? 60 / dt : beats[i].instantBpm;
+    const bpm = beats[i].instantBpm;
     if (!Number.isFinite(bpm) || bpm < minBpm || bpm >= maxBpm) continue;
     const idx = Math.min(numBins - 1, Math.max(0, Math.floor((bpm - minBpm) / binWidth)));
     rawCounts[idx] += 1;
@@ -386,7 +385,9 @@ export function computeTempoHistogram(beats: BeatItem[], globalBpm: number): Tem
     if (bins[i].smoothed > bins[primaryIdx].smoothed) primaryIdx = i;
   }
 
-  const primaryBpm = totalIntervals > 0 ? bins[primaryIdx].bpm : globalBpm;
+  // the peak next to the main tempo is the main tempo: the same number as in the tile and in the curve
+  const peakBpm = bins[primaryIdx].bpm;
+  const primaryBpm = totalIntervals > 0 && Math.abs(peakBpm - globalBpm) > 2 * binWidth ? peakBpm : globalBpm;
   const clusterCount = (centerIdx: number) => {
     let sum = 0;
     for (let j = Math.max(0, centerIdx - 2); j <= Math.min(bins.length - 1, centerIdx + 2); j++) {

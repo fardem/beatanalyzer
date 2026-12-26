@@ -6,9 +6,11 @@ Ausfuehren:  python -m unittest discover -s backend/tests -v
 import os
 import sys
 import tempfile
+import time
 import types
 import importlib
 import unittest
+from unittest import mock
 
 import numpy as np
 import soundfile as sf
@@ -153,7 +155,7 @@ class AnalyzerTests(unittest.TestCase):
 
     def analyze_with_fake(self, init_raises=None, frames_raise=None, calls=None, no_downbeats=False,
                           extra_downbeat_at=None, smooth=True, extra_logit=0.5,
-                          protect=None):
+                          protect=None, extra_beat_at=None):
         """Analyse with FakeBeatThis (50 frames/s, 600 frames): beat logit 4.0 at every beat (0.5 s, 1.0 s, ...),
         downbeat logit 2.0 one frame after every fourth beat, -4.0 everywhere else."""
         calls = {} if calls is None else calls
@@ -187,7 +189,8 @@ class AnalyzerTests(unittest.TestCase):
                 downs = [] if no_downbeats else list(beats[::4])
                 if extra_downbeat_at is not None:
                     downs = sorted(downs + [extra_downbeat_at])
-                return beats, np.array(downs)
+                found = beats if extra_beat_at is None else np.sort(np.append(beats, extra_beat_at))
+                return found, np.array(downs)
 
         class ExplodingFile2Beats(FakeBeatThis):
             def __call__(self, audio_path):
@@ -276,6 +279,12 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(result["totalBeats"], 23)
         self.assertAlmostEqual(result["globalBpm"], 120.0, delta=0.5)
 
+    def test_a_beat_reported_twice_is_one_beat(self):
+        result = self.analyze_with_fake(extra_beat_at=3.08)
+        self.assertEqual(result["totalBeats"], 23)
+        self.assertEqual({b["deltaMs"] for b in result["beats"][1:]}, {500})
+        self.assertEqual(max(b["beatInBar"] for b in result["beats"]), 4)
+
     def test_confidence_from_model_values(self):
         result = self.analyze_with_fake()
         self.assertEqual(result["beats"][1]["confidence"], 0.982)   # sigmoid(4.0)
@@ -288,15 +297,22 @@ class AnalyzerTests(unittest.TestCase):
         self.assertEqual(max(p["beatActivation"] for p in curve), 0.982)
         self.assertEqual(max(p["downbeatActivation"] for p in curve), 0.881)
 
-    def test_downsampling_keeps_peaks(self):
+    def test_curve_peaks_stand_at_their_own_time(self):
         self.analyze_without_beat_this()
-        beat = np.zeros(5000)
-        beat[2501] = 0.9
-        curve = self.analyzer.activation_curve(beat, None)
-        self.assertEqual(len(curve), 1000)
-        self.assertEqual(max(p["beatActivation"] for p in curve), 0.9)
+        beat, down = np.zeros(30000), np.zeros(30000)           # 10 minutes: blocks of 3 frames
+        beat[2501], down[2503] = 0.9, 0.8
+        curve = self.analyzer.activation_curve(beat, down)
+        self.assertEqual([p["time"] for p in curve if p["beatActivation"] == 0.9], [50.02])
+        self.assertEqual([p["time"] for p in curve if p["downbeatActivation"] == 0.8], [50.06])
+        self.assertLessEqual(len(curve), 20000)
+        times = [p["time"] for p in curve]
+        self.assertEqual(times, sorted(set(times)))
+
+    def test_curve_of_a_song_up_to_200_s_has_every_frame(self):
+        self.analyze_without_beat_this()
+        curve = self.analyzer.activation_curve(np.zeros(10000), None)
+        self.assertEqual((len(curve), curve[1]["time"], curve[-1]["time"]), (10000, 0.02, 199.98))
         self.assertTrue(all(p["downbeatActivation"] is None for p in curve))
-        self.assertEqual(curve[500]["time"], 50.0)
 
     def test_librosa_has_no_confidence(self):
         result = self.analyze_without_beat_this()
@@ -369,6 +385,31 @@ class AnalyzerTests(unittest.TestCase):
         result = self.analyze_with_fake(extra_downbeat_at=1.5, extra_logit=4.0, protect=0.85)
         self.assertEqual([b["beatInBar"] for b in result["beats"][:6]], [1, 2, 1, 2, 1, 2])
         self.assertTrue(result["beats"][2]["isDownbeat"])
+
+    def test_beats_are_counted_like_in_the_web_app(self):
+        self.analyze_without_beat_this()
+        down = {2, 6, 11}                                # pickup of 2 beats, then bars of 4, 5 and 3 beats
+        counted = self.analyzer.count_beats([i in down for i in range(14)], 4)
+        self.assertEqual([b for _, b in counted], [3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 5, 1, 2, 3])
+        self.assertEqual([b for b, _ in counted], [1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4])
+        long_pickup = self.analyzer.count_beats([False] * 6 + [True], 4)
+        self.assertEqual(long_pickup, [(1, 1), (1, 1), (1, 1), (1, 2), (1, 3), (1, 4), (2, 1)])
+
+    def test_bars_of_a_two_hour_mix_are_counted_at_once(self):
+        self.analyze_without_beat_this()
+        beats = [round(i * 60 / 128, 2) for i in range(15360)]
+        start = time.process_time()
+        self.assertEqual(self.analyzer.meter_from_beats(beats, beats[::4]), (4, 100))
+        self.assertEqual(self.analyzer.nearest_beats(beats, beats[::4]), set(range(0, 15360, 4)))
+        self.assertLess(time.process_time() - start, 0.5)
+
+    def test_nearest_beat_of_a_downbeat(self):
+        self.analyze_without_beat_this()
+        near = self.analyzer.nearest_beats
+        self.assertEqual(near([1.0, 1.5, 2.0], [0.95, 1.6, 2.1]), {0, 1, 2})
+        self.assertEqual(near([1.0, 1.125], [1.0625]), {0})                # in the middle: the earlier one
+        self.assertEqual(near([1.0, 2.0], [0.87, 1.5, 2.13]), set())     # further than 0.12 s: no beat there
+        self.assertEqual((near([], [1.0]), near([1.0], [1.0])), (set(), {0}))
 
     # --- second run on the same file: only the smoothing is computed again ----------------------------
 
@@ -574,21 +615,94 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class TestMainTempo(unittest.TestCase):
-    """The main tempo comes from the median beat interval – a song counted double in parts keeps its real tempo
-    (test 0.6.0, "Teoman – Ağır Kapı": tile 131, curve Ø 152, histogram 115)."""
+def raster(bpm, count, start=0.503):
+    """Beats of a steady song as the models give them: on a 20 ms raster."""
+    return [round(round((start + k * 60 / bpm) * 50) / 50, 2) for k in range(count)]
+
+
+def after(*gaps, start=0.5):
+    """Beat times from the gaps between them."""
+    times = [start]
+    for g in gaps:
+        times.append(round(times[-1] + g, 3))
+    return times
+
+
+class TestTempo(unittest.TestCase):
+    """Tempo of the song and of each beat (test 0.6.0, "Teoman – Ağır Kapı": tile 131, curve Ø 152, histogram 115)."""
 
     def setUp(self):
         self.analyzer = importlib.import_module("analyzer")
 
-    def test_double_counted_parts_do_not_move_the_main_tempo(self):
-        intervals = [0.52] * 60 + [0.26] * 40
-        stats = self.analyzer.tempo_stats(intervals)
-        self.assertAlmostEqual(stats["globalBpm"], 115.4, delta=0.2)
-        self.assertEqual(stats["globalBpm"], stats["medianBpm"])
+    def test_steady_song_shows_its_tempo(self):
+        self.assertEqual(self.analyzer.tempo_stats(raster(128, 100)), {
+            "globalBpm": 128.0, "averageBpm": 128.0, "medianBpm": 128.0, "minBpm": 127.7, "maxBpm": 128.6, "tempoStability": 100})
 
-    def test_no_intervals(self):
-        self.assertEqual(self.analyzer.tempo_stats([])["globalBpm"], 120.0)
+    def test_every_tempo_within_a_tenth(self):
+        for bpm in range(70, 181):
+            self.assertAlmostEqual(self.analyzer.tempo_stats(raster(bpm, 300))["globalBpm"], bpm, delta=0.11)
+
+    def test_double_counted_parts_do_not_move_the_main_tempo(self):
+        beats = after(*[0.52] * 60, *[0.26] * 40)
+        self.assertEqual(self.analyzer.tempo_stats(beats)["globalBpm"], 115.4)
+        bpms = self.analyzer.local_bpms(beats)
+        self.assertEqual((bpms[0], bpms[60], bpms[61], bpms[100]), (115.4, 115.4, 230.8, 230.8))
+
+    def test_half_the_song_counted_double(self):
+        self.assertEqual(self.analyzer.tempo_stats(after(*[0.26] * 50, *[0.52] * 50))["globalBpm"], 115.4)
+
+    def test_break_and_too_few_beats(self):
+        self.assertEqual(self.analyzer.local_bpms(after(*[0.5] * 10, 4.0, *[0.5] * 10)), [120.0] * 22)
+        self.assertEqual(self.analyzer.local_bpms([1.0]), [120.0])
+        for beats in ([], [0, 3, 7]):   # nothing, or only breaks
+            stats = self.analyzer.tempo_stats(beats)
+            self.assertEqual((stats["globalBpm"], stats["tempoStability"]), (120.0, 100))
+
+    def test_rounds_like_the_web_app(self):
+        self.assertEqual(self.analyzer.tempo_stats([0, 0.384])["globalBpm"], 156.3)   # 156.25; round() gives 156.2
+
+    def test_marker_json_has_the_smoothed_tempo_of_each_beat(self):
+        beats, prob = raster(128, 40), np.full(1000, 0.5)
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(self.analyzer, "get_predictor", return_value=object()), \
+                mock.patch.object(self.analyzer, "run_beat_this", return_value=(beats, beats[::4], prob, prob)):
+            wav = os.path.join(tmp, "click.wav")
+            write_click_track(wav)
+            data = self.analyzer.resolve_marker_data(self.analyzer.analyze_audio_file(wav, "click.wav"))
+        self.assertEqual(data["globalBpm"], 128.0)
+        for m in data["markers"]:
+            self.assertTrue(127.5 <= m["bpm"] <= 128.7, m)
+
+
+class TestCloseBeats(unittest.TestCase):
+    """beat_this sometimes reports one beat twice, 80 to 140 ms apart."""
+
+    def setUp(self):
+        self.analyzer = importlib.import_module("analyzer")
+
+    def merge(self, beats, downbeats, probs):
+        prob = None
+        if probs is not None:
+            prob = np.zeros(200)
+            for t, p in zip(beats, probs):
+                prob[round(t * 50)] = p
+        return self.analyzer.merge_close_beats(beats, downbeats, prob)
+
+    def test_the_more_probable_beat_stays(self):
+        self.assertEqual(self.merge([.24, .84, .92, 1.60], [.24], [.98, .757, .93, .97]), ([.24, .92, 1.60], [.24]))
+
+    def test_a_downbeat_wins_over_probability(self):
+        self.assertEqual(self.merge([.24, .84, .92, 1.60], [.84], [.98, .757, .93, .97]), ([.24, .84, 1.60], [.84]))
+
+    def test_three_in_a_row_are_one_beat(self):
+        self.assertEqual(self.merge([.36, .60, .74, .82, 1.08], [.60, .82], [.8, .721, .715, .697, .8]),
+                         ([.36, .60, 1.08], [.60]))
+
+    def test_fast_beats_stay(self):
+        self.assertEqual(self.merge([0, .16, .32, .48], [0], [.9] * 4), ([0, .16, .32, .48], [0]))
+
+    def test_without_probabilities_the_first_stays(self):
+        self.assertEqual(self.merge([.5, .58, 1.0], [1.0], None), ([.5, 1.0], [1.0]))
 
 
 class TestGenerator(unittest.TestCase):

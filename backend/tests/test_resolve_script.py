@@ -462,6 +462,22 @@ class ResolveScriptTests(unittest.TestCase):
         change = self.lua.table_from({"type": "downbeat", "bar": 9, "beat": 1, "section": "change", "sectionLabel": "C"})
         self.assertEqual(self.M.marker_name(change), "Section C ◆ – Bar 9")
 
+    def test_cue_and_section_on_the_same_beat_share_one_marker(self):
+        # number 13: Resolve allows one marker per frame; the section change was lost under the cue mark
+        data = resolve_marker_data(sample_result())
+        data["markers"][4].update({"cue": 1, "section": "up", "sectionDelta": 6.4, "sectionLabel": "B"})
+        m = self.lua.table_from(data["markers"][4])
+        color = lambda **c: self.M.marker_color(m, self.lua.table_from({"downbeat": "Red", **c}))
+        self.assertEqual(color(cue="Lemon", section="Sky"), "Lemon")          # the cue mark was set by hand: it wins
+        self.assertEqual(color(cue="none", section="Sky"), "Sky")
+        self.assertEqual(color(cue="none", section="none"), "Red")
+        self.M.apply(self.write_json(data))
+        marks = self.markers(self.mock.song)
+        self.assertEqual((len(marks), marks[63]["name"], marks[63]["color"]),
+                         (8, "Cue 1 · Section B ▲ +6 dB – Bar 2", "Yellow"))
+        self.M.remove(self.lua.table_from([self.mock.song]), None)
+        self.assertEqual(self.markers(self.mock.song), {})
+
     def test_only_downbeats_by_colors(self):
         msg = self.run_apply(colors={"downbeat": "Red", "beat2": "none", "beat3": "none", "beat4": "none", "other": "none"})
         self.assertEqual(sorted(self.markers(self.mock.song)), [13, 63])
@@ -507,6 +523,74 @@ class ResolveScriptTests(unittest.TestCase):
         self.assertTrue(job.msg.startswith("50 markers on 1 clip(s): Song"), job.msg)
         self.assertEqual(len(self.markers(self.mock.song)), 50)
         self.assertEqual(job.srt_name, "Müller Song.srt")
+
+    def test_old_markers_go_in_portions_before_the_new_ones(self):
+        # number 11: a second run deleted 800 markers in one step, the window stood still
+        path = self.write_json(resolve_marker_data(sample_result(n_beats=120, interval=0.15)))
+        self.M.apply(path)
+        self.mock.song.AddMarker(self.mock.song, 499, "Green", "by hand", "", 1, "")
+        job, _ = self.M.start(path, None)
+        self.assertEqual((job.phase, job.cleaner.total, job.total), ("clear", 120, 120))
+        job.step()
+        self.assertEqual((job.cleaner.deleted, job.marked, len(self.markers(self.mock.song))), (50, 0, 71))
+        job.step()
+        job.step()
+        self.assertEqual((job.phase, sorted(self.markers(self.mock.song))), ("markers", [499]))   # by hand: stays
+        self.run_job(job)
+        self.assertEqual(len(self.markers(self.mock.song)), 121)
+
+    def test_a_clip_that_refuses_the_deletion_does_not_block(self):
+        self.run_apply()
+        self.lua.execute("MOCK.song.DeleteMarkerByCustomData = function() return false end")
+        self.assertEqual(self.M.remove(self.lua.table_from([self.mock.song]), None).markers, 0)
+
+    def test_job_warns_when_something_is_missing(self):
+        # number 12: the result box is green only when everything was done
+        def run(setup):
+            self.setUp()
+            self.setup_timeline()
+            self.lua.execute(setup)
+            job, _ = self.M.start(self.write_json(resolve_marker_data(sample_result())), None)
+            self.run_job(job)
+            return bool(job.warn), job.msg
+        append = "local add = MOCK.pool.AppendToTimeline MOCK.pool.AppendToTimeline = function(p, c) "
+        self.assertFalse(run("")[0])
+        self.assertFalse(run("MOCK.selected = { MOCK.other }")[0])          # known before OK, shown there as a warning
+        for setup, text in (
+                ("MOCK.song.AddMarker = function() return false end", "0 markers on 1 clip(s)"),
+                ("MOCK.song:AddMarker(13, 'Green', 'by hand', '', 1, '')", "1 markers skipped"),
+                ("MOCK.timeline.audio[1][1]:AddMarker(25, 'Green', 'by hand', '', 1, '')", "1 markers skipped"),
+                ("MOCK.fail_import, MOCK.timeline = true, nil", "did not import"),
+                ("MOCK.fail_add_track = true", "cannot add a subtitle track"),
+                ("MOCK.pool.AppendToTimeline = function() return {} end", "placed no subtitles"),
+                (append + "add(p, c) table.remove(MOCK.timeline.subs[1].items) end", "the SRT has"),
+                (append + "MOCK.timeline.start = 90005 add(p, c) MOCK.timeline.start = 90000 end", "first subtitle"),
+                ("local it = MOCK.timeline.audio[1][1] it.left, it.duration = 26, 5", "no beats in the part"),
+                ("MOCK.fail_delete = { ['Müller Song (Timeline).srt'] = true }", "could not be removed")):
+            warn, msg = run(setup)
+            self.assertTrue(warn, setup)
+            self.assertIn(text, msg)
+
+    def test_removal_that_leaves_something_warns(self):
+        for setup, warn in (("", False), ("MOCK.fail_delete = { ['Müller Song.srt'] = true }", True),
+                            ("MOCK.song.DeleteMarkerByCustomData = function() return false end", True)):
+            self.setUp()
+            self.run_apply()
+            self.lua.execute(setup)
+            self.assertEqual(bool(self.M.remove(self.lua.table_from([self.mock.song]), None).warn), warn, setup)
+
+    def test_job_warns_when_old_markers_stay(self):
+        # shifted beats: the old markers do not block the new ones, both would stand next to each other in a green box
+        self.run_apply()
+        self.lua.execute("MOCK.song.DeleteMarkerByCustomData = function() return false end")
+        shifted = sample_result()
+        for beat in shifted["beats"]:
+            beat["time"] += 0.24
+        job, _ = self.M.start(self.write_json(resolve_marker_data(shifted)), None)
+        self.run_job(job)
+        self.assertEqual((job.skipped, len(self.markers(self.mock.song))), (0, 16))
+        self.assertTrue(job.warn)
+        self.assertIn("8 old BeatAnalyzer markers could not be removed", job.msg)
 
     def test_job_total_leaves_out_no_marker(self):
         colors = self.lua.table_from({"downbeat": "Red", "beat2": "none", "beat3": "none", "beat4": "none", "other": "none"})
@@ -626,6 +710,7 @@ class ResolveScriptTests(unittest.TestCase):
         self.load_lang("de")
         t = lambda d: self.M.engine_text(self.lua.table_from(d))
         self.assertEqual(t({"id": "librosa", "fallbackReason": "not_installed"}), "librosa – beat_this nicht installiert")
+        self.assertEqual(t({"id": "browser", "fallbackReason": "no_server"}), "browser – ohne Server, nur grob berechnet")
         self.assertIsNone(self.M.engine_text(None))
 
     def test_engine_text_md_beat_this(self):
@@ -834,6 +919,24 @@ class ResolveScriptTests(unittest.TestCase):
         self.M.apply(self.write_json(resolve_marker_data(sample_result())))
         self.assertEqual(len(self.item_markers(tl.audio[2][1])), 8)
         self.assertEqual(len(self.item_markers(tl.video[1][1])), 8)
+
+    def test_cut_song_counts_only_the_visible_beats(self):
+        # number 10: beats outside a piece used up the work of a step, a song in 20 pieces waited 42 s instead of 4 s
+        self.lua.execute("""
+          MOCK.timeline = MOCK.new_timeline(25, 0)
+          for i = 0, 3 do MOCK.timeline.audio[1][i + 1] = MOCK.timeline_item(MOCK.song, i * 125, i * 125, 125) end
+        """)
+        job, _ = self.M.start(self.write_json(resolve_marker_data(sample_result(n_beats=36))), None)
+        self.assertEqual(job.total, 72)                 # 36 on the clip + 36 on the four pieces, not 36 + 4 * 36
+        steps = 0
+        while job.phase != "subtitles":
+            job.step()
+            steps += 1
+        self.assertEqual((steps, job.marked), (4, 72))  # 20 markers per step: 2 steps for the clip, 2 for the pieces
+        pieces = self.mock.timeline.audio[1]
+        self.assertEqual([len(self.item_markers(pieces[i])) for i in (1, 2, 3, 4)], [9, 10, 10, 7])
+        named = [[f for f, m in self.markers(pieces[i]).items() if m["note"].startswith("BeatAnalyzer")] for i in (1, 2, 3, 4)]
+        self.assertEqual(named, [[13], [125], [250], [375]])   # only the first marker of a piece names the program
 
     def test_other_clips_in_the_timeline_get_no_markers(self):
         tl = self.setup_timeline()

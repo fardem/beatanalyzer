@@ -7,7 +7,7 @@ import { UpdateBadge } from './UpdateBadge';
 interface HeaderProps {
   result: AnalysisResult | null;
   selectedModel: AnalysisModel;
-  // what the server would use for the next analysis (null: no server, the browser analyses)
+  // what the server would use for the next analysis (null: no server; undefined: not asked yet)
   serverEngine?: EngineInfo | null;
   onReset: () => void;
   onOpenExport: () => void;
@@ -30,18 +30,18 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-40 px-4 lg:px-8 py-3.5 transition-all">
-      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-[1900px] mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Brand & Title */}
         <div className="flex items-center gap-3">
           <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/25 ring-1 ring-white/20">
-            <Activity className="w-5 h-5 text-white animate-pulse" />
+            <Activity className="w-5 h-5 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
                 BeatAnalyzer
                 {/* analysis program (concept section 8): of the shown result, else of the next analysis */}
-                <span
+                {(result || serverEngine !== undefined) && <span
                   className={`text-xs px-2 py-0.5 rounded-full font-medium border ${
                     engine.tone === 'ok'
                       ? 'bg-cyan-950 text-cyan-300 border-cyan-800/80'
@@ -52,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
                   title={engine.tip}
                 >
                   {engine.text}
-                </span>
+                </span>}
               </h1>
             </div>
             <div className="flex flex-wrap items-center gap-x-3">
@@ -144,21 +144,21 @@ export const Header: React.FC<HeaderProps> = ({
 };
 
 // "beat_this · CUDA (RTX 5080)", "md_beat_this · CPU", "librosa (fallback) – beat_this not installed",
-// "Browser analysis (fallback) – no server"
+// "rough browser analysis"
 function engineLabel(
   result: AnalysisResult | null,
   serverEngine: EngineInfo | null,
   model: AnalysisModel,
   t: (key: string, params?: Record<string, string | number>) => string
 ): { text: string; tip: string; tone: 'ok' | 'nc' | 'fallback' } {
-  if (result && result.engine?.startsWith('Browser')) {
-    return { text: t('web.engine.browser_result'), tip: t('web.engine.browser_tip'), tone: 'fallback' };
+  if (result && result.engineInfo?.id === 'browser') {
+    return { text: t('web.engine.browser_result'), tip: t('web.app.browser_active'), tone: 'fallback' };
   }
   const info = result ? result.engineInfo ?? null : serverEngine;
   if (!info) {
     return result
       ? { text: result.engine || '?', tip: '', tone: 'ok' }
-      : { text: t('web.engine.no_server'), tip: t('web.engine.no_server_tip'), tone: 'fallback' };
+      : { text: t('web.engine.no_server'), tip: t('web.error.server_down'), tone: 'fallback' };
   }
   if (info.id === 'librosa') {
     const reason = info.fallbackReason ? t(`web.engine.reason_${info.fallbackReason}`, { model }) : '';

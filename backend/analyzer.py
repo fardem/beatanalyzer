@@ -3,6 +3,7 @@ CPJKU beat_this Python Integration Engine
 Beat and downbeat tracking with PyTorch / beat_this, md_beat_this or the librosa fallback.
 """
 
+import bisect
 import math
 import hashlib
 import os
@@ -218,7 +219,7 @@ def load_audio_safely(file_path: str, target_sr: int = 44100):
             except Exception as ff_err:
                 raise RuntimeError(
                     f"Cannot read the format of {os.path.basename(file_path)} ({sf_err}; {ff_err}). "
-                    "PyAV installieren (venv: pip install av) oder ffmpeg einrichten.") from ff_err
+                    "Install PyAV (in venv: pip install av) or set up ffmpeg.") from ff_err
     if sr != target_sr:
         mono = librosa.resample(np.asarray(mono, dtype=np.float32), orig_sr=sr, target_sr=target_sr)
     return np.asarray(mono, dtype=np.float32), target_sr
@@ -273,6 +274,31 @@ def run_md_beat_this(predictor, y: np.ndarray, sr: int):
     return ([float(b) for b in beats], [float(d) for d in downbeats], None, None)
 
 
+MIN_BEAT_GAP = 0.15      # beats closer than this (s) are the same beat
+
+
+def merge_close_beats(beats: List[float], downbeats: List[float],
+                      beat_prob: Optional[np.ndarray]) -> Tuple[List[float], List[float]]:
+    """
+    beat_this sometimes reports one beat twice (80 to 140 ms apart). Of beats that each follow the previous one by less
+    than MIN_BEAT_GAP one stays: a downbeat before a beat, then the more probable one, then the first.
+    """
+    groups: List[List[float]] = []
+    for t in beats:
+        if groups and t - groups[-1][-1] < MIN_BEAT_GAP:
+            groups[-1].append(t)
+        else:
+            groups.append([t])
+    down = set(downbeats)
+
+    def rank(t: float):
+        f = int(round(t * FPS))
+        return t in down, float(beat_prob[f]) if beat_prob is not None and f < len(beat_prob) else 0.0
+    kept = [max(g, key=rank) for g in groups]
+    stays = {t: k for g, k in zip(groups, kept) for t in g}
+    return kept, sorted({stays.get(d, d) for d in downbeats})
+
+
 def beat_confidence(time: float, is_downbeat: bool, beat_prob: np.ndarray, downbeat_prob: np.ndarray,
                     fps: int = FPS) -> float:
     """Probability of the model at the beat; for a downbeat the highest downbeat probability within +-3 frames."""
@@ -282,53 +308,97 @@ def beat_confidence(time: float, is_downbeat: bool, beat_prob: np.ndarray, downb
     return round(value, 3)
 
 
-def activation_curve(beat_prob: np.ndarray, downbeat_prob: Optional[np.ndarray], fps: int = FPS,
-                     points: int = 1000) -> List[Dict[str, Any]]:
-    """Curve with at most `points` points; each point is the maximum of its block, so no peak gets lost."""
+def activation_curve(beat_prob: np.ndarray, downbeat_prob: Optional[np.ndarray], fps: float = FPS,
+                     blocks: int = 10000) -> List[Dict[str, Any]]:
+    """Curve for drawing: of each block the frame with the highest beat value and the one with the highest downbeat
+    value, each at its own time, so every peak stands where the model has it."""
     n = len(beat_prob)
-    size = max(1, int(math.ceil(n / points)))
+    size = max(1, int(math.ceil(n / blocks)))
     curve = []
     for start in range(0, n, size):
-        curve.append({
-            "time": round(start / fps, 3),
-            "beatActivation": round(float(np.max(beat_prob[start:start + size])), 3),
-            "downbeatActivation": (round(float(np.max(downbeat_prob[start:start + size])), 3)
-                                   if downbeat_prob is not None else None),
-        })
+        frames = {start + int(np.argmax(probs[start:start + size])) for probs in (beat_prob, downbeat_prob) if probs is not None}
+        for f in sorted(frames):
+            curve.append({
+                "time": round(f / fps, 3),
+                "beatActivation": round(float(beat_prob[f]), 3),
+                "downbeatActivation": round(float(downbeat_prob[f]), 3) if downbeat_prob is not None else None,
+            })
     return curve
 
 
-def tempo_stats(intervals: List[float]) -> dict:
-    """
-    Tempo values from the beat intervals (s). The main tempo (globalBpm) is 60 / the median interval: parts counted
-    at double or half speed do not move it (the mean did – test 0.6.0: tile 131, histogram 115 BPM). The web app
-    shows this one value in the tile, the tempo curve and the histogram.
-    """
-    if not intervals:
-        return {"globalBpm": 120.0, "averageBpm": 120.0, "medianBpm": 120.0, "minBpm": 120.0, "maxBpm": 120.0,
-                "tempoStability": 90}
-    instant_bpms = [round(60.0 / dt, 1) for dt in intervals]
-    main = round(60.0 / float(np.median(intervals)), 1)
-    average_bpm = round(float(np.mean(instant_bpms)), 1)
-    std_bpm = float(np.std(instant_bpms))
+SAME_TEMPO = 0.25         # gaps within +-25 % count as the same tempo
+MAX_BEAT_GAP = 2.5        # a longer gap (s) is a break, no tempo
+LOCAL_GAPS = 8            # tempo at a beat: its own gap and this many before and after
+
+
+def _gaps_ms(beats: List[float]) -> List[int]:
+    return [math.floor((b - a) * 1000 + 0.5) for a, b in zip(beats, beats[1:])]
+
+
+def _usable(gap: int) -> bool:
+    return MIN_BEAT_GAP * 1000 <= gap < MAX_BEAT_GAP * 1000
+
+
+def _bpm_near(gaps: List[int], reference: int) -> float:
+    """60 / mean of the gaps close to the reference gap. The models measure in steps of 20 ms: a single gap or the
+    median gives 125 or 130.4 BPM for a song at 128, the mean gives 128. Whole milliseconds and rounding 0.05 upwards
+    give the same digits as beatStats.ts."""
+    near = [g for g in gaps if _usable(g) and abs(g - reference) <= SAME_TEMPO * reference]
+    return math.floor(600000 * len(near) / sum(near) + 0.5) / 10
+
+
+def main_bpm(beats: List[float]) -> float:
+    """Main tempo of the song: parts counted at double or half speed do not move it (test 0.6.0: tile 131, histogram
+    115 BPM). 120 without a usable gap."""
+    gaps = sorted(filter(_usable, _gaps_ms(beats)))
+    return _bpm_near(gaps, gaps[len(gaps) // 2]) if gaps else 120.0
+
+
+def local_bpms(beats: List[float]) -> List[float]:
+    """Tempo at each beat, averaged over the beats around it; the first beat has the value of the second."""
+    main, gaps = main_bpm(beats), _gaps_ms(beats)
+    values = [_bpm_near(gaps[max(0, i - LOCAL_GAPS):i + LOCAL_GAPS + 1], g) if _usable(g) else main
+              for i, g in enumerate(gaps)]
+    return (values[:1] or [main] if beats else []) + values
+
+
+def tempo_stats(beats: List[float]) -> dict:
+    """Tempo values of the song from the beat times (s); the web app computes them the same way (beatStats.ts)."""
+    main = main_bpm(beats)
+    values = local_bpms(beats)[1:] or [main]
+    mean = sum(round(v * 10) for v in values) / len(values) / 10
+    std = math.sqrt(sum((v - mean) * (v - mean) for v in values) / len(values))
     return {
         "globalBpm": main,
-        "averageBpm": average_bpm,
+        "averageBpm": math.floor(mean * 10 + 0.5) / 10,
         "medianBpm": main,
-        "minBpm": round(float(np.min(instant_bpms)), 1),
-        "maxBpm": round(float(np.max(instant_bpms)), 1),
-        "tempoStability": max(0, min(100, int(100 - (std_bpm / (average_bpm or 1)) * 100))),
+        "minBpm": min(values),
+        "maxBpm": max(values),
+        "tempoStability": max(0, min(100, math.floor(100 - std / mean * 100 + 0.5))),
     }
 
 
 def meter_from_beats(beats_sec: List[float], downbeats_sec: List[float]) -> Tuple[int, Optional[int]]:
     """Beats per bar (most frequent of 2, 3, 4, 6, else 4) and the share of bars with that count in percent."""
-    counts = [sum(1 for b in beats_sec if d1 <= b < d2) for d1, d2 in zip(downbeats_sec, downbeats_sec[1:])]
+    starts = [bisect.bisect_left(beats_sec, d) for d in downbeats_sec]   # both lists are sorted
+    counts = [b - a for a, b in zip(starts, starts[1:])]
     if not counts:
         return 4, None
     allowed = [c for c in counts if c in (2, 3, 4, 6)]
     numerator = max(set(allowed), key=allowed.count) if allowed else 4
     return numerator, int(round(100 * counts.count(numerator) / len(counts)))
+
+
+def nearest_beats(beats_sec: List[float], downbeats_sec: List[float]) -> set:
+    """Numbers of the beats the downbeats sit on: the nearest one, less than 0.12 s away. Both lists are sorted."""
+    found = set()
+    for d in downbeats_sec:
+        i = bisect.bisect_left(beats_sec, d)
+        around = [k for k in (i - 1, i) if 0 <= k < len(beats_sec)]
+        best = min(around, key=lambda k: abs(beats_sec[k] - d), default=None)
+        if best is not None and abs(beats_sec[best] - d) < 0.12:
+            found.add(best)
+    return found
 
 
 REANCHOR_PENALTY = 9.0   # cost (nats) of starting the bar grid anew: about two bars of clear contrary evidence
@@ -399,6 +469,22 @@ def _file_key(file_path: str) -> str:
     return h.hexdigest()
 
 
+def count_beats(is_down: List[bool], meter: int) -> List[Tuple[int, int]]:
+    """(bar, beat of the bar) of every beat, counted like the web app after a correction (beatTransforms.ts): the
+    pickup counts towards the first "1", every bar counts on to the next "1", also past the time signature."""
+    first = is_down.index(True) if True in is_down else 0
+    counted, bar, beat = [], 1, 0
+    for i, down in enumerate(is_down):
+        if down and i > 0:
+            bar += 1
+        if i < first:
+            counted.append((bar, max(1, meter - (first - i) + 1)))
+            continue
+        beat = 1 if down else beat + 1
+        counted.append((bar, beat))
+    return counted
+
+
 def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = True,
                        protect: float = PROTECT_CONF, model: str = "beat_this") -> Dict[str, Any]:
     """
@@ -425,7 +511,7 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
     with _LAST_LOCK:
         last = _LAST
     cached_model = last[4] if last and last[0] == key and last[1] == model_id else None
-    # load the audio with soundfile / PyAV / librosa (works with Python 3.9 to 3.13)
+    # load the audio with soundfile / PyAV / librosa
     if last and last[0] == key:
         y, sr = last[2], last[3]
     else:
@@ -447,6 +533,7 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
         try:
             print(f"[BeatAnalyzer Backend] Running {model_id} on: {original_filename}")
             beats_sec, downbeats_sec, beat_prob, downbeat_prob = runner(predictor, y, sr)
+            beats_sec, downbeats_sec = merge_close_beats(beats_sec, downbeats_sec, beat_prob)
             model_cache = (list(beats_sec), list(downbeats_sec), beat_prob, downbeat_prob)
         except Exception as e:
             beat_prob = downbeat_prob = None
@@ -473,13 +560,8 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
         activation_source = "onset"
 
     # statistics and structured beats
-    intervals = []
-    for i in range(1, len(beats_sec)):
-        dt = beats_sec[i] - beats_sec[i - 1]
-        if 0.15 < dt < 2.5:
-            intervals.append(dt)
-
-    stats = tempo_stats(intervals)
+    times = [round(t, 3) for t in beats_sec]   # as in the JSON: the web app gets the same tempo after a correction
+    stats, beat_bpms = tempo_stats(times), local_bpms(times)
     global_bpm, average_bpm, median_bpm = stats["globalBpm"], stats["averageBpm"], stats["medianBpm"]
     min_bpm, max_bpm, tempo_stability = stats["minBpm"], stats["maxBpm"], stats["tempoStability"]
 
@@ -489,62 +571,38 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
         bar_share = None   # librosa puts a downbeat on every 3rd/4th beat: a share of those bars says nothing
 
     # structured beat list with bar and beat of the bar
-    downbeat_indices = set()
-    for d in downbeats_sec:
-        # next beat
-        closest_idx = min(range(len(beats_sec)), key=lambda i: abs(beats_sec[i] - d), default=None)
-        if closest_idx is not None and abs(beats_sec[closest_idx] - d) < 0.12:
-            downbeat_indices.add(closest_idx)
+    downbeat_indices = nearest_beats(beats_sec, downbeats_sec)
 
     # smooth the bars (beat_this only): an even grid, restarted only where the model clearly hears another "1"
     smoothing = {"applied": False, "meter": beats_per_bar, "changedBeats": 0, "reanchors": 0, "protect": protect}
-    positions = None
     if beat_prob is not None and smooth and len(downbeat_indices) >= 2:   # fewer: no bar the model heard
         conf = [beat_confidence(t, True, beat_prob, downbeat_prob) for t in beats_sec]
         smoothed = smooth_bars(conf, beats_per_bar, protect)
         if smoothed["applied"]:
-            positions = smoothed["positions"]
-            new_down = {i for i, pos in enumerate(positions) if pos == 1}
+            new_down = {i for i, pos in enumerate(smoothed["positions"]) if pos == 1}
             smoothing.update(applied=True, changedBeats=len(new_down ^ downbeat_indices),
                              reanchors=smoothed["reanchors"])
             downbeat_indices = new_down
 
+    is_down_list = [i in downbeat_indices or (i == 0 and not downbeat_indices) for i in range(len(beats_sec))]
     structured_beats = []
     structured_downbeats = []
-    current_bar = 1
-    beat_in_bar = 1
-    seen_downbeat = False
-
-    for idx, b_time in enumerate(beats_sec):
-        is_down = idx in downbeat_indices or (idx == 0 and len(downbeat_indices) == 0)
-
-        if is_down and idx > 0:
-            current_bar += 1
-            beat_in_bar = 1
-        if is_down:
-            seen_downbeat = True
-
-        delta_ms = int(round((b_time - beats_sec[idx - 1]) * 1000)) if idx > 0 else 0
-        instant_bpm = round(60000.0 / delta_ms, 1) if delta_ms > 150 else global_bpm
-
+    for idx, (bar, beat) in enumerate(count_beats(is_down_list, beats_per_bar)):
         item = {
             "id": idx + 1,
-            "time": round(b_time, 3),
-            # smoothed: the pickup keeps its place in the grid (3, 4 | 1), after that the count since the last "1"
-            "beatInBar": positions[idx] if positions and not seen_downbeat else beat_in_bar,
-            "barIndex": current_bar,
-            "isDownbeat": is_down,
+            "time": times[idx],
+            "beatInBar": beat,
+            "barIndex": bar,
+            "isDownbeat": is_down_list[idx],
             # a downbeat the model did not report (first beat when there are no downbeats) gets the beat value
-            "confidence": (beat_confidence(b_time, is_down and idx in downbeat_indices, beat_prob, downbeat_prob)
+            "confidence": (beat_confidence(beats_sec[idx], idx in downbeat_indices, beat_prob, downbeat_prob)
                            if beat_prob is not None else None),
-            "instantBpm": instant_bpm,
-            "deltaMs": delta_ms
+            "instantBpm": beat_bpms[idx],
+            "deltaMs": int(round((times[idx] - times[idx - 1]) * 1000)) if idx > 0 else 0,
         }
         structured_beats.append(item)
-        if is_down:
+        if is_down_list[idx]:
             structured_downbeats.append(item)
-
-        beat_in_bar = beat_in_bar + 1 if positions else (beat_in_bar % beats_per_bar) + 1
 
     # waveform peaks for quick drawing in the canvas
     num_buckets = 2400

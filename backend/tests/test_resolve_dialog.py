@@ -296,6 +296,21 @@ class DialogTests(unittest.TestCase):
         self.run_dialog(scenario)
         self.assertEqual(len(self.markers(self.mock.song)), 6)  # beat 2 of both bars is missing
 
+    def test_collapsed_swatches_say_what_they_are(self):
+        # number 22: seven squares of 9 px without a word
+        def scenario():
+            self.choose("ColorBeat2", 16)
+            slots = ("Downbeat", "Beat2", "Beat3", "Beat4", "Other", "Cue", "Section")
+            self.assertEqual([self.item(f"Color{s}Mini").ToolTip for s in slots],
+                             ["Downbeat: Red", "Beat 2: kein Marker", "Beat 3: Cyan", "Beat 4: Cyan", "übrige: Cyan",
+                              "Cue-Marke: Yellow", "Abschnittswechsel: Purple"])
+            # the tooltip inherits the style of its widget: own colours, not text on the colour of the swatch
+            css = self.item("ColorDownbeatMini").StyleSheet
+            self.assertTrue(css.startswith("* { background-color: #E12401;"), css)
+            self.assertIn("QToolTip { background-color: #1E293B; color: #E2E8F0;", css)
+            self.close()
+        self.run_dialog(scenario)
+
     def test_web_app_colours_grouped_under_one_heading(self):
         # cue marks and section changes only come from the web app: one heading for both (test 0.6.2 G5)
         def scenario():
@@ -341,6 +356,66 @@ class DialogTests(unittest.TestCase):
             self.close()
         self.run_dialog(scenario)
         self.assertTrue(self.exited())
+
+    def test_old_markers_go_in_portions_and_closing_waits(self):
+        data = resolve_marker_data(trs.sample_result(n_beats=120, interval=0.15))
+        Path(self.json_path).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        self.M.apply(self.json_path, None)
+
+        def scenario():
+            self.pick_json()
+            self.click("OK")                                       # second run
+            self.tick(1)
+            self.assertIn("… Alte Marker werden entfernt   50 / 120", self.item("Status").Text)
+            self.tick(3)
+            self.assertIn("… Marker werden gesetzt   20 / 120", self.item("Status").Text)
+            self.tick(20)
+            self.click("Remove")
+            self.click("RemoveYes")
+            self.tick(2)
+            self.assertEqual(self.item("Status").Text, "BeatAnalyzer-Marker werden entfernt …   50 / 120")
+            self.close()                                           # X in the middle: nothing half done
+            self.assertFalse(self.exited())
+            self.tick(2)
+            self.assertTrue(self.exited())
+        self.run_dialog(scenario)
+        self.assertEqual(self.markers(self.mock.song), {})
+
+    def test_result_colour_says_whether_it_worked(self):
+        for setup, text, color in (
+                ("", "8 Marker auf 1 Clip(s): Song", "#6EE7B7"),
+                ("MOCK.song.AddMarker = function() return false end", "0 Marker auf 1 Clip(s): Song", "#FDE68A"),
+                ("M_.marker_note = function() error('kaputt', 0) end", "Abgebrochen wegen eines Fehlers: kaputt", "#FDA4AF")):
+            self.setUp()
+
+            def scenario():
+                self.lua.globals().M_ = self.M
+                self.lua.execute(setup)
+                self.pick_json()
+                self.click("OK")
+                self.tick(10)
+                self.assertTrue(self.item("Status").Text.startswith(text), self.item("Status").Text)
+                self.assertIn(color, self.item("Status").StyleSheet)
+                self.click("Remove")
+                if not self.item("RemoveYes").Hidden:
+                    self.click("Close")                            # question answered with no: the same box again
+                    self.assertTrue(self.item("Status").Text.startswith(text))
+                    self.assertIn(color, self.item("Status").StyleSheet)
+                self.close()
+            self.run_dialog(scenario)
+
+        def refused():
+            self.pick_json()
+            self.click("Remove")
+            self.click("RemoveYes")
+            self.tick(2)
+            self.assertIn("Entfernt: 0 Marker", self.item("Status").Text)
+            self.assertIn("#FDE68A", self.item("Status").StyleSheet)
+            self.close()
+        self.setUp()
+        self.M.apply(self.json_path, None)
+        self.lua.execute("MOCK.song.DeleteMarkerByCustomData = function() return false end")
+        self.run_dialog(refused)
 
     def test_tabs_are_not_bold(self):
         # Resolve test 0.2.14: the bold text of the chosen tab was cut ("usgewählten Clip analysierei")
@@ -400,7 +475,7 @@ class DialogTests(unittest.TestCase):
     def test_text_labels_reserve_their_height(self):
         # Resolve does not grow wrapped labels by itself (seen in Resolve: texts overlapped)
         def scenario():
-            for id, lines in (("ClipInfo", 1), ("Engine", 1), ("Explain", 2)):
+            for id, lines in (("ClipInfo", 1), ("Engine", 1), ("Explain", 1)):
                 size = self.item(id).MinimumSize
                 self.assertIsNotNone(size, id)
                 self.assertGreaterEqual(size[2], 16 * lines, id)
@@ -415,6 +490,25 @@ class DialogTests(unittest.TestCase):
             self.assertGreaterEqual(self.item("Status").MinimumSize[2], 18 * lines)
             self.close()
         self.run_dialog(scenario)
+
+    def test_explanation_gets_only_the_lines_it_needs(self):
+        # number 23: always two lines were reserved; one line is 28 px, two are 46 px
+        short = "MOCK.timeline = MOCK.new_timeline(25, 0)"
+        song = short + " MOCK.timeline.audio = { { MOCK.timeline_item(MOCK.song, 0, 0, 500) } }"
+        long = short + " MOCK.timeline.GetName = function() return ('Hochzeit Ayşe '):rep(5) end"
+        for lang in i18n.LANGUAGES:
+            for setup, box, height in (("", True, 28), (song, True, 28), (song, False, 28), (short, True, 28), (long, True, 46)):
+                self.setUp()
+                block = resolve_plugin.render_config(self.tmp, None, lang, {c: i18n.texts(c) for c in i18n.LANGUAGES})
+                self.M = self.lua.execute(resolve_plugin.apply_config(trs.SCRIPT, block))
+                self.lua.execute(setup)
+
+                def scenario():
+                    self.pick_json()
+                    self.check("Timeline", box)
+                    self.assertEqual(self.item("Explain").MinimumSize[2], height, (lang, setup, box))
+                    self.close()
+                self.run_dialog(scenario)
 
     def test_json_line_shows_the_file_name_and_the_path_as_tooltip(self):
         def scenario():
@@ -466,7 +560,7 @@ class DialogTests(unittest.TestCase):
             self.pick_json()
             self.assertEqual(len(self.item("Warnings").Text.split("\n")), 2)
             self.assertGreaterEqual(self.item("Warnings").MinimumSize[2], 4 * 17)
-            self.assertGreaterEqual(self.item("Explain").MinimumSize[2], 2 * 17)
+            self.assertGreaterEqual(self.item("Explain").MinimumSize[2], 1 * 17)
             self.close()
         self.run_dialog(scenario)
         self.assertTrue(any("Window: requested" in line for line in self.out), self.out)   # size in the Console
@@ -680,8 +774,8 @@ class AnalysisDialogTests(DialogTests):
             self.lua.execute("MOCK.song.filepath = '/Musik/Müller Song.MP3'")
             self.tick(25)
             self.assertFalse(self.item("Warnings").Hidden)
-            self.assertIn("50 ms", self.item("Warnings").Text)
-            self.assertIn("Marker entsprechend später", self.item("Warnings").Text)   # the analysis corrects it
+            self.assertEqual(self.item("Warnings").Text, "MP3: Resolve spielt manche MP3-Dateien etwas später ab; "
+                             "BeatAnalyzer gleicht das bei der Analyse aus.")
             self.assertTrue(self.item("OK").Enabled)                    # only a hint, analysing is allowed
             self.way("json")                                 # the JSON way has its own warnings
             self.tick(25)
@@ -754,6 +848,120 @@ class AnalysisDialogTests(DialogTests):
         self.assertFalse((self.tmp / "resolve_temp").exists() and any(
             d.is_dir() for d in (self.tmp / "resolve_temp").iterdir()))   # job folder removed
 
+    def test_next_clip_goes_back_to_the_selection(self):
+        # number 18: the next song without starting the script again
+        self.lua.execute("MOCK.other.filepath = '/Musik/other.wav'")
+
+        def scenario():
+            self.start_analysis(slider=70)
+            self.assertTrue(self.item("Next").Hidden)
+            self.python_writes(done="ok")
+            self.tick(60)
+            self.assertEqual((self.item("Next").Hidden, self.item("Next").Text), (False, "Nächster Clip"))
+            self.assertTrue(self.item("Close").Default)                    # Enter still ends the window
+            self.click("Next")
+            self.assertEqual([self.item(i).Hidden for i in ("Next", "Status", "Engine")], [True] * 3)
+            self.assertEqual((self.item("Close").Text, self.item("Close").Default), ("Schließen", False))
+            self.assertTrue(self.item("OK").Enabled)                       # same clip, e.g. another smoothing
+            self.assertEqual(self.item("Smooth").Value, 70)                # the settings stay
+            self.lua.execute("MOCK.selected = { MOCK.other }")
+            self.tick(20)
+            self.click("OK")
+            self.python_writes(done="ok")
+            self.tick(60)
+            self.click("Next")
+            self.pick_json()
+            self.click("OK")
+            self.tick(1)
+            self.assertNotIn("Track wird analysiert", self.item("Status").Text)   # nothing was analysed in this run
+            self.tick(10)
+            self.close()
+        self.run_dialog(scenario)
+        self.assertEqual((len(self.spawned), len(self.markers(self.mock.other))), (2, 8))
+
+    def test_error_text_belongs_to_its_clip_model_and_way(self):
+        # number 19: the red box stayed when another clip was chosen, although that one can be analysed
+        self.lua.execute("MOCK.other.filepath = '/Musik/other.wav'")
+
+        def shown(text):
+            self.tick(20)
+            self.assertEqual((self.item("Status").Hidden, self.item("OK").Enabled), (not text, not text))
+            self.assertIn(text, self.item("Status").Text)
+
+        def scenario():
+            self.start_analysis()
+            self.python_writes(done="error")
+            shown("kaputt")
+            self.lua.execute("MOCK.selected = {}")                 # nothing selected: the last clip still counts
+            self.tick(20)
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.lua.execute("MOCK.selected = { MOCK.other }")
+            shown("")
+            self.click("OK")
+            self.python_writes(done="ok")
+            self.tick(60)
+            self.click("Next")
+            self.select_song()                                     # still locked (test 0.2.2), and the reason is there
+            shown("kaputt")
+            self.assertIn("#FDA4AF", self.item("Status").StyleSheet)
+            self.check("MdConfirm", True)
+            self.click("ModelMd")
+            shown("")
+            self.click("ModelBeatThis")
+            shown("kaputt")
+            self.way("json")
+            self.assertTrue(self.item("Status").Hidden)
+            self.close()
+        self.run_dialog(scenario)
+
+    def test_messages_that_must_stay(self):
+        self.lua.execute("MOCK.other.filepath = '/Musik/other.wav'")
+        self.M.apply(self.json_path, None)
+
+        def scenario():
+            self.start_analysis()
+            self.lua.execute("MOCK.selected = { MOCK.other }")     # another clip selected while the analysis runs
+            self.python_writes(done="error")
+            self.tick(60)
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.select_song()                                     # locked, but its old markers can go
+            self.tick(20)
+            self.click("Remove")
+            self.click("Close")                                    # question answered with no: the reason is back at once
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.click("Remove")
+            self.click("RemoveYes")
+            self.tick(60)
+            self.assertIn("Entfernt: 8 Marker", self.item("Status").Text)
+            self.lua.execute("MOCK.selected = { MOCK.other }")
+            self.tick(20)
+            self.assertTrue(self.item("Status").Hidden)
+            self.click("OK")
+            self.python_writes(done="error")                       # a second song fails: the first one stays locked
+            self.tick(20)
+            self.select_song()
+            self.tick(20)
+            self.assertIn("kaputt", self.item("Status").Text)
+            self.assertFalse(self.item("OK").Enabled)
+            self.close()
+        self.run_dialog(scenario)
+
+    def test_locked_settings_stay_readable(self):
+        # number 20: slate-600 on slate-900 had 2.4:1; slate-400 on slate-900 has 7.0:1, slate-300 on slate-800 9.9:1
+        def scenario():
+            self.check("Colors", True)
+            self.start_analysis()                                       # everything is locked now
+            for id in ("WayTabs", "ModelBeatThis"):                     # chosen: grey instead of cyan
+                self.assertIn("background-color: #1E293B; color: #CBD5E1;", self.item(id).StyleSheet, id)
+            for id in ("WayTabs", "ModelMd"):                           # not chosen
+                self.assertIn("background-color: #0F172A; color: #94A3B8;", self.item(id).StyleSheet, id)
+            texts = ("Timeline", "Colors", "MdConfirm", "ColorDownbeat", "ColorSection")
+            self.assertEqual([self.item(id).StyleSheet for id in texts], ["color: #94A3B8;"] * 5)
+            self.click("Cancel")
+            self.assertEqual([self.item(id).StyleSheet for id in texts], [""] * 5)   # Resolve's own colour again
+            self.close()
+        self.run_dialog(scenario)
+
     def test_model_choice_only_in_the_analyze_way(self):
         def scenario():
             self.way("json")
@@ -786,12 +994,16 @@ class AnalysisDialogTests(DialogTests):
             self.assertIn("https://github.com/fosfrancesco/md_beat_this", notice)
             self.assertTrue(self.item("Smooth").Hidden)                   # no frame probabilities: no smoothing
             self.assertFalse(self.item("OK").Enabled)
-            self.assertIn("Lizenz-Häkchen", self.item("ClipInfo").Text)
+            # number 21: the hint stands in amber next to the tick, the clip line stays as it is
+            self.assertEqual((self.item("MdHint").Hidden, self.item("MdHint").Text), (False, "← Häkchen setzen"))
+            self.assertIn("#FBBF24", self.item("MdHint").StyleSheet)
+            self.assertEqual(self.item("ClipInfo").Text, "Song im Media Pool · 0:20")
+            self.assertNotIn("#FDA4AF", self.item("ClipInfo").StyleSheet)
             self.click("OK")                                               # disabled: nothing starts
             self.assertEqual(self.spawned, [])
             self.check("MdConfirm", True)
             self.assertTrue(self.item("OK").Enabled)
-            self.assertNotIn("Lizenz-Häkchen", self.item("ClipInfo").Text)
+            self.assertTrue(self.item("MdHint").Hidden)
             self.click("OK")
             self.assertEqual(len(self.spawned), 1)
             job = (self.job_dir() / "job.txt").read_text(encoding="utf-8")
@@ -823,7 +1035,7 @@ class AnalysisDialogTests(DialogTests):
             texts = list(self.ui.texts.values())
             self.assertGreaterEqual(len(heights), 2)
             self.assertEqual(len(set(heights)), 1, heights)
-            self.assertTrue(all("Lizenz-Häkchen" in t for t in texts), texts)
+            self.assertEqual(set(texts), {"Song im Media Pool · 0:20"})
             self.close()
         self.run_dialog(scenario)
 

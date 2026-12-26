@@ -7,19 +7,25 @@ Xing/Info frame (silence) and the delay come first, the music starts later (test
 Resolve have to be moved by this offset.
 """
 
-from typing import Optional
+import io
+from typing import BinaryIO, Optional
 
 DECODER_DELAY = 529   # samples every MP3 decoder adds (LAME documentation); not stored in the file
 
 _RATES = {3: (44100, 48000, 32000), 2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}   # MPEG 1, 2, 2.5
 
 
-def _skip_id3v2(data: bytes) -> int:
+def _skip_id3v2(f: BinaryIO) -> int:
+    """Position behind the ID3v2 tag(s) at the start of the file. Reads only the 10-byte headers: a cover image makes
+    a tag several MB large."""
     pos = 0
-    while data[pos:pos + 3] == b"ID3" and len(data) >= pos + 10:
-        size = (data[pos + 6] << 21) | (data[pos + 7] << 14) | (data[pos + 8] << 7) | data[pos + 9]
-        pos += 10 + size + (10 if data[pos + 5] & 0x10 else 0)   # footer flag
-    return pos
+    while True:
+        f.seek(pos)
+        head = f.read(10)
+        if len(head) < 10 or head[:3] != b"ID3":
+            return pos
+        size = (head[6] << 21) | (head[7] << 14) | (head[8] << 7) | head[9]
+        pos += 10 + size + (10 if head[5] & 0x10 else 0)   # footer flag
 
 
 def resolve_offset(path: str) -> float:
@@ -27,6 +33,7 @@ def resolve_offset(path: str) -> float:
     another format."""
     try:
         with open(path, "rb") as f:
+            f.seek(_skip_id3v2(f))
             data = f.read(256 * 1024)
     except OSError:
         return 0.0
@@ -34,7 +41,7 @@ def resolve_offset(path: str) -> float:
 
 
 def offset_from_bytes(data: bytes) -> float:
-    pos = _skip_id3v2(data)
+    pos = _skip_id3v2(io.BytesIO(data))
     # first frame header: 11 sync bits
     while pos + 4 <= len(data) and not (data[pos] == 0xFF and (data[pos + 1] & 0xE0) == 0xE0):
         pos += 1

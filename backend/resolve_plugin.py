@@ -238,7 +238,7 @@ def main(argv) -> int:
     st = status()
     if cmd == "template":
         write_template()
-        print(f"[Resolve] Vorlage geschrieben: {PLUGIN_SOURCE}")
+        print(f"[Resolve] Template written: {PLUGIN_SOURCE}")
         return 0
     if cmd == "status":
         print(st)
@@ -252,9 +252,9 @@ def main(argv) -> int:
     if cmd in ("install", "auto"):
         target = install()
         print(f"[Resolve] Script installed ({st['version']}): {target}")
-        print("[Resolve] In Resolve: Workspace -> Scripts -> BeatAnalyzer_Markers (Resolve ggf. neu starten).")
+        print("[Resolve] In Resolve: Workspace -> Scripts -> BeatAnalyzer_Markers (restart Resolve if it does not show up).")
         return 0
-    print("Aufruf: python backend/resolve_plugin.py [status|install|auto|template]")
+    print("Usage: python backend/resolve_plugin.py [status|install|auto|template]")
     return 2
 
 

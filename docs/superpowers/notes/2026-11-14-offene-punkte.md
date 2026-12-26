@@ -298,3 +298,21 @@ Vorschlag der Takt-Korrektur:
 **0.6.4 (2026-11-20), Test 0.6.3:** H1, H2 bestanden. B1: Ziehen des blauen Rahmens scrubbt jetzt (Playhead folgt
 der Maus wie beim Ziehen im freien Feld), B2: Luft über „Aus der Web-App“ im Resolve-Fenster, B3: Rückgängig /
 Zurücksetzen in der Kopfzeile der Spalte „Aktion“ der Beat-Tabelle. Testliste: `docs/resolve-test-0.6.4.md`.
+
+**0.7.0 (2026-12-25), Prüfbericht zu 0.6.5:** alles in einem Paket (Wunsch des Nutzers). Bericht und Entscheidungen:
+`docs/superpowers/specs/2026-12-24-pruefung-0.6.5-design.md`, Plan:
+`docs/superpowers/plans/2026-12-24-0.7.0-pruefung-umsetzen.md` (Nr. 1–40). Neu geschrieben: die READMEs; der Teil für Entwickler
+steht in `docs/development.md`. Demo-Songs der Startseite entfernt (Wunsch des Nutzers). Die Version setzt jetzt
+`python scripts/version.py x.y.z`. Offen: Test des Nutzers (`docs/resolve-test-0.7.0.md`, auch I1–I3 aus 0.6.4) und seine vier
+Bilder aus Resolve für die READMEs (Task F2).
+
+**Beim Prüfbericht gefunden, nicht gebaut, auf Zuruf:**
+
+- Marker direkt aus der Web-App an das Resolve-Fenster geben, statt JSON zu laden (eigener Entwurf nötig).
+- Resolve: Rückfrage beim Entfernen nennt nur den ersten von mehreren Songs; keine Warnung bei Clips mit geänderter
+  Geschwindigkeit; viele API-Aufrufe im Leerlauf; „Abbrechen“ beendet Python nicht; „StopIteration“ bei Clips ohne Ton.
+- Analyse: Datei ohne Beats zeigt 120 BPM; hoher Speicherbedarf bei sehr langen Dateien; „Tempo ½×/2×“ nach unregelmäßigen
+  Takten; Video, dessen Ton später beginnt als das Bild.
+- Web-App: beim Abspielen wird die ganze Seite in jedem Bild neu gezeichnet; Ausgabeverzögerung des Audiogeräts.
+- Installation: `install_and_run.sh` fragt bei jedem Start im Internet nach Paketen (ohne Netz startet es trotzdem, nur rund
+  8 s später); das ZIP enthält über 100 Dateien, die Nutzer nicht brauchen; End-to-End-Test mit echtem Modell in der CI.

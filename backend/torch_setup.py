@@ -54,14 +54,33 @@ def choose_build(requested, cuda):
     return "cpu", f"the NVIDIA driver supports only CUDA {cuda[0]}.{cuda[1]} - update the driver for GPU speed"
 
 
-def installed_build(python=sys.executable):
-    """'cpu', 'cuXYZ' or None (no torch). Asked in a separate process: an imported torch would lock its files."""
-    code = "import torch; v = torch.version.cuda; print('cu' + v.replace('.', '') if v else 'cpu')"
+def _ask_torch(expression, python):
+    """Prints `expression` in a separate process (an imported torch would lock its files); None: no torch there."""
     try:
-        out = subprocess.run([python, "-c", code], capture_output=True, text=True, timeout=120)
+        out = subprocess.run([python, "-c", f"import torch; print({expression})"], capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip().splitlines()[-1] if out.returncode == 0 and out.stdout.strip() else None
+
+
+def installed_build(python=sys.executable):
+    """'cpu', 'cuXYZ' or None (no torch)"""
+    return _ask_torch("'cu' + torch.version.cuda.replace('.', '') if torch.version.cuda else 'cpu'", python)
+
+
+def installed_version(python=sys.executable):
+    """e.g. '2.8.0+cu128', or None when torch cannot be loaded"""
+    return _ask_torch("torch.__version__", python)
+
+
+def report_installed():
+    version = installed_version()
+    if version is None:
+        print("  [WARNING] PyTorch is installed but does not load; debug_system.bat shows why.")
+    elif version.split("+")[0] == TORCH_VERSION:
+        print(f"  [OK] PyTorch {version} installed.")
+    else:
+        print(f"  [OK] PyTorch {version} installed (tested is {TORCH_VERSION}).")
 
 
 def plan(build, current):
@@ -106,14 +125,15 @@ def main(argv=None):
     if step == "replace":
         print("  Replacing the CPU build of PyTorch with the CUDA build ...")
         _run([sys.executable, "-m", "pip", "uninstall", "-y", "torch", "torchaudio"], log)
-    print(f"  Installing PyTorch {TORCH_VERSION} ({build}) ...")
+    print(f"  Installing PyTorch ({build}) ...")
     if pip_install(build, log):
-        print(f"  [OK] PyTorch {TORCH_VERSION} ({build}) installed.")
+        report_installed()
         return 0
     if build != "cpu":
         print(f"  [WARNING] The {build} build could not be installed, installing the CPU build "
               "(analysis works, only slower).")
         if pip_install("cpu", log):
+            report_installed()
             return 0
     print("  [ERROR] PyTorch could not be installed, see install_log.txt.")
     return 1

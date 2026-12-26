@@ -27,7 +27,7 @@ export const FfmpegDirControl: React.FC<FfmpegDirControlProps> = ({
 
   if (!backendHealth) {
     return (
-      <div className="p-3 rounded-lg bg-slate-900/80 border border-slate-800 text-[11px] text-slate-400">
+      <div className="p-3 rounded-lg bg-slate-900/80 border border-slate-800 text-[12px] text-slate-400">
         <strong className="text-slate-200">ffmpeg:</strong> {t('web.ffmpeg.no_server')}
       </div>
     );
@@ -71,7 +71,7 @@ export const FfmpegDirControl: React.FC<FfmpegDirControlProps> = ({
   };
 
   return (
-    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5 text-[11px]">
+    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5 text-[12px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {available ? (
           <div className="flex items-start gap-2 text-emerald-300">
@@ -81,7 +81,7 @@ export const FfmpegDirControl: React.FC<FfmpegDirControlProps> = ({
                 {t('web.ffmpeg.available', { source: backendHealth.ffmpeg_source === 'custom' ? t('web.ffmpeg.source_custom') : t('web.ffmpeg.source_system') })}
               </span>
               {backendHealth.ffmpeg_path && (
-                <code className="block text-[10px] text-slate-400 font-mono break-all mt-0.5">
+                <code className="block text-[12px] text-slate-400 font-mono break-all mt-0.5">
                   {backendHealth.ffmpeg_path}
                 </code>
               )}
@@ -142,13 +142,13 @@ export const FfmpegDirControl: React.FC<FfmpegDirControlProps> = ({
               onChange={(e) => setDirInput(e.target.value)}
               placeholder={t('web.ffmpeg.placeholder')}
               aria-label={t('web.ffmpeg.folder')}
-              className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-lg pl-8 pr-3 py-1.5 text-[11px] font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none"
+              className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-lg pl-8 pr-3 py-1.5 text-[12px] font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={saving || !dirInput.trim()}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{t('web.ffmpeg.save')}</span>

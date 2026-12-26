@@ -2,6 +2,83 @@
 
 ## [Unreleased]
 
+## [0.7.0] – 2026-12-25
+
+Result of a review of 0.6.5, in the analysis, the Resolve window, the web app and the installation.
+
+### Fixed
+- MP3 files with a large cover image: the markers in Resolve no longer sit about 50 ms too early.
+- The tempo is exact to about 0.1 BPM (128 instead of 130.4) and the same in the tile, the curve and the histogram;
+  the tempo shown per beat and written to the marker JSON is averaged over the beats around it instead of jumping
+  between 125.0 and 130.4.
+- "Tempo varies" and the grid wobble no longer react to the 20 ms steps of the models or to single wrong beats.
+- beat_this: a beat reported twice within 0.15 s becomes one marker; no more bars with 5 beats because of it.
+- Fix suggestion: no more "4 beats per bar" for a waltz, no tempo steps for md_beat_this at a normal tempo, no
+  half-beat shift in sections where the grid is right.
+- Changing the smoothing keeps playing and keeps position and zoom.
+- Space and M also work after using a slider, checkbox, button or list, and while the player panel is folded; in text
+  fields they stay letters.
+- The BAF/DAF curves peak on the beat instead of up to 260 ms before it (4-minute song).
+- Resolve: a song cut into pieces gets its markers as fast as an uncut one; only beats in the visible part count.
+- Resolve: old markers are removed in portions, so the window stays alive and shows how far it is; closing it waits
+  for the end.
+- Resolve window: the result is green only when everything was done – amber when something is missing or old markers
+  could not be removed, red after an error.
+- Resolve: a cue mark and a section change on the same beat share one marker that names both; the section change was
+  lost.
+- Resolve window: a message goes away when another clip, model or way is chosen; a locked song shows its reason again,
+  and every failed song stays locked, not only the last one.
+- Resolve window: locked settings are readable (contrast at least 4.5:1).
+- Resolve window: the missing licence tick for md_beat_this is an amber hint next to the tick; the clip line stays
+  normal.
+- Resolve window: no empty line under the subtitle track box.
+- Resolve window: the MP3 notes no longer claim 50 ms when the delay is unknown; clearer message for shifted
+  subtitles; Turkish says "klip" throughout; unused texts removed.
+- Undoing a grid correction also puts the cue marks back where they were set.
+- The number tiles no longer jump after the first correction; "% of the bars" stays the value of the model.
+- Beat table: the play button plays from that beat instead of only jumping there.
+- `run_cli.bat` accepts file names with parentheses and "&" and no longer says "Done" after a failed analysis. (A path
+  with "&" but without any space still fails: Explorer does not put it in quotes.)
+- A double click on *Apply* applies the suggestion only once.
+- Marker JSON of the web app: when librosa stood in for md_beat_this, Resolve names md_beat_this as missing, not
+  beat_this.
+
+### Added
+- Corrections and cue marks are saved per song in the browser and offered when the same song is loaded again (known by
+  its content, not its name); *Undo* after "Remove all", "Reset" and "Discard". *Apply* offers the work it replaces in
+  turn.
+- A running analysis can be cancelled; a late result no longer replaces what is on screen; elapsed time instead of an
+  invented percentage.
+- When the server is missing or stops during the analysis there is a clear error with "Try again"; the rough browser
+  analysis only runs when asked for and is marked as such, also in the export window and in the JSON files.
+- A song can be dropped anywhere in the window, also on the result page; dialogs close with Escape and keep the
+  keyboard to themselves.
+- Resolve window: *Next clip* in the result goes back to the selection without closing the window.
+- Resolve window: tooltips on the small colour squares.
+- Smoothing, both volumes, metronome and speed are remembered in the browser; the start page shows the smoothing of
+  the next analysis.
+- New keys: ← → one beat back or forward, with Shift from "1" to "1", Ctrl+Z undoes the last grid correction. The "?"
+  of the player lists all keys.
+- Cue marks are visible in the waveform and in the overview.
+- Starting BeatAnalyzer twice opens the running app; an older version that is still running, or another program on the
+  port, is named.
+- `scripts/version.py` sets and checks the version in all places; a release is only built when the tests pass and
+  carries its release notes.
+
+### Changed
+- beat_this is installed as a fixed version from PyPI; Git is no longer needed.
+- Small print is at least 12 px, inside the drawings 11 px (it was 10 px and less), also at 150 % scaling; the page
+  uses up to 1900 px of a wide screen.
+- An idle page needs almost no CPU; every loaded song releases its decoder; the bars of a two-hour mix are counted in
+  milliseconds instead of seconds.
+- Python 3.10 to 3.13 everywhere, checked before the installation; the installer picks a tested version and names the
+  PyTorch that it really installed.
+- The last German lines in the program output are English; the bar numbers over the band lanes no longer carry the
+  German "T".
+- The demo songs on the start page are gone: they were simple synthetic sounds whose time signature was not
+  recognised.
+- The READMEs are rewritten and shorter; the part for developers is now docs/development.md.
+
 ## [0.6.5] – 2026-11-20
 
 ### Changed

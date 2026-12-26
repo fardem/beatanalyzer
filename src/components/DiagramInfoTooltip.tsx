@@ -131,10 +131,10 @@ export const DiagramInfoTooltip: React.FC<DiagramInfoTooltipProps> = ({
             className="fixed z-50 w-[min(22.5rem,calc(100vw-24px))] rounded-xl bg-slate-950/95 backdrop-blur-md border border-slate-700/90 shadow-2xl p-3.5 text-left pointer-events-auto"
           >
             <div className="text-xs font-semibold text-white mb-1">{help.title}</div>
-            <p className="text-[11px] leading-relaxed text-slate-300 mb-2.5">{help.summary}</p>
+            <p className="text-[12px] leading-relaxed text-slate-300 mb-2.5">{help.summary}</p>
             <ul className="space-y-1.5 mb-2.5">
               {help.items.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-[11px] leading-snug text-slate-300">
+                <li key={idx} className="flex items-start gap-2 text-[12px] leading-snug text-slate-300">
                   <span
                     className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
                       item.color ? DOT_CLASS[item.color] : 'bg-slate-400'
@@ -145,7 +145,7 @@ export const DiagramInfoTooltip: React.FC<DiagramInfoTooltipProps> = ({
                 </li>
               ))}
             </ul>
-            <div className="pt-2 border-t border-slate-800 text-[11px] leading-snug text-cyan-200/95">
+            <div className="pt-2 border-t border-slate-800 text-[12px] leading-snug text-cyan-200/95">
               {help.actionTip}
             </div>
           </div>,
@@ -241,8 +241,8 @@ export const ValueTooltip: React.FC<ValueTooltipProps> = ({ title, body, childre
             }}
             className="fixed z-50 w-[min(18rem,calc(100vw-24px))] rounded-xl bg-slate-950/95 backdrop-blur-md border border-slate-700/90 shadow-2xl p-3 text-left pointer-events-none"
           >
-            <div className="text-[11px] font-semibold text-cyan-300 mb-1">{title}</div>
-            <p className="text-[11px] leading-relaxed text-slate-300">{body}</p>
+            <div className="text-[12px] font-semibold text-cyan-300 mb-1">{title}</div>
+            <p className="text-[12px] leading-relaxed text-slate-300">{body}</p>
           </div>,
           document.body
         )}

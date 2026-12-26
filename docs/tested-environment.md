@@ -14,8 +14,12 @@ BeatAnalyzer 0.3.x was tested on this PC (user's system, 2026-11-17).
 | DaVinci Resolve | Studio 21 |
 
 `install_and_run.bat` installs exactly this PyTorch version (`backend/torch_setup.py`): the CUDA 12.8 build when the
-NVIDIA driver supports CUDA 12.8 or newer, otherwise the CPU build. On this PC the installer keeps the existing CUDA
-build (tested with 0.3.2); a fresh installation with the new installer has not been run yet.
+NVIDIA driver supports CUDA 12.8 or newer, the CUDA 12.6 build from CUDA 12.6 on, otherwise the CPU build. On this PC the
+installer keeps the existing CUDA build (tested with 0.3.2); a fresh installation with the new installer has not been run
+yet.
+
+Since 0.7.0 beat_this comes from PyPI (`beat-this==1.1.0`, the same code as `main` on GitHub in December 2026); Git is no
+longer needed. An environment that already has version 1.1.0 from GitHub stays as it is.
 
 ## Packages in the environment (`pip freeze`)
 

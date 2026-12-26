@@ -6,7 +6,7 @@ import { Search, Play, ChevronLeft, ChevronRight, Plus, RotateCcw, Trash2, Undo2
 interface BeatTableProps {
   result: AnalysisResult;
   currentTime: number;
-  onSeek: (time: number) => void;
+  onPlayFrom: (time: number) => void;
   onUpdateBeats: (beats: BeatItem[]) => void;
   /** add a beat (between this and the next one) or remove one; replayable correction steps */
   onEditBeat?: (op: { kind: 'insert'; time: number } | { kind: 'delete'; time: number }) => void;
@@ -19,7 +19,7 @@ interface BeatTableProps {
 export const BeatTable: React.FC<BeatTableProps> = ({
   result,
   currentTime,
-  onSeek,
+  onPlayFrom,
   onUpdateBeats,
   onEditBeat,
   onUndoGrid,
@@ -168,7 +168,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-800">
         <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-slate-950/80 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+          <thead className="bg-slate-950/80 text-[12px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">
             <tr>
               <th className="py-2.5 px-3">{t('web.table.col_bar_beat')}</th>
               <th className="py-2.5 px-3">{t('web.table.col_time')}</th>
@@ -183,7 +183,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
                   {onUndoGrid && onResetGrid && (
                     <div className="flex items-center gap-1">
                       {correctionCount > 0 && (
-                        <span className="text-[10px] font-medium text-amber-300 whitespace-nowrap" title={t('web.evidence.fix_count_tip')}>
+                        <span className="text-[12px] font-medium text-amber-300 whitespace-nowrap" title={t('web.evidence.fix_count_tip')}>
                           {t('web.evidence.fix_count', { n: correctionCount })}
                         </span>
                       )}
@@ -235,7 +235,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
 
                   <td className="py-2 px-3 text-slate-200">
                     {formatSec(b.time)}{' '}
-                    <span className="text-[10px] text-slate-500">({b.time.toFixed(3)}s)</span>
+                    <span className="text-[12px] text-slate-400">({b.time.toFixed(3)}s)</span>
                   </td>
 
                   <td className="py-2 px-3 text-slate-400">
@@ -246,16 +246,16 @@ export const BeatTable: React.FC<BeatTableProps> = ({
                     <span className="font-semibold text-cyan-400">
                       {num(b.instantBpm, 1)}
                     </span>{' '}
-                    <span className="text-[10px] text-slate-500">BPM</span>
+                    <span className="text-[12px] text-slate-400">BPM</span>
                   </td>
 
                   <td className="py-2 px-3">
                     {b.isDownbeat ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800/80">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-bold bg-rose-950 text-rose-300 border border-rose-800/80">
                         Downbeat (1)
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-800 text-slate-400">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[12px] font-medium bg-slate-800 text-slate-400">
                         Beat {b.beatInBar}
                       </span>
                     )}
@@ -263,7 +263,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
 
                   <td className="py-2 px-3">
                     {b.confidence === null ? (
-                      <span className="text-[10px] text-slate-500">–</span>
+                      <span className="text-[12px] text-slate-400">–</span>
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <div className="w-12 bg-slate-800 h-1.5 rounded-full overflow-hidden">
@@ -272,7 +272,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
                             style={{ width: `${Math.round(b.confidence * 100)}%` }}
                           />
                         </div>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[12px] text-slate-400">
                           {Math.round(b.confidence * 100)}%
                         </span>
                       </div>
@@ -281,7 +281,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
 
                   <td className="py-2 px-3 text-right space-x-1">
                     <button
-                      onClick={() => onSeek(b.time)}
+                      onClick={() => onPlayFrom(b.time)}
                       className="p-1 rounded bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white transition-colors cursor-pointer"
                       title={t('web.table.play_from')}
                     >
@@ -289,21 +289,21 @@ export const BeatTable: React.FC<BeatTableProps> = ({
                     </button>
                     <button
                       onClick={() => handleNudge(b.id, -0.01)}
-                      className="px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      className="px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[12px] text-slate-400 hover:text-white transition-colors cursor-pointer"
                       title={t('web.table.nudge_back')}
                     >
                       -10ms
                     </button>
                     <button
                       onClick={() => handleNudge(b.id, 0.01)}
-                      className="px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      className="px-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[12px] text-slate-400 hover:text-white transition-colors cursor-pointer"
                       title={t('web.table.nudge_fwd')}
                     >
                       +10ms
                     </button>
                     <button
                       onClick={() => handleToggleDownbeat(b.id)}
-                      className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[12px] text-slate-400 hover:text-white transition-colors cursor-pointer"
                       title={t('web.table.toggle_downbeat')}
                     >
                       1/X

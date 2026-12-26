@@ -12,6 +12,7 @@ import {
 import { BackendHealth } from '../utils/localBackend';
 import { FfmpegDirControl } from './FfmpegDirControl';
 import { useI18n } from '../i18n';
+import { Dialog } from './Dialog';
 
 interface NonCommercialNoticeModalProps {
   onConfirm: () => void;
@@ -46,13 +47,7 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-150"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="nc-modal-title"
-    >
-      <div className="relative w-full max-w-xl rounded-2xl bg-slate-900 border border-amber-700/60 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <Dialog label={t('web.nc.title')} className="max-w-xl max-h-[90vh] border-amber-700/60" onClose={onCancel}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-amber-950/25">
           <div className="flex items-center gap-2.5">
@@ -60,10 +55,10 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
               <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <h2 id="nc-modal-title" className="text-sm sm:text-base font-bold text-white">
+              <h2 className="text-sm sm:text-base font-bold text-white">
                 {t('web.nc.title')}
               </h2>
-              <p className="text-[11px] text-amber-300/90 font-medium">
+              <p className="text-[12px] text-amber-300/90 font-medium">
                 Masked Diffusion (md_beat_this) · CC BY-NC 4.0
               </p>
             </div>
@@ -85,7 +80,7 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
               <span>{t('web.nc.only_nc')}</span>
             </div>
             <p className="text-amber-100/90 leading-relaxed">{t('web.nc.intro')}</p>
-            <ul className="list-disc pl-4 space-y-1 text-[11px] text-slate-300">
+            <ul className="list-disc pl-4 space-y-1 text-[12px] text-slate-300">
               <li>
                 <strong className="text-white">{t('web.nc.private_title')}</strong> {t('web.nc.private_text')}
               </li>
@@ -108,7 +103,7 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
                 href={README_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300 underline"
+                className="inline-flex items-center gap-1 text-[12px] text-cyan-400 hover:text-cyan-300 underline"
               >
                 <span>GitHub README (#installation)</span>
                 <ExternalLink className="w-3 h-3" />
@@ -116,23 +111,23 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
             </div>
 
             {backendConnected && isInstalled ? (
-              <div className="flex items-center gap-2 text-emerald-300 text-[11px]">
+              <div className="flex items-center gap-2 text-emerald-300 text-[12px]">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>{t('web.nc.installed')}</span>
               </div>
             ) : (
-              <p className="text-[11px] text-slate-400">{t('web.nc.install_text')}</p>
+              <p className="text-[12px] text-slate-400">{t('web.nc.install_text')}</p>
             )}
 
             <FfmpegDirControl backendHealth={backendHealth} onHealthUpdated={onHealthUpdated} />
 
             <div className="space-y-2">
               <div className="space-y-1">
-                <div className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+                <div className="text-[12px] uppercase tracking-wider font-semibold text-slate-400">
                   {t('web.nc.windows')}
                 </div>
                 <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
-                  <code className="text-[11px] text-cyan-300 font-mono truncate flex-1">{INSTALL_CMD_WIN}</code>
+                  <code className="text-[12px] text-cyan-300 font-mono truncate flex-1">{INSTALL_CMD_WIN}</code>
                   <button
                     type="button"
                     onClick={() => handleCopy(INSTALL_CMD_WIN, 'win')}
@@ -149,11 +144,11 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
               </div>
 
               <div className="space-y-1">
-                <div className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+                <div className="text-[12px] uppercase tracking-wider font-semibold text-slate-400">
                   {t('web.nc.unix')}
                 </div>
                 <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
-                  <code className="text-[11px] text-cyan-300 font-mono truncate flex-1">{INSTALL_CMD_UNIX}</code>
+                  <code className="text-[12px] text-cyan-300 font-mono truncate flex-1">{INSTALL_CMD_UNIX}</code>
                   <button
                     type="button"
                     onClick={() => handleCopy(INSTALL_CMD_UNIX, 'unix')}
@@ -173,7 +168,7 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
 
           {/* Mandatory Non-Commercial Confirmation Checkbox (once per session) */}
           {alreadyConfirmed ? (
-            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-950/30 border border-emerald-700/50 text-[11px] text-emerald-300">
+            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-950/30 border border-emerald-700/50 text-[12px] text-emerald-300">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{t('web.nc.confirmed')}</span>
             </div>
@@ -185,7 +180,7 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
                 onChange={(e) => setAccepted(e.target.checked)}
                 className="mt-0.5 h-4 w-4 rounded border-amber-600 bg-slate-900 text-amber-400 focus:ring-amber-400 cursor-pointer shrink-0"
               />
-              <span className="text-[11px] text-slate-200 leading-relaxed">{t('web.nc.confirm_text')}</span>
+              <span className="text-[12px] text-slate-200 leading-relaxed">{t('web.nc.confirm_text')}</span>
             </label>
           )}
         </div>
@@ -220,7 +215,6 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };

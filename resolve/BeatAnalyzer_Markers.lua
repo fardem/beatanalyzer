@@ -27,7 +27,7 @@ Log:     Workspace -> Console (lines starting with "[BeatAnalyzer]")
 Written for DaVinci Resolve Studio 21.2. The free version blocks file access for scripts.
 ]]
 
-local VERSION = "0.6.5"   -- same as the file VERSION; the installer compares it
+local VERSION = "0.7.0"   -- same as the file VERSION; the installer compares it
 
 local M = { VERSION = VERSION }
 
@@ -68,6 +68,7 @@ local BA = {
       ["plugin.btn_cancel"] = "Cancel",
       ["plugin.btn_choose"] = "Choose …",
       ["plugin.btn_close"] = "Close",
+      ["plugin.btn_next"] = "Next clip",
       ["plugin.btn_ok"] = "OK",
       ["plugin.btn_remove"] = "Remove BeatAnalyzer markers",
       ["plugin.btn_remove_yes"] = "Remove",
@@ -92,17 +93,18 @@ local BA = {
       ["plugin.explain_present_many"] = "In the Timeline '{timeline}' the song lies on {tracks}. Each of these tracks gets its own Subtitle Track, e.g. '{track_name}'. Resolve allows only one active Subtitle Track; the others stay but are disabled.",
       ["plugin.explain_short_absent"] = "Song not in the Timeline '{timeline}' – only the Subtitle in the Media Pool.",
       ["plugin.explain_short_no_timeline"] = "No Timeline open – only the Subtitle in the Media Pool.",
-      ["plugin.explain_short_off"] = "The Timeline stays unchanged, Subtitle in the folder BeatAnalyzer.",
+      ["plugin.explain_short_off"] = "Timeline stays unchanged, Subtitle in the folder BeatAnalyzer.",
       ["plugin.explain_short_present"] = "The Subtitle Track goes under the song ({tracks}).",
       ["plugin.explain_short_tl_markers"] = "Markers also on the clips in the Timeline ({items}).",
       ["plugin.explain_tl_markers"] = "The song's clips in this Timeline ({items}) get the markers as well.",
       ["plugin.json_none"] = "No JSON chosen.",
       ["plugin.md_confirm"] = "I use md_beat_this for non-commercial purposes only (CC BY-NC 4.0)",
-      ["plugin.md_confirm_needed"] = "Tick the licence box to analyse with md_beat_this.",
+      ["plugin.md_confirm_needed"] = "← tick the box",
       ["plugin.md_notice"] = "md_beat_this is licensed under CC BY-NC 4.0 and may only be used for non-commercial purposes, within the terms of the CC BY-NC 4.0 licence: {url}",
       ["plugin.model_beat_this"] = "beat_this (MIT)\nStandard · also commercial",
       ["plugin.model_md"] = "md_beat_this (CC BY-NC 4.0)\nNon-commercial only",
       ["plugin.model_tip"] = "beat_this (CPJKU, MIT): standard, also for commercial work.\nmd_beat_this (Masked Diffusion, CC BY-NC 4.0): non-commercial use only; installed separately (see README).",
+      ["plugin.msg_aborted"] = "Stopped by an error: {message}",
       ["plugin.msg_analysis_error"] = "Analysis failed: {message}. Nothing in the project has changed.",
       ["plugin.msg_bad_format"] = "Unknown format '{format}', expected '{expected}'. Export the file in BeatAnalyzer under Export -> DaVinci Resolve.",
       ["plugin.msg_bin_missing"] = "media pool bin '{bin}' not available",
@@ -114,11 +116,12 @@ local BA = {
       ["plugin.msg_no_clip"] = "No clip found. Select the audio clip in the media pool, or import '{file}' into the media pool.",
       ["plugin.msg_no_markers"] = "The JSON contains no markers.",
       ["plugin.msg_no_project"] = "No project is open.",
-      ["plugin.msg_no_python"] = "Python of BeatAnalyzer not found. Click 'Install in Resolve' in the web app or install BeatAnalyzer again.",
-      ["plugin.msg_no_start"] = "Python did not start ({python}). Install BeatAnalyzer again or click 'Install in Resolve' in the web app.",
+      ["plugin.msg_no_python"] = "Python of BeatAnalyzer not found. Run start.bat and open this window again. If that does not help, run install_and_run.bat.",
+      ["plugin.msg_no_start"] = "Python did not start ({python}). Run start.bat and open this window again. If that does not help, run install_and_run.bat.",
       ["plugin.msg_no_work_dir"] = "Subtitles: cannot create a working folder in {path}",
       ["plugin.msg_not_imported"] = "Resolve did not import {path}",
       ["plugin.msg_not_json"] = "The file is not a BeatAnalyzer marker JSON.",
+      ["plugin.msg_old_left"] = "{n} old BeatAnalyzer markers could not be removed and are still on the clip.",
       ["plugin.msg_other_file"] = "Note: the selected clip is not '{file}' from the JSON.",
       ["plugin.msg_removing"] = "Removing BeatAnalyzer markers …",
       ["plugin.msg_skipped"] = "{n} markers skipped (outside the clip or not accepted by Resolve).",
@@ -130,21 +133,21 @@ local BA = {
       ["plugin.msg_tl_add"] = "Timeline: cannot add a subtitle track.",
       ["plugin.msg_tl_count"] = "Timeline: placed {placed} subtitles, the SRT has {count}.",
       ["plugin.msg_tl_empty"] = "Timeline: no beats in the part of the song that is in the timeline.",
-      ["plugin.msg_tl_import"] = "Timeline: {why}",
       ["plugin.msg_tl_markers"] = "Timeline '{timeline}': {n} markers on {items} clip(s) of the song.",
       ["plugin.msg_tl_none_placed"] = "Timeline: Resolve placed no subtitles.",
-      ["plugin.msg_tl_offset"] = "Timeline: first subtitle at frame {actual}, expected {expected} (difference {diff} frames). Please run resolve/tools/probe_timeline.lua and send the console output.",
+      ["plugin.msg_tl_offset"] = "Timeline: the first subtitle is at frame {actual} instead of {expected} ({diff} frames off). Please move the subtitles on the track by that many frames.",
       ["plugin.msg_tl_ok"] = "Timeline: {n} subtitles on track ST{track} '{name}'{replaced}",
       ["plugin.msg_tl_replaced"] = " (old track replaced)",
       ["plugin.msg_tl_vehicle_left"] = "Timeline: the clip '{clip}' could not be removed from the Media Pool - delete it by hand.",
       ["plugin.msg_tl_write"] = "Timeline: cannot write {path}",
-      ["plugin.note_mp3"] = "MP3: Resolve plays MP3 files about 50 ms later; BeatAnalyzer moves the markers to match.",
+      ["plugin.note_mp3"] = "MP3: Resolve plays some MP3 files slightly late; BeatAnalyzer corrects this during the analysis.",
       ["plugin.note_mp3_json"] = "MP3: the markers are set {ms} ms later (Resolve plays MP3 files that much later).",
       ["plugin.note_mp3_json_zero"] = "MP3: no correction needed (the file has no encoder delay; Resolve plays it on time).",
       ["plugin.reason_analyzer_failed"] = "the analyzer could not be loaded",
       ["plugin.reason_inference_failed"] = "analysis with beat_this failed",
       ["plugin.reason_md_not_installed"] = "md_beat_this not installed",
       ["plugin.reason_model_load_failed"] = "beat_this model could not be loaded",
+      ["plugin.reason_no_server"] = "without the server, rough only",
       ["plugin.reason_not_installed"] = "beat_this not installed",
       ["plugin.remove_confirm"] = "Remove from '{song}': {markers} BeatAnalyzer markers, {tracks} Subtitle Track(s) in the open Timeline, {srt} Subtitle clip(s) in the folder BeatAnalyzer? Markers set by hand stay.",
       ["plugin.remove_done"] = "Removed: {markers} markers, {tracks} Subtitle Track(s), {srt} Subtitle clip(s).",
@@ -154,29 +157,22 @@ local BA = {
       ["plugin.smooth_label"] = "Smoothing",
       ["plugin.smooth_off"] = "off",
       ["plugin.smooth_tip"] = "0 % = off: bars as beat_this hears them.\nMore % = a more even grid.\n100 % = fully smoothed; starts anew only where the '1' is clearly elsewhere.\nThe beats never change.\nRubato, free jazz, no fixed metre: use 0 %.",
-      ["plugin.step_analysis"] = "Analysis of '{clip}'",
-      ["plugin.step_analysis_hint"] = "Cancel works only now. Up to here nothing in the project has changed.",
       ["plugin.step_analyze"] = "detecting beats",
-      ["plugin.step_bin"] = "Folder BeatAnalyzer in the Media Pool, Subtitle '{srt}'",
-      ["plugin.step_markers"] = "Markers on the clip '{clip}' in the Media Pool",
-      ["plugin.step_markers_hint"] = "Resolve sets every marker on its own, this takes a while.",
       ["plugin.step_model"] = "loading the model",
-      ["plugin.step_track"] = "Subtitle Track '{track}' in '{timeline}'",
       ["plugin.step_write"] = "writing the result",
       ["plugin.task_analyze"] = "Analysing the track",
+      ["plugin.task_clear"] = "Removing the old markers",
       ["plugin.task_markers"] = "Setting markers",
       ["plugin.task_subtitle"] = "Creating the Subtitle",
       ["plugin.task_track"] = "Subtitle Track in the Timeline",
       ["plugin.tasks_title"] = "Tasks",
       ["plugin.title"] = "BeatAnalyzer {version}",
-      ["plugin.wait"] = "Please wait – the window closes only at the end.",
       ["plugin.wait_short"] = "Please wait …",
       ["plugin.warn_length"] = "The clip's duration ({clip}) differs from the analysed file ({json}).",
-      ["plugin.warn_mp3"] = "MP3: Resolve plays MP3 files about 50 ms later than BeatAnalyzer analyses them. This JSON has no correction (older JSON or analysed in the browser): the markers lie that much before the beat. Analyse again with the server or use the song as WAV or FLAC.",
+      ["plugin.warn_mp3"] = "MP3: This JSON has no correction (older JSON or analysed in the browser). Resolve plays some MP3 files slightly late; the markers then lie slightly before the beat. Analyse again with the server or use the song as WAV or FLAC.",
       ["plugin.warn_other_file"] = "The selected clip is not '{file}' from the JSON.",
       ["plugin.way_analyze"] = "Analyse the selected clip",
       ["plugin.way_json"] = "Load JSON",
-      ["plugin.work_title"] = "What happens now:",
     },
   },
 }
@@ -909,15 +905,52 @@ function M.analysis_target(media_pool)
   return clips[1], nil
 end
 
-local function remove_own_markers(clip)
-  local removed = 0
-  for _ = 1, 100000 do
-    if not api(clip, "DeleteMarkerByCustomData", MARKER_TAG) then
-      break
+-- Media pool clips and timeline clips in one list.
+local function joined(clips, items)
+  local out = {}
+  for _, list in ipairs({ clips, items }) do
+    for _, x in ipairs(list) do
+      out[#out + 1] = x
     end
-    removed = removed + 1
   end
-  return removed
+  return out
+end
+
+-- Deletes the own markers of clips and timeline clips in portions: one step makes at most M.DELETE_CHUNK calls, so
+-- the window stays alive. Markers set by hand stay (deleting by colour would hit them too).
+local function marker_cleaner(items)
+  local c = { total = 0, deleted = 0 }
+  local list = {}
+  for _, item in ipairs(items) do
+    local n = 0
+    for _, m in pairs(api(item, "GetMarkers") or {}) do
+      if type(m) == "table" and m.customData == MARKER_TAG then
+        n = n + 1
+      end
+    end
+    if n > 0 then
+      list[#list + 1] = { item = item, left = n }
+      c.total = c.total + n
+    end
+  end
+  local i = 1
+  function c.step()
+    local calls = 0
+    while calls < M.DELETE_CHUNK and list[i] do
+      calls = calls + 1
+      if api(list[i].item, "DeleteMarkerByCustomData", MARKER_TAG) then
+        c.deleted = c.deleted + 1
+        list[i].left = list[i].left - 1
+      else
+        list[i].left = 0   -- refused: do not ask again
+      end
+      if list[i].left == 0 then
+        i = i + 1
+      end
+    end
+    return list[i] == nil
+  end
+  return c
 end
 
 -- Put the markers on one media pool clip. Returns added, skipped, removed.
@@ -939,13 +972,16 @@ end
 -- Colour of a marker by its beat in the bar: downbeat, beat 2-4, all others; nil = no marker.
 -- An unknown colour falls back to the default of that slot. Cue marks and section changes from the web app have
 -- their own colours (adjustable in the window, test 0.6.0) and are set also when their beat slot is "no marker";
--- with "no marker" for cue / section they keep the colour of their beat.
+-- with "no marker" for cue / section they keep the colour of their beat. Both on one beat: the cue colour, because the
+-- cue mark was set by hand; the name has both.
+local function has_section(m)
+  return m.section == "up" or m.section == "down" or m.section == "change"
+end
+
 function M.marker_color(m, colors)
-  local own = tonumber(m.cue) and "cue"
-    or ((m.section == "up" or m.section == "down" or m.section == "change") and "section") or nil
-  if own then
+  for _, own in ipairs({ tonumber(m.cue) and "cue" or false, has_section(m) and "section" or false }) do
     local c = colors and colors[own]
-    if c ~= M.NO_MARKER then
+    if own and c ~= M.NO_MARKER then
       return COLOR_OK[c] and c or M.DEFAULT_COLORS[own]
     end
   end
@@ -1078,20 +1114,22 @@ M.build_srt = build_srt
 
 -- Name of a marker: "Bar 24" on a downbeat, "24.2" on other beats; cue marks and section changes from the web
 -- app put their own label in front, e.g. "Cue 2 – Bar 33" or "Section B ▲ +6 dB – Bar 33" (B: the letter of the
--- part in the song structure; older JSON without a letter gives "Section ▲ +6 dB – Bar 33").
+-- part in the song structure; older JSON without a letter gives "Section ▲ +6 dB – Bar 33"). Resolve allows one marker
+-- per frame, so a beat with both gets both: "Cue 1 · Section B ▲ +6 dB – Bar 33".
 function M.marker_name(m)
   local name = m.type == "downbeat" and T("output.marker_downbeat", { bar = tonumber(m.bar) or 0 })
     or string.format("%d.%d", tonumber(m.bar) or 0, tonumber(m.beat) or 0)
+  local labels = {}
   if tonumber(m.cue) then
-    return T("output.marker_cue", { n = math.floor(tonumber(m.cue)) }) .. " – " .. name
-  elseif m.section == "up" or m.section == "down" or m.section == "change" then
+    labels[1] = T("output.marker_cue", { n = math.floor(tonumber(m.cue)) })
+  end
+  if has_section(m) then
     local d = tonumber(m.sectionDelta) or 0
     local db = (d > 0 and "+" or (d < 0 and "−" or "")) .. string.format("%d", math.floor(math.abs(d) + 0.5))
     local label = type(m.sectionLabel) == "string" and m.sectionLabel or ""
-    local text = T("output.marker_section_" .. m.section, { db = db, label = label }):gsub("%s+", " ")
-    return text .. " – " .. name
+    labels[#labels + 1] = (T("output.marker_section_" .. m.section, { db = db, label = label }):gsub("%s+", " "))
   end
-  return name
+  return #labels > 0 and (table.concat(labels, " · ") .. " – " .. name) or name
 end
 
 -- Note of a marker: the same parts as its subtitle, e.g. "Takt 24 – Beat 2 | 106,860 s | 120,0 BPM | Confidence 75 %".
@@ -1320,6 +1358,7 @@ local function place_track(media_pool, tl, prep, replaced, fps, tl_start)
     local deleted_clip = api(media_pool, "DeleteClips", { srt_item })
     remove_file(srt_file)
     if not deleted_clip then
+      prep.ok = false
       msg = msg .. "\n" .. T("plugin.msg_tl_vehicle_left", { clip = srt_name })
     end
     return msg
@@ -1343,6 +1382,7 @@ local function place_track(media_pool, tl, prep, replaced, fps, tl_start)
   end
   api(tl, "SetTrackName", "subtitle", target, track_name)
 
+  prep.ok = placed == count   -- false = the result box gets amber
   local msg = T("plugin.msg_tl_ok", { n = placed, track = target, name = track_name,
                                      replaced = replaced and T("plugin.msg_tl_replaced") or "" })
   if placed ~= count then
@@ -1358,6 +1398,7 @@ local function place_track(media_pool, tl, prep, replaced, fps, tl_start)
   local expected = tl_start + round(first * fps)
   log(string.format("Timeline: first subtitle at frame %s, expected %d", tostring(actual), expected))
   if actual and math.abs(actual - expected) > 1 then
+    prep.ok = false
     msg = msg .. "\n" .. T("plugin.msg_tl_offset", { actual = actual, expected = expected, diff = actual - expected })
   end
   return drop_vehicle(msg)
@@ -1365,7 +1406,7 @@ end
 
 -- Subtitles under the song in the open timeline: one track per audio track with the song (user: one per track),
 -- each with all uses of the song on that track, only their visible parts. Returns the result lines, or nil when
--- the song is not on an audio track of the timeline.
+-- the song is not on an audio track of the timeline. Third value: true when something is missing.
 local function place_in_timeline(media_pool, tl, data, clips, dir, base)
   local groups = song_tracks(tl, clips)
   if #groups == 0 then
@@ -1374,7 +1415,7 @@ local function place_in_timeline(media_pool, tl, data, clips, dir, base)
   end
   local fps = exact_fps(parse_fps(api(tl, "GetSetting", "timelineFrameRate")) or 25)
   local tl_start = tonumber(api(tl, "GetStartFrame")) or 0
-  local lines, kept, preps = {}, false, {}
+  local lines, kept, warn, preps = {}, false, false, {}
   for _, g in ipairs(groups) do
     local segments = {}
     for _, item in ipairs(g.items) do
@@ -1393,10 +1434,11 @@ local function place_in_timeline(media_pool, tl, data, clips, dir, base)
     else
       lines[#lines + 1] = line
       kept = kept or k == true
+      warn = true
     end
   end
   if #preps == 0 then   -- nothing new to place: the tracks of the last run stay as they are
-    return table.concat(lines, "\n"), kept
+    return table.concat(lines, "\n"), kept, warn
   end
   -- The old tracks go before the import: Resolve may refuse to delete a clip that a timeline still uses, so the
   -- clip of the last run can only be replaced once its track is gone. Only now, when the new files exist.
@@ -1405,8 +1447,9 @@ local function place_in_timeline(media_pool, tl, data, clips, dir, base)
     local line, k = place_track(media_pool, tl, prep, replaced, fps, tl_start)
     lines[#lines + 1] = line
     kept = kept or k == true
+    warn = warn or not prep.ok
   end
-  return table.concat(lines, "\n"), kept
+  return table.concat(lines, "\n"), kept, warn
 end
 M.place_in_timeline = place_in_timeline
 
@@ -1418,21 +1461,9 @@ M.place_in_timeline = place_in_timeline
 local function removal_targets(clips, tl)
   local song = tostring(api(clips[1], "GetClipProperty", "File Name") or api(clips[1], "GetName") or "")
   song = song:gsub("%.[^%.]*$", "")
-  local t = { song = song, markers = 0, tracks = 0, srt_clips = 0, srt_items = {} }
-  for _, clip in ipairs(clips) do
-    for _, m in pairs(api(clip, "GetMarkers") or {}) do
-      if type(m) == "table" and m.customData == MARKER_TAG then
-        t.markers = t.markers + 1
-      end
-    end
-  end
-  for _, item in ipairs(M.timeline_items(tl, clips)) do
-    for _, m in pairs(api(item, "GetMarkers") or {}) do
-      if type(m) == "table" and m.customData == MARKER_TAG then
-        t.markers = t.markers + 1
-      end
-    end
-  end
+  local t = { song = song, tracks = 0, srt_clips = 0, srt_items = {} }
+  t.cleaner = marker_cleaner(joined(clips, M.timeline_items(tl, clips)))
+  t.markers = t.cleaner.total
   if tl then
     local n = tonumber(api(tl, "GetTrackCount", "subtitle")) or 0
     for i = 1, n do
@@ -1466,25 +1497,34 @@ function M.removal(clips, tl)
   return t
 end
 
--- Delete it; markers set by hand stay.
-function M.remove(clips, tl)
+-- Delete it in steps, markers set by hand stay. r.step() is true when all is done; then r has the numbers and r.text.
+function M.start_removal(clips, tl)
   local t = removal_targets(clips, tl)
-  local done = { markers = 0, tracks = 0, srt_clips = 0 }
-  for _, clip in ipairs(clips) do
-    done.markers = done.markers + remove_own_markers(clip)
+  local r = { cleaner = t.cleaner, markers = 0, tracks = 0, srt_clips = 0 }
+  function r.step()
+    if not r.cleaner.step() then
+      return false
+    end
+    r.markers = r.cleaner.deleted
+    if tl then
+      r.tracks = delete_song_tracks(tl, t.song)
+    end
+    if #t.srt_items > 0 and api(t.media_pool, "DeleteClips", t.srt_items) then
+      r.srt_clips = #t.srt_items
+    end
+    r.warn = r.markers < t.markers or r.tracks < t.tracks or r.srt_clips < t.srt_clips
+    r.text = T("plugin.remove_done", { markers = r.markers, tracks = r.tracks, srt = r.srt_clips })
+    log(r.text)
+    return true
   end
-  for _, item in ipairs(M.timeline_items(tl, clips)) do
-    done.markers = done.markers + remove_own_markers(item)
+  return r
+end
+
+function M.remove(clips, tl)
+  local r = M.start_removal(clips, tl)
+  while not r.step() do
   end
-  if tl then
-    done.tracks = delete_song_tracks(tl, t.song)
-  end
-  if #t.srt_items > 0 and api(t.media_pool, "DeleteClips", t.srt_items) then
-    done.srt_clips = #t.srt_items
-  end
-  done.text = T("plugin.remove_done", { markers = done.markers, tracks = done.tracks, srt = done.srt_clips })
-  log(done.text)
-  return done
+  return r
 end
 
 -- ─── Selection ───────────────────────────────────────────────────────────────
@@ -1691,6 +1731,7 @@ end
 -- part (at most CHUNK markers), so the window stays responsive. M.apply() runs all steps at once.
 
 M.CHUNK = 20
+M.DELETE_CHUNK = 50
 
 local Job = {}
 Job.__index = Job
@@ -1724,7 +1765,7 @@ function M.start(path, opts)
 
   local job = setmetatable({
     path = path, opts = opts, data = data, markers = markers, project = project, media_pool = media_pool,
-    file_name = file_name, clips = clips, how = how, phase = "markers", marked = 0, total = 0, mp3_shift = shift,
+    file_name = file_name, clips = clips, how = how, marked = 0, total = 0, mp3_shift = shift,
     clip_index = 1, marker_index = 1, added = 0, skipped = 0, names = {},
     fallback_fps = parse_fps(api(project, "GetSetting", "timelineFrameRate")) or 25,
   }, Job)
@@ -1753,13 +1794,19 @@ function M.start(path, opts)
   job.tl_name = marker_tl and tostring(api(marker_tl, "GetName") or "?") or nil
   job.tl_fps = exact_fps(parse_fps(marker_tl and api(marker_tl, "GetSetting", "timelineFrameRate"))
                          or job.fallback_fps)
-  job.tl_index, job.tl_marker_index, job.tl_added = 1, 1, 0
-  job.total = job.total + (#clips > 0 and job.total / #clips or 0) * #job.tl_items
+  job.tl_index, job.tl_marker_index, job.tl_added, job.tl_skipped = 1, 1, 0, 0
+  job.tl_beats = {}
+  for i, item in ipairs(job.tl_items) do
+    job.tl_beats[i] = job:visible_beats(item)
+    job.total = job.total + #job.tl_beats[i]
+  end
+  job.cleaner = marker_cleaner(joined(clips, job.tl_items))   -- markers of the last run go first
+  job.phase = job.cleaner.total > 0 and "clear" or "markers"
   job.step = function() return Job.step(job) end   -- works as job:step() and as job.step() (tests)
   return job, nil
 end
 
--- Up to CHUNK markers; the first step on a clip removes the markers of the last run.
+-- Up to CHUNK markers.
 function Job:mark_some()
   local budget = M.CHUNK
   while budget > 0 and self.clip_index <= #self.clips do
@@ -1768,7 +1815,7 @@ function Job:mark_some()
       self.cur = {
         fps = exact_fps(parse_fps(api(clip, "GetClipProperty", "FPS")) or self.fallback_fps),
         frames = tonumber(api(clip, "GetClipProperty", "Frames")),
-        removed = remove_own_markers(clip), added = 0, skipped = 0,
+        added = 0, skipped = 0,
       }
     end
     local c = self.cur
@@ -1794,8 +1841,8 @@ function Job:mark_some()
       end
     end
     if self.marker_index > #self.markers then
-      log(string.format("%s: %d markers added, %d skipped, %d old removed (%.3f fps)",
-          tostring(api(clip, "GetName") or "?"), c.added, c.skipped, c.removed, c.fps))
+      log(string.format("%s: %d markers added, %d skipped (%.3f fps)",
+          tostring(api(clip, "GetName") or "?"), c.added, c.skipped, c.fps))
       self.added, self.skipped = self.added + c.added, self.skipped + c.skipped
       self.names[#self.names + 1] = tostring(api(clip, "GetName") or "?")
       self.clip_index, self.marker_index = self.clip_index + 1, 1
@@ -1809,6 +1856,10 @@ function Job:mark_some()
     if self.skipped > 0 then
       msg = msg .. "\n" .. T("plugin.msg_skipped", { n = self.skipped })
     end
+    local old_left = self.cleaner.total - self.cleaner.deleted
+    if old_left > 0 then
+      msg = msg .. "\n" .. T("plugin.msg_old_left", { n = old_left })
+    end
     if self.how == "selection" and self.file_name ~= "" then
       for _, clip in ipairs(self.clips) do
         if tostring(api(clip, "GetClipProperty", "File Name") or "") ~= self.file_name then
@@ -1818,53 +1869,62 @@ function Job:mark_some()
       end
     end
     self.msg = msg
+    self.warn = self.added == 0 or self.skipped > 0 or old_left > 0   -- the result box gets amber
     self.phase = #self.tl_items > 0 and "tl_markers" or "subtitles"
   end
 end
 
--- Markers on the song's clips in the timeline, up to CHUNK per step. Frames count from the start of the
--- timeline clip; a clip trimmed at the start (left offset) shows only the beats of its visible part.
+-- The beats of a timeline clip that get a marker: { { marker, frame, color }, ... }. Resolve counts the markers of a
+-- timeline clip from the start of the source file (test 0.1.7: subtracting the left offset shifted them on a trimmed
+-- clip); only the visible part gets markers.
+function Job:visible_beats(item)
+  local left = tonumber(api(item, "GetLeftOffset")) or 0
+  local duration = tonumber(api(item, "GetDuration"))
+  local beats = {}
+  for _, m in ipairs(self.markers) do
+    local color = M.marker_color(m, self.opts.colors)
+    local frame = round((tonumber(m.time) or -1) * self.tl_fps)
+    if color and frame >= left and (not duration or frame < left + duration) then
+      beats[#beats + 1] = { marker = m, frame = frame, color = color }
+    end
+  end
+  log(string.format("Timeline clip: left offset %s, duration %s frames, %d beats", tostring(left), tostring(duration),
+      #beats))
+  return beats
+end
+
+-- Markers on the song's clips in the timeline, up to CHUNK per step.
 function Job:mark_timeline()
   local budget = M.CHUNK
   while budget > 0 and self.tl_index <= #self.tl_items do
-    local item = self.tl_items[self.tl_index]
+    local item, beats = self.tl_items[self.tl_index], self.tl_beats[self.tl_index]
     if self.tl_marker_index == 1 then
-      self.tl_cur = {
-        left = tonumber(api(item, "GetLeftOffset")) or 0,
-        duration = tonumber(api(item, "GetDuration")),
-        removed = remove_own_markers(item),
-      }
-      log(string.format("Timeline clip %d: left offset %s, duration %s frames", self.tl_index,
-          tostring(self.tl_cur.left), tostring(self.tl_cur.duration)))
+      self.tl_noted = false
     end
-    local c = self.tl_cur
-    while budget > 0 and self.tl_marker_index <= #self.markers do
-      local m = self.markers[self.tl_marker_index]
+    while budget > 0 and self.tl_marker_index <= #beats do
+      local b = beats[self.tl_marker_index]
       self.tl_marker_index = self.tl_marker_index + 1
-      local color = M.marker_color(m, self.opts.colors)
-      if color then
-        budget = budget - 1
-        self.marked = self.marked + 1
-        -- Resolve counts the markers of a timeline clip from the start of the source file (test 0.1.7: subtracting
-        -- the left offset shifted them on a trimmed clip); only the visible part gets markers
-        local frame = round((tonumber(m.time) or -1) * self.tl_fps)
-        if frame >= c.left and (not c.duration or frame < c.left + c.duration) then
-          local name = M.marker_name(m)
-          local note = M.marker_note(m, not c.noted and self.data or nil)   -- first marker: "BeatAnalyzer x.y.z"
-          if api(item, "AddMarker", frame, color, name, note, 1, MARKER_TAG) then
-            c.noted = true
-            self.tl_added = self.tl_added + 1
-          end
-        end
+      budget = budget - 1
+      self.marked = self.marked + 1
+      local note = M.marker_note(b.marker, not self.tl_noted and self.data or nil)   -- first marker: "BeatAnalyzer x.y.z"
+      if api(item, "AddMarker", b.frame, b.color, M.marker_name(b.marker), note, 1, MARKER_TAG) then
+        self.tl_noted = true
+        self.tl_added = self.tl_added + 1
+      else
+        self.tl_skipped = self.tl_skipped + 1
       end
     end
-    if self.tl_marker_index > #self.markers then
+    if self.tl_marker_index > #beats then
       self.tl_index, self.tl_marker_index = self.tl_index + 1, 1
     end
   end
   if self.tl_index > #self.tl_items then
     self.msg = self.msg .. "\n" .. T("plugin.msg_tl_markers", { n = self.tl_added, items = #self.tl_items,
                                                                 timeline = self.tl_name or "?" })
+    if self.tl_skipped > 0 then
+      self.msg = self.msg .. "\n" .. T("plugin.msg_skipped", { n = self.tl_skipped })
+      self.warn = true
+    end
     self.phase = "subtitles"
   end
 end
@@ -1874,6 +1934,7 @@ end
 function Job:subtitles()
   self.dir = self.opts.work_dir or M.work_dir()
   self.keep = false
+  local imported = false
   local srt_file = srt_path(self.dir or "", self.file_name, self.path)
   if not self.dir then
     self.msg = self.msg .. "\n" .. T("plugin.msg_no_work_dir", { path = work_base() })
@@ -1882,6 +1943,7 @@ function Job:subtitles()
   else
     local item, ierr = import_subtitles(self.media_pool, srt_file, self.srt_name)
     if item then
+      imported = true
       self.msg = self.msg .. "\n" .. T("plugin.msg_srt_ok", { srt = self.srt_name, bin = BIN_NAME })
       remove_file(srt_file)
     else
@@ -1889,6 +1951,7 @@ function Job:subtitles()
       self.keep = true
     end
   end
+  self.warn = self.warn or not imported
   self.phase = "timeline"
 end
 
@@ -1898,11 +1961,12 @@ function Job:timeline_step()
   if tl and self.dir then
     local before = api(self.project, "GetCurrentTimeline")
     api(self.project, "SetCurrentTimeline", tl)
-    local line, kept = place_in_timeline(self.media_pool, tl, self.data, self.clips, self.dir, self.base)
+    local line, kept, warn = place_in_timeline(self.media_pool, tl, self.data, self.clips, self.dir, self.base)
     if line then
       self.msg = self.msg .. "\n" .. line
     end
     self.keep = self.keep or kept == true
+    self.warn = self.warn or warn == true
     if before and before ~= tl then   -- the user had opened another timeline meanwhile: show it again
       api(self.project, "SetCurrentTimeline", before)
     end
@@ -1916,7 +1980,12 @@ end
 
 -- One step; true when the job is done.
 function Job:step()
-  if self.phase == "markers" then
+  if self.phase == "clear" then
+    if self.cleaner.step() then
+      log(string.format("%d old markers removed", self.cleaner.deleted))
+      self.phase = "markers"
+    end
+  elseif self.phase == "markers" then
     self:mark_some()
   elseif self.phase == "tl_markers" then
     self:mark_timeline()
@@ -2018,6 +2087,7 @@ local TICK_MS = 50
 local WIN_MIN = { 660, 360 }
 local WIN_HEIGHT = 440
 local LINE_PX, CHAR_PX = 19, 8
+local EXPLAIN_PX = 5.55   -- measured per character in the explanation (Open Sans 12 px): 110 characters in one line
 local REFRESH_TICKS = 20
 local LABEL_WIDTH = 86
 
@@ -2084,8 +2154,8 @@ end
 local MODEL_BT_ACTIVE_CSS = tile_css(C.cyanTint, C.slate100, C.cyan500, 2, nil, true)
 local MODEL_MD_ACTIVE_CSS = tile_css(C.amberTint, C.slate100, C.amber500, 2, nil, true)
 local MODEL_IDLE_CSS = tile_css(C.slate900, C.slate400, C.slate700, 1, C.slate800, false)
-local MODEL_MUTED_SELECTED_CSS = tile_css(C.slate800, C.slate400, C.slate600, 1, nil, false)
-local MODEL_MUTED_IDLE_CSS = tile_css(C.slate900, C.slate600, C.slate800, 1, nil, false)
+local MODEL_MUTED_SELECTED_CSS = tile_css(C.slate800, C.slate300, C.slate600, 1, nil, false)
+local MODEL_MUTED_IDLE_CSS = tile_css(C.slate900, C.slate400, C.slate800, 1, nil, false)
 
 local function tab_css(sel_bg, sel_fg, sel_border, fg)
   return "QTabBar { font-size: 12px; } QTabBar::tab { background-color: " .. C.slate900 .. "; color: " .. fg
@@ -2098,7 +2168,8 @@ end
 -- the two ways (web app: chosen tab bg-cyan-950, text-cyan-300, border-cyan-800). Not bold: Qt sizes a tab for
 -- the normal font, so bold text was cut off ("usgewählten Clip analysierei", Resolve test 0.2.14).
 local TAB_ACTIVE_CSS = tab_css(C.cyan950, C.cyan300, C.cyan800, C.slate400)
-local TAB_MUTED_CSS = tab_css(C.slate800, C.slate400, C.slate700, C.slate600)
+-- locked: no cyan or amber, but still readable (at least 4.5:1; slate-600 on slate-900 had 2.4:1)
+local TAB_MUTED_CSS = tab_css(C.slate800, C.slate300, C.slate700, C.slate400)
 
 local SECTION_HDR_CSS = "background-color: " .. C.slate800 .. "; border-top: 1px solid " .. C.slate700
   .. "; border-bottom: 1px solid " .. C.slate800 .. "; padding: 4px 8px; color: " .. C.slate300
@@ -2131,12 +2202,13 @@ local function color_index(color)
   return #M.MARKER_COLORS   -- the last entry: no marker
 end
 
+-- The tooltip of a widget inherits its StyleSheet: own colours, else it would be text on the colour of the swatch.
+local SWATCH_TIP_CSS = " QToolTip { background-color: " .. C.slate800 .. "; color: " .. C.slate200
+  .. "; border: 1px solid " .. C.slate600 .. "; }"
 local function swatch_style(color)
   local hex = SWATCH_HEX[color]
-  if hex then
-    return "background-color: " .. hex .. "; border: 1px solid " .. C.slate600 .. "; border-radius: 2px;"
-  end
-  return "background-color: " .. C.slate800 .. "; border: 1px dashed " .. C.slate600 .. "; border-radius: 2px;"
+  return "* { background-color: " .. (hex or C.slate800) .. "; border: 1px " .. (hex and "solid " or "dashed ")
+    .. C.slate600 .. "; border-radius: 2px; }" .. SWATCH_TIP_CSS
 end
 
 function M.main()
@@ -2149,7 +2221,8 @@ function M.main()
   local ui = fu.UIManager
   local disp = bmd.UIDispatcher(ui)
   local settings = M.load_settings()
-  local S = { state = "select", ticks = 0, ok_ready = false, way_idx = settings.way == "json" and 1 or 0,
+  -- failed: "path|model" -> error text of every analysis that failed in this window (locked, Resolve test 0.2.2)
+  local S = { state = "select", ticks = 0, failed = {}, ok_ready = false, way_idx = settings.way == "json" and 1 or 0,
               model = (settings.model == "md_beat_this") and "md_beat_this" or "beat_this" }
 
   local BTN_ANALYZE = T("plugin.btn_analyze")
@@ -2220,8 +2293,12 @@ function M.main()
                  Weight = 0, MinimumSize = { 0, 48 }, MaximumSize = { 9999, 48 }, Hidden = true,
                  Alignment = { AlignVCenter = true, AlignLeft = true },
                  StyleSheet = LICENCE_CSS }),
-      ui:CheckBox({ ID = "MdConfirm", Text = T("plugin.md_confirm"), Checked = false, Weight = 0,
-                    MinimumSize = { 0, 24 }, Hidden = true }),
+      ui:HGroup({ Weight = 0, Spacing = 8,
+        ui:CheckBox({ ID = "MdConfirm", Text = T("plugin.md_confirm"), Checked = false, Weight = 0,
+                      MinimumSize = { 0, 24 }, Hidden = true }),
+        -- short on purpose: a wider row would make the window wider
+        ui:Label({ ID = "MdHint", Text = T("plugin.md_confirm_needed"), Weight = 1, Hidden = true,
+                   StyleSheet = "color: " .. C.amber400 .. "; font-weight: bold;" }) }),
 
       ui:HGroup({ Weight = 0, Spacing = 8,
         ui:Label({ ID = "SmoothLabel", Text = T("plugin.smooth_label"), Weight = 0,
@@ -2252,7 +2329,7 @@ function M.main()
       section_header("SecOutput", SEC_OUTPUT),
 
       ui:CheckBox({ ID = "Timeline", Text = T("plugin.check_timeline"), Checked = settings.timeline, Weight = 0 }),
-      ui:Label({ ID = "Explain", Text = "", WordWrap = true, Weight = 0, MinimumSize = { 0, 34 },
+      ui:Label({ ID = "Explain", Text = "", WordWrap = true, Weight = 0, MinimumSize = { 0, 28 },
                  StyleSheet = LABEL_CSS }),
       h_divider("OutputDivider"),
       ui:HGroup({ Weight = 0, Spacing = 8,
@@ -2303,6 +2380,7 @@ function M.main()
         ui:HGap(0, 1),
         ui:Button({ ID = "Cancel", Text = T("plugin.btn_cancel"), Weight = 0, Hidden = true,
                     StyleSheet = NEUTRAL_BTN_CSS }),
+        ui:Button({ ID = "Next", Text = T("plugin.btn_next"), Weight = 0, Hidden = true, StyleSheet = NEUTRAL_BTN_CSS }),
         ui:Button({ ID = "Close", Text = T("plugin.btn_close"), Weight = 0, StyleSheet = NEUTRAL_BTN_CSS }),
         ui:Button({ ID = "OK", Text = BTN_ANALYZE, Weight = 0, Enabled = false, StyleSheet = DISABLED_BTN_CSS }) }) }))
   local itm = win:GetItems()
@@ -2361,14 +2439,17 @@ function M.main()
     pcall(function() win:RecalcLayout() end)
     S.relayout = true
   end
-  -- kind: nil = tasks and messages, "done" = green, "error" = red, "ask" = amber (question before removing)
+  local selection_key
+  -- kind: nil = tasks and messages, "done" = green, "error" = red, "warn" = amber (something is missing),
+  -- "ask" = amber (question before removing)
   local function status(text, kind)
     local t = tostring(text or "")
     local empty = (t == "")
     set("Status", "Text", t)
     set("Status", "StyleSheet", kind == "done" and DONE_CSS or kind == "error" and ERROR_CSS
-      or kind == "ask" and LICENCE_CSS or STATUS_CSS)
+      or (kind == "ask" or kind == "warn") and LICENCE_CSS or STATUS_CSS)
     set("Status", "Hidden", empty)
+    S.msg_key = S.state == "select" and not empty and selection_key() or nil
     if not empty then
       fit_box("Status", t, 1, 6.5, 16)
     end
@@ -2404,6 +2485,8 @@ function M.main()
       local css = swatch_style(colors[slot])
       set(id .. "Swatch", "StyleSheet", css)
       set(id .. "Mini", "StyleSheet", css)
+      local name = colors[slot] == M.NO_MARKER and T("plugin.color_none") or colors[slot]
+      set(id .. "Mini", "ToolTip", tostring(get(id .. "Label", "Text")) .. ": " .. name)
     end
   end
 
@@ -2444,6 +2527,13 @@ function M.main()
   local function model_value()
     return S.model == "md_beat_this" and "md_beat_this" or "beat_this"
   end
+  -- What a message in the selection belongs to: way, model or JSON, and clip. Nothing selected: the last clip counts.
+  selection_key = function()
+    if S.info and S.info.ok then
+      S.last_clip = tostring(S.info.clip_text) .. "|" .. tostring(S.info.path)
+    end
+    return (analyze_way() and model_value() or "json|" .. tostring(S.json)) .. "|" .. tostring(S.last_clip)
+  end
   -- md_beat_this may only analyse once its licence box is ticked
   local function model_ok()
     return model_value() ~= "md_beat_this" or get("MdConfirm", "Checked") == true
@@ -2467,6 +2557,8 @@ function M.main()
   -- selector for buttons, so every button gets its own StyleSheet.
   local function sync_buttons()
     sync_model_buttons()
+    set("Next", "Hidden", S.state ~= "result")
+    set("Close", "Default", S.state == "result")   -- Enter ends the window only when the work is done
     if S.state ~= "select" then
       set("OK", "Enabled", false)   -- hidden outside "select"; also locked, so it can never start twice
     end
@@ -2552,7 +2644,6 @@ function M.main()
       set("Close", "Enabled", true)
       set("Close", "Text", T("plugin.btn_ok"))
       set("Close", "StyleSheet", PRIMARY_BTN_CSS)
-      set("Close", "Default", true)
     end
   end
 
@@ -2567,6 +2658,7 @@ function M.main()
     set("ModelMd", "Hidden", not a)
     set("MdNotice", "Hidden", not md)
     set("MdConfirm", "Hidden", not md)
+    set("MdHint", "Hidden", not md or model_ok())
     if md then
       fit_box("MdNotice", get("MdNotice", "Text"), 2, 6, 14)
     end
@@ -2633,15 +2725,9 @@ function M.main()
     show_way()
     if analyze_way() then
       S.info = analysis_info()
-      -- the hint for md_beat_this goes in at once: setting one line and then two every second made the window
-      -- lay itself out twice per refresh (it twitched, Resolve test 0.2.1)
       local clip_text = S.info.ok and S.info.clip_text or (S.info.error or "")
-      if S.info.ok and not model_ok() then
-        clip_text = clip_text .. "\n" .. T("plugin.md_confirm_needed")
-      end
       set("ClipInfo", "Text", clip_text)
-      set("ClipInfo", "StyleSheet", (S.info.ok and model_ok())
-        and CLIP_OK_CSS or CLIP_BAD_CSS)
+      set("ClipInfo", "StyleSheet", S.info.ok and CLIP_OK_CSS or CLIP_BAD_CSS)
       fit("ClipInfo", clip_text, 1, 120)
       local mp3 = S.info.ok and M.is_mp3(S.info.path)
       set_alert(mp3 and { T("plugin.note_mp3") } or {}, false)
@@ -2651,7 +2737,7 @@ function M.main()
       local explain, explain_tip = M.explanation(get("Timeline", "Checked"), S.tinfo, S.info.song)
       set("Explain", "Text", explain)
       set("Explain", "ToolTip", explain_tip)
-      fit("Explain", explain, 2)
+      fit_box("Explain", explain, 1, EXPLAIN_PX, 10)
       relayout()
     elseif S.json then
       S.info = M.prepare(S.json)
@@ -2680,7 +2766,7 @@ function M.main()
       local explain, explain_tip = M.explanation(get("Timeline", "Checked"), S.tinfo, S.info.song)
       set("Explain", "Text", explain)
       set("Explain", "ToolTip", explain_tip)
-      fit("Explain", explain, 2)
+      fit_box("Explain", explain, 1, EXPLAIN_PX, 10)
       relayout()
     else
       S.info = nil
@@ -2695,17 +2781,24 @@ function M.main()
       local explain, explain_tip = M.explanation(get("Timeline", "Checked"), S.tinfo, "")
       set("Explain", "Text", explain)
       set("Explain", "ToolTip", explain_tip)
-      fit("Explain", explain, 2)
+      fit_box("Explain", explain, 1, EXPLAIN_PX, 10)
       relayout()
     end
     local ok = S.info ~= nil and S.info.ok == true
     if analyze_way() and not model_ok() then
       ok = false
     end
-    if analyze_way() and ok and S.failed and S.failed.path == S.info.path and S.failed.model == model_value() then
-      ok = false   -- this file failed with this model: only Close, another clip or another model (Resolve test 0.2.2)
+    -- this file failed with this model: only Close, another clip or another model (Resolve test 0.2.2)
+    local error_text = analyze_way() and ok and S.failed[S.info.path .. "|" .. model_value()] or nil
+    -- a message goes away with its clip, model or way; back at a locked song its error is shown again
+    if S.msg_key ~= selection_key() then
+      if error_text then
+        status(error_text, "error")
+      elseif S.msg_key then
+        status("")
+      end
     end
-    S.ok_ready = ok
+    S.ok_ready = ok and not error_text
     sync_buttons()
   end
 
@@ -2715,13 +2808,17 @@ function M.main()
     end
     for _, id in pairs(COLOR_IDS) do
       set(id, "Enabled", not locked)
+      set(id, "StyleSheet", locked and LABEL_CSS or "")
+    end
+    for _, id in ipairs({ "MdConfirm", "Timeline", "Colors" }) do
+      set(id, "StyleSheet", locked and LABEL_CSS or "")   -- Resolve's own grey of a locked box is hard to read
     end
     sync_buttons()
   end
 
   local function work_text()
     local job = S.job
-    local order = { markers = 1, tl_markers = 1, subtitles = 2, timeline = 3, done = 4 }
+    local order = { clear = 1, markers = 1, tl_markers = 1, subtitles = 2, timeline = 3, done = 4 }
     local now = order[job.phase] or 4
     local function mark(n)
       return n < now and "✓" or (n == now and "…" or "  ")
@@ -2730,7 +2827,12 @@ function M.main()
     if S.analyzed then
       lines[#lines + 1] = "✓ " .. T("plugin.task_analyze")
     end
-    lines[#lines + 1] = string.format("%s %s   %d / %d", mark(1), T("plugin.task_markers"), job.marked, job.total)
+    if job.phase == "clear" then
+      lines[#lines + 1] = string.format("%s %s   %d / %d", mark(1), T("plugin.task_clear"), job.cleaner.deleted,
+                                        job.cleaner.total)
+    else
+      lines[#lines + 1] = string.format("%s %s   %d / %d", mark(1), T("plugin.task_markers"), job.marked, job.total)
+    end
     lines[#lines + 1] = string.format("%s %s", mark(2), T("plugin.task_subtitle"))
     if S.track_step then
       lines[#lines + 1] = string.format("%s %s", mark(3), T("plugin.task_track"))
@@ -2757,11 +2859,13 @@ function M.main()
   end
 
   local function end_analysis(text, failed)
-    S.failed = failed and S.analysis and { path = S.analysis.path, model = S.analysis.model } or nil
+    if failed and S.analysis then
+      S.failed[S.analysis.path .. "|" .. S.analysis.model] = text
+    end
     S.state, S.analysis = "select", nil
     lock(false)
-    status(text, failed and "error" or nil)
     refresh()
+    status(text, failed and "error" or nil)   -- after refresh(): it belongs to the clip that is selected now
   end
 
   local function start_analysis()
@@ -2834,6 +2938,14 @@ function M.main()
     status(work_text())
   end
 
+  -- Resolve closed the window during the work: end now that it is done.
+  local function end_if_closed()
+    if S.close_requested then
+      save()
+      disp:ExitLoop()
+    end
+  end
+
   local function finish()
     S.state = "result"
     S.last_result_msg = S.job.msg or ""
@@ -2841,13 +2953,11 @@ function M.main()
       M.remove_job(S.job_dir)
       S.job_dir = nil
     end
-    status(S.last_result_msg, "done")
+    S.last_result_kind = S.job.failed and "error" or S.job.warn and "warn" or "done"
+    status(S.last_result_msg, S.last_result_kind)
     lock(true)
     log(S.job.msg)
-    if S.close_requested then   -- Resolve closed the window during the work: end now that it is done
-      save()
-      disp:ExitLoop()
-    end
+    end_if_closed()
   end
 
   local function tick()
@@ -2861,22 +2971,33 @@ function M.main()
       -- unanswered. Now the click locks the window and shows "removing …"; the work starts two ticks later.
       S.remove_wait = (S.remove_wait or 0) - 1
       if S.remove_wait <= 0 then
-        local okr, done = pcall(M.remove, S.remove_clips, S.remove_tl)
-        S.state = "select"
+        local okr, done = pcall(function()
+          S.removal = S.removal or M.start_removal(S.remove_clips, S.remove_tl)
+          return S.removal.step()
+        end)
+        if okr and not done then
+          status(T("plugin.msg_removing") .. string.format("   %d / %d", S.removal.cleaner.deleted,
+                                                           S.removal.cleaner.total))
+          return
+        end
+        local r = S.removal
+        S.removal, S.state = nil, "select"
         lock(false)
         refresh()
         if okr then
-          status(done.text, "done")
+          status(r.text, r.warn and "warn" or "done")
         else
           log("Error:", done)
           status(tostring(done), "error")
         end
+        end_if_closed()
       end
     elseif S.state == "work" then
       local ok, done = pcall(S.job.step)
       if not ok then
         log("Error:", done)
-        S.job.msg = (S.job.msg or "") .. "\n" .. tostring(done)
+        S.job.failed = true
+        S.job.msg = T("plugin.msg_aborted", { message = tostring(done) }) .. (S.job.msg and ("\n" .. S.job.msg) or "")
         done = true
       end
       if done then
@@ -2909,7 +3030,7 @@ function M.main()
     if S.state == "analyze" then
       cancel_analysis()
     end
-    if S.state == "work" then
+    if S.state == "work" or S.state == "removing" then
       log("Close ignored: the work is not finished yet.")
       S.close_requested = true
       pcall(function() win:Show() end)
@@ -2977,7 +3098,7 @@ function M.main()
       status(tostring(err), "error")
       return
     end
-    S.job, S.state = job, "work"
+    S.job, S.state, S.analyzed = job, "work", false
     S.track_step = tl and S.tinfo and S.tinfo.state == "present"
     lock(true)
     status(work_text())
@@ -3009,6 +3130,16 @@ function M.main()
     lock(true)
     status(T("plugin.msg_removing"))
   end
+  -- the next song without starting the script again: back to the selection, the settings stay
+  win.On.Next.Clicked = function()
+    if S.state ~= "result" then
+      return
+    end
+    S.state = "select"
+    lock(false)
+    status("")
+    refresh()
+  end
   win.On.Close.Clicked = function()
     if S.state == "removing" then
       return
@@ -3019,11 +3150,11 @@ function M.main()
       S.state = back
       if back == "result" then
         lock(true)
-        status(S.last_result_msg or "", "done")
+        status(S.last_result_msg or "", S.last_result_kind)
       else
         lock(false)
-        refresh()
         status("")
+        refresh()   -- after status(): a locked song shows its error again
       end
       return
     end

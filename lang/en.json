@@ -40,6 +40,8 @@
     "msg_no_clip": "No clip found. Select the audio clip in the media pool, or import '{file}' into the media pool.",
     "msg_markers": "{n} markers on {clips} clip(s): {names}",
     "msg_skipped": "{n} markers skipped (outside the clip or not accepted by Resolve).",
+    "msg_old_left": "{n} old BeatAnalyzer markers could not be removed and are still on the clip.",
+    "msg_aborted": "Stopped by an error: {message}",
     "msg_other_file": "Note: the selected clip is not '{file}' from the JSON.",
     "msg_srt_ok": "Subtitles: {srt} in media pool bin '{bin}'",
     "msg_srt_write": "Subtitles: cannot write {path}",
@@ -48,14 +50,13 @@
     "msg_not_imported": "Resolve did not import {path}",
     "msg_tl_empty": "Timeline: no beats in the part of the song that is in the timeline.",
     "msg_tl_write": "Timeline: cannot write {path}",
-    "msg_tl_import": "Timeline: {why}",
     "msg_tl_add": "Timeline: cannot add a subtitle track.",
     "msg_tl_activate": "Timeline: cannot activate the new subtitle track.",
     "msg_tl_none_placed": "Timeline: Resolve placed no subtitles.",
     "msg_tl_ok": "Timeline: {n} subtitles on track ST{track} '{name}'{replaced}",
     "msg_tl_replaced": " (old track replaced)",
     "msg_tl_count": "Timeline: placed {placed} subtitles, the SRT has {count}.",
-    "msg_tl_offset": "Timeline: first subtitle at frame {actual}, expected {expected} (difference {diff} frames). Please run resolve/tools/probe_timeline.lua and send the console output.",
+    "msg_tl_offset": "Timeline: the first subtitle is at frame {actual} instead of {expected} ({diff} frames off). Please move the subtitles on the track by that many frames.",
     "clip_found": "{names} in the Media Pool · {length}",
     "warn_other_file": "The selected clip is not '{file}' from the JSON.",
     "warn_length": "The clip's duration ({clip}) differs from the analysed file ({json}).",
@@ -83,13 +84,8 @@
     "color_beat": "Beat {n}",
     "color_other": "other",
     "color_none": "no marker",
-    "work_title": "What happens now:",
-    "step_markers": "Markers on the clip '{clip}' in the Media Pool",
-    "step_markers_hint": "Resolve sets every marker on its own, this takes a while.",
-    "step_bin": "Folder BeatAnalyzer in the Media Pool, Subtitle '{srt}'",
-    "step_track": "Subtitle Track '{track}' in '{timeline}'",
-    "wait": "Please wait – the window closes only at the end.",
     "btn_close": "Close",
+    "btn_next": "Next clip",
     "btn_ok": "OK",
     "btn_analyze": "Analyse",
     "btn_apply": "Apply markers",
@@ -99,8 +95,8 @@
     "engine_unknown": "Analysis program: not given in the JSON (older JSON or analysed in the browser)",
     "reason_analyzer_failed": "the analyzer could not be loaded",
     "msg_job_folder": "Cannot create the working folder for the analysis in resolve_temp.",
-    "msg_no_python": "Python of BeatAnalyzer not found. Click 'Install in Resolve' in the web app or install BeatAnalyzer again.",
-    "msg_no_start": "Python did not start ({python}). Install BeatAnalyzer again or click 'Install in Resolve' in the web app.",
+    "msg_no_python": "Python of BeatAnalyzer not found. Run start.bat and open this window again. If that does not help, run install_and_run.bat.",
+    "msg_no_start": "Python did not start ({python}). Run start.bat and open this window again. If that does not help, run install_and_run.bat.",
     "msg_tl_markers": "Timeline '{timeline}': {n} markers on {items} clip(s) of the song.",
     "explain_tl_markers": "The song's clips in this Timeline ({items}) get the markers as well.",
     "way_analyze": "Analyse the selected clip",
@@ -113,16 +109,15 @@
     "analyze_none": "Select exactly one audio clip in the Media Pool.",
     "analyze_many": "Several clips selected – please select exactly one audio clip.",
     "analyze_no_path": "The selected item has no file (e.g. a Timeline or a Compound Clip).",
-    "step_analysis": "Analysis of '{clip}'",
     "step_model": "loading the model",
     "step_analyze": "detecting beats",
     "step_write": "writing the result",
-    "step_analysis_hint": "Cancel works only now. Up to here nothing in the project has changed.",
     "msg_cancelled": "Analysis cancelled. Nothing in the project has changed.",
     "msg_analysis_error": "Analysis failed: {message}. Nothing in the project has changed.",
     "msg_timeout": "The analysis was not finished after 10 minutes and was cancelled. Nothing in the project has changed.",
     "tasks_title": "Tasks",
     "task_analyze": "Analysing the track",
+    "task_clear": "Removing the old markers",
     "task_markers": "Setting markers",
     "task_subtitle": "Creating the Subtitle",
     "task_track": "Subtitle Track in the Timeline",
@@ -131,7 +126,7 @@
     "explain_short_present": "The Subtitle Track goes under the song ({tracks}).",
     "explain_short_absent": "Song not in the Timeline '{timeline}' – only the Subtitle in the Media Pool.",
     "explain_short_no_timeline": "No Timeline open – only the Subtitle in the Media Pool.",
-    "explain_short_off": "The Timeline stays unchanged, Subtitle in the folder BeatAnalyzer.",
+    "explain_short_off": "Timeline stays unchanged, Subtitle in the folder BeatAnalyzer.",
     "explain_short_tl_markers": "Markers also on the clips in the Timeline ({items}).",
     "explain_present_many": "In the Timeline '{timeline}' the song lies on {tracks}. Each of these tracks gets its own Subtitle Track, e.g. '{track_name}'. Resolve allows only one active Subtitle Track; the others stay but are disabled.",
     "model_tip": "beat_this (CPJKU, MIT): standard, also for commercial work.\nmd_beat_this (Masked Diffusion, CC BY-NC 4.0): non-commercial use only; installed separately (see README).",
@@ -139,16 +134,17 @@
     "model_md": "md_beat_this (CC BY-NC 4.0)\nNon-commercial only",
     "md_notice": "md_beat_this is licensed under CC BY-NC 4.0 and may only be used for non-commercial purposes, within the terms of the CC BY-NC 4.0 licence: {url}",
     "md_confirm": "I use md_beat_this for non-commercial purposes only (CC BY-NC 4.0)",
-    "md_confirm_needed": "Tick the licence box to analyse with md_beat_this.",
+    "md_confirm_needed": "← tick the box",
     "reason_md_not_installed": "md_beat_this not installed",
-    "warn_mp3": "MP3: Resolve plays MP3 files about 50 ms later than BeatAnalyzer analyses them. This JSON has no correction (older JSON or analysed in the browser): the markers lie that much before the beat. Analyse again with the server or use the song as WAV or FLAC.",
-    "note_mp3": "MP3: Resolve plays MP3 files about 50 ms later; BeatAnalyzer moves the markers to match.",
+    "warn_mp3": "MP3: This JSON has no correction (older JSON or analysed in the browser). Resolve plays some MP3 files slightly late; the markers then lie slightly before the beat. Analyse again with the server or use the song as WAV or FLAC.",
+    "note_mp3": "MP3: Resolve plays some MP3 files slightly late; BeatAnalyzer corrects this during the analysis.",
     "msg_mp3_shift": "MP3: markers moved by {ms} ms (Resolve plays MP3 that much later).",
     "note_mp3_json": "MP3: the markers are set {ms} ms later (Resolve plays MP3 files that much later).",
     "note_mp3_json_zero": "MP3: no correction needed (the file has no encoder delay; Resolve plays it on time).",
     "color_cue": "Cue mark",
     "color_section": "Section change",
-    "color_webapp": "From the web app"
+    "color_webapp": "From the web app",
+    "reason_no_server": "without the server, rough only"
   },
   "web": {
     "app": {
@@ -156,7 +152,9 @@
       "footer_inspired": "Inspired by",
       "md_active": "Analysis with md_beat_this – for non-commercial use only (CC BY-NC 4.0).",
       "md_fallback": "Fallback active ({engine}) – md_beat_this for non-commercial use only (CC BY-NC 4.0).",
-      "setup": "Setup"
+      "setup": "Setup",
+      "browser_active": "Rough browser analysis without the server: tempo and “1” are often wrong.",
+      "browser_redo": "Analyse again with the server"
     },
     "common": {
       "cancel": "Cancel",
@@ -164,14 +162,12 @@
       "ok": "Got it"
     },
     "engine": {
-      "browser_result": "Browser analysis (fallback) – no server",
-      "browser_tip": "Without a local server the browser makes a rough analysis.",
+      "browser_result": "rough browser analysis",
       "librosa": "librosa (fallback)",
       "librosa_tip": "librosa does not detect downbeats: every 4th beat counts as the “1”.",
       "licence": "{name}: licence {license}",
       "licence_nc": "{name}: licence {license} – non-commercial only",
-      "no_server": "no server – browser analysis",
-      "no_server_tip": "Without a local server the browser makes a rough analysis (run start.bat).",
+      "no_server": "no server",
       "reason_analyzer_failed": "analyzer not loaded",
       "reason_inference_failed": "analysis failed",
       "reason_model_load_failed": "model not loaded",
@@ -182,7 +178,9 @@
       "decode_flac_id3": "The FLAC file “{file}” starts with an ID3 tag (as used in MP3). FLAC does not allow this; browsers and DaVinci Resolve reject such files. Remove the tag, e.g.: ffmpeg -i \"{file}\" -map 0 -c copy fixed.flac",
       "no_server": "The local server does not answer.",
       "server_failed": "Analysis in the local server failed: {message}",
-      "unexpected": "An unexpected error occurred."
+      "unexpected": "An unexpected error occurred.",
+      "server_down": "The local server did not answer. Run start.bat and try again.",
+      "server_lost": "The local server stopped during the analysis. Run start.bat again and try once more."
     },
     "export": {
       "attribution_required": "CC BY-NC 4.0 · attribution required when publishing",
@@ -240,7 +238,7 @@
       "model_info": "Model info",
       "model_info_tip": "Models, licences and how it works",
       "new_file": "New file",
-      "new_file_tip": "Analyse a new audio file",
+      "new_file_tip": "Analyse a new audio file – corrections and cue marks of this song stay saved",
       "subtitle": "Beats, downbeats, tempo and time signature for MP3, WAV, AAC/M4A and FLAC"
     },
     "info": {
@@ -263,7 +261,7 @@
       "step2": "Probabilities (BAF and DAF):",
       "step2_text": "beat_this computes for every frame (20 ms) the probability of a beat and of a downbeat.",
       "step3": "Beats and bars:",
-      "step3_text": "The peaks of the curves become beats and downbeats; bars, tempo and time signature follow from them. Without a server the browser makes a rough analysis.",
+      "step3_text": "The peaks of the curves become beats and downbeats; bars, tempo and time signature follow from them. Without the server the browser can make a rough analysis on request.",
       "title": "Models and how it works",
       "why": "What beat_this does"
     },
@@ -292,13 +290,14 @@
       "tempo_presto": "Presto (very fast)",
       "tempo_vivace": "Vivace (lively)",
       "tip_bpm": "Beats Per Minute (BPM): Speed of the pulse. Typical ranges: 70–95 BPM (Hip-Hop/ballad), 115–135 BPM (Pop/House/Techno), 160+ BPM (DnB).",
-      "tip_meter": "Time signature (e.g. 4/4 = 4 beats per bar, 3/4 = waltz). “% of bars” shows how consistently that bar length holds across the track.",
+      "tip_meter": "Time signature (e.g. 4/4 = 4 beats per bar, 3/4 = waltz). “% of the bars”: in that many bars the model itself counted exactly this many beats – before smoothing and before your corrections. “–” = there is no value for it.",
       "tip_bars": "Number of full bars (each starting on beat “1”) and total detected beats in the song.",
-      "tip_stability": "How steady the spacing between beats is: >92% = click-track tight, 80–92% = natural human groove, <80% = tempo drift or uneven tracking.",
-      "tip_ibi": "Average gap between consecutive beats in milliseconds (e.g. 500 ms = 120 BPM).",
+      "tip_stability": "How steady the tempo stays across the song: close to 100% = tight as a metronome. It says “tempo varies” when the tempo moves or jumps by more than 4% during the song (e.g. from 120 to 128 BPM).",
+      "tip_ibi": "Gap between two beats at the main tempo, in milliseconds (e.g. 500 ms = 120 BPM).",
       "tip_audio": "Total track length and sample rate of the decoded audio (44.1 kHz = CD standard, 48 kHz = video/studio standard).",
       "jitter": "Grid ± {ms} ms",
-      "jitter_tip": "How much the gaps between the beats wobble (standard deviation; missing beats and tempo changes left out). Below about ±10 ms the markers sit frame-exact in a 25/30 fps timeline; more means a live feel – or a grid that is off in places."
+      "jitter_even": "Even grid",
+      "jitter_tip": "How much the gaps between the beats wobble (missing beats and tempo changes left out). The models measure in steps of 20 ms: up to ±15 ms is only measuring error, then this says “Even grid”. More means a live feel – or a grid that is off in places."
     },
     "nc": {
       "attribution_text": "When sharing or publishing, the authors (Francesco Foscarin, Filip Korzeniowski, Richard Vogl) and the licence must be named – BeatAnalyzer writes this into the JSON exports.",
@@ -334,6 +333,13 @@
       "ready": "Ready to play",
       "tap": "Tap tempo",
       "tap_hint": "Tap along to compare with the detected tempo",
+      "keys_title": "Keys",
+      "keys_summary": "They work everywhere on the page, except while typing in a text field.",
+      "keys_play": "Space: play and pause",
+      "keys_step": "← →: one beat back or forward · with Shift: to the “1” before or after",
+      "keys_cue": "M: cue on the nearest beat · Shift+M: on the nearest “1”",
+      "keys_undo": "Ctrl+Z: undo the last grid correction",
+      "keys_tip": "While a slider or the speed list has the focus, the arrow keys change it. Click next to it to free them.",
       "tap_tip": "Click along with the beat to check the tempo",
       "to_start": "To the start",
       "your_tap": "Your tap:",
@@ -350,18 +356,11 @@
       "song_unmute": "Song on again"
     },
     "progress": {
-      "browser_activation": "Browser analysis: BAF and DAF …",
-      "browser_flux": "Browser analysis: transients …",
-      "browser_stats": "Browser analysis: statistics …",
-      "browser_tempo": "Browser analysis: tempo …",
-      "browser_tracking": "Browser analysis: beats and downbeats …",
+      "browser": "Rough analysis in the browser …",
       "connect": "Connecting to the local server ({model}) …",
       "decode": "Decoding audio file …",
-      "done": "Analysis finished",
-      "done_model": "Analysis with {model} finished",
       "inference": "Analysing with {model} …",
-      "load": "Loading audio file …",
-      "waveform": "Creating waveform …"
+      "load": "Loading audio file …"
     },
     "resolve": {
       "checking": "Checking DaVinci Resolve …",
@@ -377,12 +376,6 @@
       "script": "Resolve script:",
       "update": "Update in Resolve"
     },
-    "sample": {
-      "funk_108": "Funk & Soul",
-      "house_126": "Electronic / House",
-      "lofi_85": "Lo-Fi Hip Hop",
-      "waltz_150": "Classical / Waltz"
-    },
     "setup": {
       "file_cli": "Command line: drop an audio file on the .bat",
       "file_install": "First installation and start",
@@ -394,7 +387,7 @@
       "md_text1": "To use the model",
       "md_text2": "for non-commercial purposes, install it by hand into the venv in the BeatAnalyzer folder (ffmpeg needed) and restart the server:",
       "md_title": "Optional: md_beat_this – non-commercial use only (CC BY-NC 4.0)",
-      "step1": "Requirement: Python 3.9 or newer",
+      "step1": "Requirement: Python 3.10 to 3.13",
       "step1_text": "If it is not installed yet, download Python and tick “Add Python to PATH” during installation:",
       "step2": "Double-click",
       "step2_text": "The script checks Python, creates the folder venv/, installs PyTorch and the audio packages and downloads the beat_this model.",
@@ -430,7 +423,7 @@
       "title": "Tempo",
       "help_label": "Tempo curve explanation",
       "help_summary": "Shows whether the beat grid runs steady through the whole song. Steady means: the markers stay on the beat even far from the start.",
-      "help_item1": "Violet line: the tempo from beat to beat. Flat = steady tempo (studio, click track) – you can cut by counting bars.",
+      "help_item1": "Violet line: the tempo at each point, averaged over the beats around it (about 4 bars). Flat = steady tempo (studio, click track) – you can cut by counting bars.",
       "help_item2": "Light blue dashed line: the main tempo – the same value as in the tempo tile and the histogram.",
       "help_tip": "Tip: a sudden jump to exactly half or double the tempo means the analysis counted wrong there – fix it with Tempo ½× / 2× for that section in “Beat evidence & grid fixes”.",
       "tip_range": "Lowest and highest tempo, and the main tempo (from the middle beat gap – parts counted at half or double speed do not move it). Only 1–3 BPM between lowest and highest: the song keeps its tempo – ideal for cutting on the grid.",
@@ -450,10 +443,7 @@
       "badge": "Beat and downbeat detection",
       "beat_this_text": "Standard model for beats and downbeats. Also for commercial use.",
       "browse": "browse",
-      "browser_active": "No server – browser analysis",
       "choose_model": "Choose the analysis model",
-      "demo_hint": "Click to analyse",
-      "demo_title": "Or try a demo track:",
       "drop": "Drop an audio file here or",
       "drop_hint": "Choose a music file to detect beats and bars",
       "error_title": "Analysis error",
@@ -468,7 +458,11 @@
       "not_installed_fallback": "not installed (fallback active)",
       "not_installed_librosa": "not installed (fallback: librosa)",
       "server_connected": "Local server connected",
-      "title": "Analyse music with"
+      "title": "Analyse music with",
+      "browser_hint": "Without the server the browser only makes a rough analysis: tempo and “1” are then often wrong.",
+      "retry": "Try again",
+      "use_browser": "Rough analysis in the browser",
+      "no_server": "No server – run start.bat"
     },
     "wave": {
       "baf_onset": "Beat activation function (BAF) – here from the onset strength, as the model gives no curve",
@@ -549,7 +543,7 @@
       "fix_reset": "Reset",
       "fix_reset_tip": "Reset: Restore all bar, grid, and tempo adjustments back to the original analysis in one click",
       "fix_undo": "Undo",
-      "fix_undo_tip": "Undo the last 1-click grid adjustment",
+      "fix_undo_tip": "Undo the last grid correction (Ctrl+Z)",
       "tempo_title": "IBI / Tempo Histogram",
       "tempo_primary": "Primary peak: {bpm} BPM ({pct})",
       "tempo_bimodal": "Secondary peak: {bpm} BPM ({pct})",
@@ -648,7 +642,7 @@
       "help_label": "Cue marks explanation",
       "help_summary": "Mark cut points while listening, without stopping: press M where you want a cut. The mark snaps to the nearest beat, so it is on the beat in Resolve too.",
       "help_1": "M = cue on the nearest beat, Shift+M = on the nearest “1” (start of the bar).",
-      "help_2": "Cues are yellow everywhere: flags in the strip, buttons between the sections, markers “Cue 1”, “Cue 2” … in the DaVinci Resolve export (colour adjustable in the Resolve window) and Audacity labels.",
+      "help_2": "Cues are yellow everywhere: flags in the waveform and the strip, buttons between the sections, markers “Cue 1”, “Cue 2” … in the DaVinci Resolve export (colour adjustable in the Resolve window) and Audacity labels.",
       "help_tip": "Tip: rather press a little early than late – the mark snaps to the nearest beat. Click a cue to jump there, × removes it. Cues follow grid fixes.",
       "name": "Cue {n}",
       "jump": "Jump here",
@@ -664,6 +658,22 @@
       "reset_tip": "Default order, default folding",
       "player": "Player & metronome",
       "table": "Beat table"
+    },
+    "work": {
+      "offer": "Saved work from {date} – corrections: {ops}, cue marks: {cues}",
+      "other_model": "There is saved work with {model} for this song (corrections: {ops}, cue marks: {cues}). To go on with it, load the file again with that model.",
+      "taken_swap": "Applied. Your previous work is offered above, so you can go back to it.",
+      "discarded": "Saved work discarded",
+      "cues_cleared": "All cue marks removed ({n})",
+      "grid_reset": "All corrections reset ({n})",
+      "take": "Apply",
+      "discard": "Discard",
+      "undo": "Undo"
+    },
+    "drop": {
+      "title": "Drop the song here",
+      "saved": "Your work on the current song stays saved.",
+      "no_audio": "“{file}” is not an audio file (MP3, WAV, FLAC, AAC/M4A, OGG)."
     }
   }
 }

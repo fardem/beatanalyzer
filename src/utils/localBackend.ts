@@ -76,7 +76,8 @@ export interface FfmpegSettingsResponse {
   ffmpegSource: 'custom' | 'system' | null;
 }
 
-export const getBackendHealth = () => call<BackendHealth>('/api/health', 'GET', 1200);
+/** State of the local server; null: it does not answer. */
+export const getBackendHealth = () => call<BackendHealth>('/api/health', 'GET', 3000).catch(() => null);
 export const saveFfmpegDir = (ffmpegDir: string) =>
   call<FfmpegSettingsResponse>('/api/settings', 'POST', 8000, { ffmpegDir });
 export const getResolveStatus = () => call<ResolveStatus>('/api/resolve/status');

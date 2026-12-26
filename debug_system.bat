@@ -26,9 +26,6 @@ echo.
     where python 2>&1
     where py 2>&1
     echo.
-    echo --- Git in the system PATH ---
-    where git 2>&1
-    echo.
     echo --- Folder contents ---
     dir /b
     echo.
