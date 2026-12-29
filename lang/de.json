@@ -252,7 +252,7 @@
       "adv_robust_text": "Der Transformer hört den ganzen Ausschnitt und kommt mit Synkopen, Swing und Tempowechseln zurecht (ohne DBN-Nachbearbeitung).",
       "beat_this_text": "Entwickelt an der Johannes Kepler Universität Linz (CP JKU) von Francesco Foscarin, Jan Schlüter und Gerhard Widmer (ISMIR 2024). Code und Modell unter MIT-Lizenz – auch kommerziell nutzbar.",
       "installation": "Installation",
-      "md_text": "Von Francesco Foscarin, Filip Korzeniowski und Richard Vogl (ISMIR 2026). Darf nur für nicht-kommerzielle Zwecke mit Namensnennung genutzt werden (CC BY-NC 4.0). BeatAnalyzer enthält weder Code noch Modellgewichte davon; Installation von Hand in die venv (Linux/macOS: venv/bin/pip; braucht PyTorch):",
+      "md_text": "Von Francesco Foscarin, Filip Korzeniowski und Richard Vogl (ISMIR 2026). Darf nur für nicht-kommerzielle Zwecke mit Namensnennung genutzt werden (CC BY-NC 4.0). BeatAnalyzer enthält weder Code noch Modellgewichte davon; Installation von Hand in die venv (Linux/macOS: venv/bin/python; braucht PyTorch):",
       "optional": "Optionales Modell · nur nicht-kommerziell (CC BY-NC 4.0)",
       "pipeline": "So läuft die Analyse",
       "standard": "Standard-Modell · MIT-Lizenz",

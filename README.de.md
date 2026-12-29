@@ -1,6 +1,6 @@
 # BeatAnalyzer
 
-**Version 0.7.0** · [Changelog](CHANGELOG.md) · [Lizenz](LICENSE) · [English](README.md) · **Deutsch** · [Türkçe](README.tr.md)
+**Version 0.7.1** · [Changelog](CHANGELOG.md) · [Lizenz](LICENSE) · [English](README.md) · **Deutsch** · [Türkçe](README.tr.md)
 
 BeatAnalyzer erkennt in einem Song **Beats, Downbeats, Tempo und Taktart** und bringt sie nach **DaVinci Resolve** – als
 **farbige Marker auf deinem Audio-Clip** und als **Subtitle Track** unter dem Song. Die Analyse läuft auf deinem PC. Du
@@ -38,7 +38,7 @@ startest sie aus einem Fenster in Resolve oder nutzt die Web-App im Browser.
 | Python | 3.10 bis 3.13 | Von [python.org](https://www.python.org/downloads/) 3.13 nehmen, nicht die neueste Version. Im Installer unten das Häkchen bei *Add python.exe to PATH* setzen. Die Installation von BeatAnalyzer prüft die Version |
 | DaVinci Resolve **Studio** | 21 | Nur für das Fenster in Resolve. Die kostenlose Version erlaubt keine Skripte mit Fenster; die Web-App läuft ohne Resolve |
 | NVIDIA-Grafikkarte | optional | Rechnet deutlich schneller als der Prozessor. Der Treiber muss CUDA 12.6 oder neuer können, für RTX-50-Karten 12.8 |
-| Speicherplatz | ca. 5 GB | Hauptsächlich PyTorch im Ordner `venv\` |
+| Speicherplatz | ca. 8 GB mit NVIDIA-Karte, 4 GB ohne | Hauptsächlich PyTorch im Ordner `venv\`. Die Installation braucht für den Download bis zu 4 GB mehr |
 
 Getestet mit Windows, Python 3.13, einer GeForce RTX 5080 und DaVinci Resolve Studio 21. Alle Paketversionen stehen in
 [docs/tested-environment.md](docs/tested-environment.md).
@@ -51,8 +51,8 @@ Getestet mit Windows, Python 3.13, einer GeForce RTX 5080 und DaVinci Resolve St
 2. Rechtsklick auf die ZIP → *Alle extrahieren*, am besten in einen Ordner ohne Leerzeichen, z. B. `C:\BeatAnalyzer`.
 3. `install_and_run.bat` doppelklicken. Warnt Windows, weil die Datei aus dem Internet kommt: *Weitere Informationen* →
    *Trotzdem ausführen*.
-4. Warten, bis der Browser <http://localhost:8000> öffnet. Der erste Lauf dauert einige Minuten (PyTorch ist ca. 2 GB
-   groß).
+4. Warten, bis der Browser <http://localhost:8000> öffnet. Der erste Lauf dauert mehrere Minuten: PyTorch ist ein
+   Download von bis zu 3,5 GB mit NVIDIA-Karte, 0,6 GB ohne.
 5. DaVinci Resolve neu starten. Das Skript steht dann unter **Workspace → Scripts → BeatAnalyzer_Markers**.
 
 **Danach** startest du BeatAnalyzer mit `start.bat`. Läuft es schon, öffnet ein zweiter Start nur die Web-App. Das
@@ -62,7 +62,9 @@ PyTorch, beat_this und die übrigen Python-Pakete kommen in den Ordner `venv\`; 
 Das Protokoll der Installation steht in `install_log.txt`.
 
 **Deinstallieren:** den BeatAnalyzer-Ordner löschen, dazu das Resolve-Skript
-`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\BeatAnalyzer_Markers.lua`.
+`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\BeatAnalyzer_Markers.lua`. Außerhalb davon
+liegen das Modell (81 MB, siehe [Modelle und Lizenzen](#modelle-und-lizenzen)) und die Downloads, die pip in
+`%LOCALAPPDATA%\pip\cache` aufhebt.
 
 ### Linux / macOS
 
@@ -261,7 +263,7 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | Analyse-Modell (`md_beat_this` nur nicht-kommerziell) |
 | `--no-smooth-bars` | ohne Glätten |
 | `--protect 0.5…1` | Stärke des Glättens: 0.95 = 90 % (Standard), 1 = 100 % |
-| `--ffmpeg-dir PFAD` | Ordner mit `ffmpeg`, falls es nicht im `PATH` liegt |
+| `--ffmpeg-dir PFAD` | Ordner mit `ffmpeg`; nur für Dateien, die BeatAnalyzer nicht selbst lesen kann |
 
 Unter Linux und macOS heißt der Python-Pfad `venv/bin/python`. Kommandozeile und Resolve-Fenster lesen auch AIFF, ALAC
 und WMA.
@@ -321,13 +323,13 @@ nicht-kommerzielle Zwecke installierst du es selbst im BeatAnalyzer-Ordner und s
 
 ```bash
 # Windows
-venv\Scripts\pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+venv\Scripts\python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
 # Linux / macOS
-venv/bin/pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+venv/bin/python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
 ```
 
-md_beat_this braucht `ffmpeg`. Liegt es nicht im `PATH`, trägst du den Ordner in der Web-App ein: das Zahnrad auf der
-Karte des Modells. Die JSON-Dateien und Subtitles nennen Lizenz und Autoren.
+Das Zahnrad auf der Karte des Modells öffnet diese Schritte in der Web-App. Die JSON-Dateien nennen Lizenz und Autoren,
+die Subtitles das Modell und seine Lizenz.
 
 ## Credits
 

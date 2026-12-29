@@ -17,5 +17,4 @@ torchaudio>=2.0.0
 beat-this==1.1.0
 
 # Optional: Masked Diffusion (fosfrancesco/md_beat_this) - NON-COMMERCIAL use only (CC BY-NC 4.0)!
-# Needs ffmpeg (folder can be set in the web app):
 # https://github.com/fosfrancesco/md_beat_this/archive/main.zip

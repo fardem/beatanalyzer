@@ -149,10 +149,10 @@ export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
               {t('web.setup.md_text2')}
             </p>
             <code className="block text-[12px] font-mono text-cyan-300 bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800 overflow-x-auto">
-              venv\Scripts\pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+              venv\Scripts\python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
             </code>
             <code className="block text-[12px] font-mono text-cyan-300 bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800 overflow-x-auto">
-              venv/bin/pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+              venv/bin/python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
             </code>
           </div>
 

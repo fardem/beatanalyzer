@@ -55,7 +55,7 @@ npm test
 venv/bin/python -m unittest discover -s backend/tests -v
 ```
 
-The tests of the Lua script run against a fake Resolve and need the package `lupa` (`venv/bin/pip install lupa`);
+The tests of the Lua script run against a fake Resolve and need the package `lupa` (`venv/bin/python -m pip install lupa`);
 without it they are skipped. They do not replace a test in Resolve.
 
 The three READMEs have the same outline and the same pictures; `backend/tests/test_readme.py` checks that and every

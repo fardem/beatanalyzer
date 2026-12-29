@@ -303,15 +303,18 @@ Zurücksetzen in der Kopfzeile der Spalte „Aktion“ der Beat-Tabelle. Testlis
 `docs/superpowers/specs/2026-12-24-pruefung-0.6.5-design.md`, Plan:
 `docs/superpowers/plans/2026-12-24-0.7.0-pruefung-umsetzen.md` (Nr. 1–40). Neu geschrieben: die READMEs; der Teil für Entwickler
 steht in `docs/development.md`. Demo-Songs der Startseite entfernt (Wunsch des Nutzers). Die Version setzt jetzt
-`python scripts/version.py x.y.z`. Offen: Test des Nutzers (`docs/resolve-test-0.7.0.md`, auch I1–I3 aus 0.6.4) und seine vier
-Bilder aus Resolve für die READMEs (Task F2).
+`python scripts/version.py x.y.z`. Vom Nutzer getestet und veröffentlicht am 2026-12-26.
+Offen: seine vier Bilder aus Resolve für die READMEs (Task F2).
+
+**0.7.1 (2026-12-29), Prüfung des Repos nach dem Release:** Netzwerkpfad über den lokalen Server, verschobener Ordner, Datei ohne
+Beats, GitHub-Knopf, Update-Meldung, ffmpeg-Hinweis, Größenangaben in den READMEs. Testliste: `docs/resolve-test-0.7.1.md`.
 
 **Beim Prüfbericht gefunden, nicht gebaut, auf Zuruf:**
 
 - Marker direkt aus der Web-App an das Resolve-Fenster geben, statt JSON zu laden (eigener Entwurf nötig).
 - Resolve: Rückfrage beim Entfernen nennt nur den ersten von mehreren Songs; keine Warnung bei Clips mit geänderter
   Geschwindigkeit; viele API-Aufrufe im Leerlauf; „Abbrechen“ beendet Python nicht; „StopIteration“ bei Clips ohne Ton.
-- Analyse: Datei ohne Beats zeigt 120 BPM; hoher Speicherbedarf bei sehr langen Dateien; „Tempo ½×/2×“ nach unregelmäßigen
+- Analyse: hoher Speicherbedarf bei sehr langen Dateien; „Tempo ½×/2×“ nach unregelmäßigen
   Takten; Video, dessen Ton später beginnt als das Bild.
 - Web-App: beim Abspielen wird die ganze Seite in jedem Bild neu gezeichnet; Ausgabeverzögerung des Audiogeräts.
 - Installation: `install_and_run.sh` fragt bei jedem Start im Internet nach Paketen (ohne Netz startet es trotzdem, nur rund

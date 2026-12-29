@@ -253,7 +253,7 @@
       "adv_robust_text": "Transformer tüm kesiti dinler; senkop, swing ve tempo değişimleriyle başa çıkar (DBN son işlemesi olmadan).",
       "beat_this_text": "Johannes Kepler Üniversitesi Linz'de (CP JKU) Francesco Foscarin, Jan Schlüter ve Gerhard Widmer tarafından geliştirildi (ISMIR 2024). Kod ve model MIT lisansı altında – ticari kullanım serbest.",
       "installation": "Kurulum",
-      "md_text": "Francesco Foscarin, Filip Korzeniowski ve Richard Vogl tarafından (ISMIR 2026). Yalnızca atıfla ve ticari olmayan amaçlarla kullanılabilir (CC BY-NC 4.0). BeatAnalyzer onun kodunu veya ağırlıklarını içermez; venv'e elle kurulur (Linux/macOS: venv/bin/pip; PyTorch gerekir):",
+      "md_text": "Francesco Foscarin, Filip Korzeniowski ve Richard Vogl tarafından (ISMIR 2026). Yalnızca atıfla ve ticari olmayan amaçlarla kullanılabilir (CC BY-NC 4.0). BeatAnalyzer onun kodunu veya ağırlıklarını içermez; venv'e elle kurulur (Linux/macOS: venv/bin/python; PyTorch gerekir):",
       "optional": "İsteğe bağlı model · yalnızca ticari olmayan (CC BY-NC 4.0)",
       "pipeline": "Analiz nasıl çalışır",
       "standard": "Standart model · MIT lisansı",

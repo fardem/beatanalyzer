@@ -1,6 +1,6 @@
 # BeatAnalyzer
 
-**Sürüm 0.7.0** · [Değişiklikler](CHANGELOG.md) · [Lisans](LICENSE) · [English](README.md) · [Deutsch](README.de.md) · **Türkçe**
+**Sürüm 0.7.1** · [Değişiklikler](CHANGELOG.md) · [Lisans](LICENSE) · [English](README.md) · [Deutsch](README.de.md) · **Türkçe**
 
 BeatAnalyzer bir şarkıdaki **beat'leri, downbeat'leri, tempoyu ve ölçüyü** bulur ve **DaVinci Resolve**'a aktarır: **ses
 klibinizde renkli marker'lar** ve şarkının altında bir **Subtitle Track** olarak. Analiz bilgisayarınızda çalışır. Onu
@@ -39,7 +39,7 @@ Resolve içindeki bir pencereden başlatır ya da tarayıcıdaki web uygulaması
 | Python | 3.10 – 3.13 | [python.org](https://www.python.org/downloads/) adresinden en yeni sürümü değil, 3.13'ü alın. Python kurulumunda alttaki *Add python.exe to PATH* kutusunu işaretleyin. BeatAnalyzer kurulumu sürümü denetler |
 | DaVinci Resolve **Studio** | 21 | Yalnızca Resolve'daki pencere için. Ücretsiz sürüm pencereli betiklere izin vermez; web uygulaması Resolve olmadan da çalışır |
 | NVIDIA ekran kartı | isteğe bağlı | İşlemciden çok daha hızlıdır. Sürücü CUDA 12.6 veya daha yenisini desteklemeli, RTX 50 kartları için 12.8 |
-| Disk alanı | yaklaşık 5 GB | Çoğu, `venv\` klasöründeki PyTorch |
+| Disk alanı | NVIDIA kartıyla yaklaşık 8 GB, kartsız 4 GB | Çoğu, `venv\` klasöründeki PyTorch. Kurulum, indirme için 4 GB'a kadar ek alan ister |
 
 Windows, Python 3.13, GeForce RTX 5080 ve DaVinci Resolve Studio 21 ile denendi. Tüm paket sürümleri
 [docs/tested-environment.md](docs/tested-environment.md) dosyasındadır.
@@ -53,8 +53,8 @@ Windows, Python 3.13, GeForce RTX 5080 ve DaVinci Resolve Studio 21 ile denendi.
 2. ZIP dosyasına sağ tıklayın → *Tümünü ayıkla*. En iyisi, adında boşluk olmayan bir klasör, örn. `C:\BeatAnalyzer`.
 3. `install_and_run.bat` dosyasına çift tıklayın. Dosya internetten geldiği için Windows uyarırsa: *Daha fazla bilgi* →
    *Yine de çalıştır*.
-4. Tarayıcı <http://localhost:8000> adresini açana kadar bekleyin. İlk çalıştırma birkaç dakika sürer (PyTorch yaklaşık
-   2 GB).
+4. Tarayıcı <http://localhost:8000> adresini açana kadar bekleyin. İlk çalıştırma birkaç dakika sürer: PyTorch,
+   NVIDIA kartıyla 3,5 GB'a kadar, kartsız 0,6 GB'lık bir indirmedir.
 5. DaVinci Resolve'u yeniden başlatın. Betik artık **Workspace → Scripts → BeatAnalyzer_Markers** altındadır.
 
 **Bundan sonra** BeatAnalyzer'ı `start.bat` ile başlatın. Zaten çalışıyorsa ikinci başlatma yalnızca web uygulamasını
@@ -64,7 +64,9 @@ PyTorch, beat_this ve diğer Python paketleri `venv\` klasörüne kurulur; bilgi
 Kurulumun kaydı `install_log.txt` dosyasındadır.
 
 **Kaldırma:** BeatAnalyzer klasörünü ve şu Resolve betiğini silin:
-`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\BeatAnalyzer_Markers.lua`.
+`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\BeatAnalyzer_Markers.lua`. Bunların dışında
+model (81 MB, bkz. [Modeller ve lisanslar](#modeller-ve-lisanslar)) ve pip'in `%LOCALAPPDATA%\pip\cache` içinde
+sakladığı indirmeler kalır.
 
 ### Linux / macOS
 
@@ -262,7 +264,7 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | analiz modeli (`md_beat_this` yalnızca ticari olmayan) |
 | `--no-smooth-bars` | düzeltme olmadan |
 | `--protect 0.5…1` | düzeltmenin gücü: 0.95 = %90 (varsayılan), 1 = %100 |
-| `--ffmpeg-dir YOL` | `PATH` içinde değilse `ffmpeg` klasörü |
+| `--ffmpeg-dir YOL` | `ffmpeg` klasörü; yalnızca BeatAnalyzer'ın kendisinin okuyamadığı dosyalar için |
 
 Linux ve macOS'ta Python yolu `venv/bin/python` olur. Komut satırı ve Resolve penceresi AIFF, ALAC ve WMA da okur.
 
@@ -321,13 +323,13 @@ BeatAnalyzer klasöründe kendiniz kurar ve ardından BeatAnalyzer'ı yeniden ba
 
 ```bash
 # Windows
-venv\Scripts\pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+venv\Scripts\python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
 # Linux / macOS
-venv/bin/pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+venv/bin/python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
 ```
 
-md_beat_this için `ffmpeg` gerekir. `PATH` içinde değilse klasörünü web uygulamasında belirtin: model kartındaki dişli.
-JSON dosyaları ve subtitle'lar lisansı ve yazarları belirtir.
+Model kartındaki dişli bu adımları web uygulamasında açar. JSON dosyaları lisansı ve yazarları, subtitle'lar modeli ve
+lisansını belirtir.
 
 ## Katkıda bulunanlar
 

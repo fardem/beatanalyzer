@@ -252,7 +252,7 @@
       "adv_robust_text": "The transformer listens to the whole excerpt and copes with syncopation, swing and tempo changes (no DBN post-processing).",
       "beat_this_text": "Developed at Johannes Kepler University Linz (CP JKU) by Francesco Foscarin, Jan Schlüter and Gerhard Widmer (ISMIR 2024). Code and model under the MIT licence – commercial use allowed.",
       "installation": "Installation",
-      "md_text": "By Francesco Foscarin, Filip Korzeniowski and Richard Vogl (ISMIR 2026). May only be used for non-commercial purposes with attribution (CC BY-NC 4.0). BeatAnalyzer contains neither its code nor its weights; install it by hand into the venv (Linux/macOS: venv/bin/pip; needs PyTorch):",
+      "md_text": "By Francesco Foscarin, Filip Korzeniowski and Richard Vogl (ISMIR 2026). May only be used for non-commercial purposes with attribution (CC BY-NC 4.0). BeatAnalyzer contains neither its code nor its weights; install it by hand into the venv (Linux/macOS: venv/bin/python; needs PyTorch):",
       "optional": "Optional model · non-commercial only (CC BY-NC 4.0)",
       "pipeline": "How the analysis works",
       "standard": "Standard model · MIT licence",

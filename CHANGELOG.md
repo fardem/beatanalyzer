@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+## [0.7.1] – 2026-12-29
+
+Follow-up of 0.7.0: installation, texts and a few wrong displays. The analysis and the Resolve window work as before.
+
+### Security
+- Windows: a web page open in the same browser could make the local server open a network path. Such addresses are now
+  refused before the file system sees them.
+
+### Fixed
+- A file in which no beats are found (speech, silence) shows "–" and says so, instead of 120 BPM, 4/4 and 100 %
+  steady; `run_cli.bat` too.
+- The GitHub button in the header opens the page of BeatAnalyzer.
+- After an update the header says in the chosen language what to do, names packages that could not be installed, and
+  shows the version of the running server until the restart, also after reloading the page.
+- `run_cli.bat`, `install_and_run.bat`, `install_and_run.sh` and the commands for md_beat_this work after the
+  BeatAnalyzer folder was moved or renamed.
+- `BEATANALYZER_TORCH` also replaces an installed PyTorch, as the READMEs say.
+- An update that breaks off while copying is offered again.
+- Linux: an environment left half finished without `python3-venv` is created again instead of failing every time.
+- `debug_system.bat` no longer stops at letters the console cannot show.
+- ffmpeg is no longer called a requirement of md_beat_this: BeatAnalyzer reads the files itself. The folder is an
+  option under *Run locally*, for files that cannot be read otherwise.
+- READMEs: disk space and download size of PyTorch (up to 8 GB and 3.5 GB with an NVIDIA card), what remains after
+  uninstalling, what the subtitles of md_beat_this name.
+- Help texts: the red line with a number, how to move lines that are off, *Add python.exe to PATH*, one Turkish term.
+
 ## [0.7.0] – 2026-12-25
 
 Result of a review of 0.6.5, in the analysis, the Resolve window, the web app and the installation.

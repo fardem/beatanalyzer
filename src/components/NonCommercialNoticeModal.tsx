@@ -21,8 +21,8 @@ interface NonCommercialNoticeModalProps {
   alreadyConfirmed?: boolean;
 }
 
-const INSTALL_CMD_WIN = 'venv\\Scripts\\pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip';
-const INSTALL_CMD_UNIX = 'venv/bin/pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip';
+const INSTALL_CMD_WIN = 'venv\\Scripts\\python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip';
+const INSTALL_CMD_UNIX = 'venv/bin/python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip';
 const README_URL = 'https://github.com/fosfrancesco/md_beat_this/blob/main/README.md#installation';
 
 export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> = ({
