@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FolderSearch, CheckCircle2, AlertTriangle, AlertCircle, RotateCcw, Loader2 } from 'lucide-react';
+import { FolderSearch, CheckCircle2, Info, AlertCircle, RotateCcw, Loader2 } from 'lucide-react';
 import { BackendHealth, getBackendHealth, saveFfmpegDir } from '../utils/localBackend';
 import { useI18n } from '../i18n';
 
@@ -34,7 +34,7 @@ export const FfmpegDirControl: React.FC<FfmpegDirControlProps> = ({
   }
 
   const available = Boolean(backendHealth.ffmpeg_available);
-  const showForm = !available || editing;
+  const showForm = editing;
 
   const applyDir = async (nextDir: string) => {
     setSaving(true);
@@ -88,13 +88,13 @@ export const FfmpegDirControl: React.FC<FfmpegDirControlProps> = ({
             </div>
           </div>
         ) : (
-          <div className="flex items-start gap-2 text-amber-300">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 text-slate-300">
+            <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-semibold">
                 {t('web.ffmpeg.missing')}
               </span>
-              <span className="block text-amber-200/80 mt-0.5">
+              <span className="block text-slate-400 mt-0.5">
                 {t('web.ffmpeg.missing_hint')}
               </span>
             </div>
@@ -102,18 +102,16 @@ export const FfmpegDirControl: React.FC<FfmpegDirControlProps> = ({
         )}
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {available && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditing((v) => !v);
-                setErrorMsg(null);
-              }}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
-            >
-              {editing ? t('web.common.close') : t('web.ffmpeg.change')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setEditing((v) => !v);
+              setErrorMsg(null);
+            }}
+            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer"
+          >
+            {editing ? t('web.common.close') : t('web.ffmpeg.change')}
+          </button>
           {backendHealth.ffmpeg_dir && (
             <button
               type="button"

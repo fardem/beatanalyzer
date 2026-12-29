@@ -123,6 +123,12 @@ class TestAnalyzeEndpoint(unittest.TestCase):
             status, _ = self.post("a.wav", origin="https://evil.example", path=path)
             self.assertEqual(status, 403, path)
 
+    def test_update_answer_tells_failed_packages(self):
+        done = {"updated": True, "version": "9.9.9", "message": "m", "packages": False, "copied": ["x"]}
+        with mock.patch.object(server.updater, "update", return_value=done):
+            status, data = self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply")
+        self.assertEqual((status, data), (200, {"updated": True, "version": "9.9.9", "message": "m", "packages": False}))
+
     def test_too_large_refused(self):
         with mock.patch.object(server, "MAX_UPLOAD_BYTES", 10):
             status, data = self.post("a.wav", origin=f"http://127.0.0.1:{self.port}")

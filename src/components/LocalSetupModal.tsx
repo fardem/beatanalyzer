@@ -154,8 +154,9 @@ export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
             <code className="block text-[12px] font-mono text-cyan-300 bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800 overflow-x-auto">
               venv/bin/pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
             </code>
-            <FfmpegDirControl backendHealth={backendHealth} onHealthUpdated={onHealthUpdated} />
           </div>
+
+          <FfmpegDirControl backendHealth={backendHealth} onHealthUpdated={onHealthUpdated} />
         </div>
 
         {/* Footer */}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpCircle, Loader2 } from 'lucide-react';
-import { applyUpdate, checkUpdate, UpdateInfo } from '../utils/localBackend';
+import { applyUpdate, checkUpdate, getBackendHealth, UpdateInfo } from '../utils/localBackend';
+import { updateNotice, UpdateResult } from '../utils/updateNotice';
 import { useI18n } from '../i18n';
 
 declare const __APP_VERSION__: string;
@@ -10,10 +11,13 @@ export const UpdateBadge: React.FC = () => {
   const { t } = useI18n();
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [running, setRunning] = useState<string | undefined>(undefined);   // version of the server that answers
+  const [result, setResult] = useState<UpdateResult | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     checkUpdate().then(setInfo).catch(() => setInfo(null));
+    getBackendHealth().then((h) => setRunning(h?.version));
   }, []);
 
   const runUpdate = async () => {
@@ -22,21 +26,27 @@ export const UpdateBadge: React.FC = () => {
       return;
     }
     setBusy(true);
+    setError(null);
     try {
       const r = await applyUpdate();
-      setMessage(r ? r.message : t('web.error.no_server'));
-      if (r?.updated) setInfo({ ...info, available: false, current: r.version });
+      if (!r) setError(t('web.error.no_server'));
+      else {
+        setResult(r);
+        setInfo({ ...info, available: false, current: r.version });
+      }
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : String(err));
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
   };
 
+  const message = error ?? updateNotice(info?.current, running, result).map(([key, params]) => t(key, params)).join(' ');
+
   return (
     <div className="flex items-center gap-2">
       <span className="text-[12px] font-mono text-slate-400" title={info?.error || undefined}>
-        v{info?.current || __APP_VERSION__}
+        v{running || info?.current || __APP_VERSION__}
       </span>
       {info?.available && (
         <button

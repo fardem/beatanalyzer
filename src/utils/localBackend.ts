@@ -2,6 +2,7 @@
  * Calls to the local Python server (backend/server.py). Without it (e.g. only `npm run dev`) every call returns null.
  */
 import { EngineInfo } from '../types/analyzer';
+import { UpdateResult } from './updateNotice';
 
 export interface ResolveStatus {
   resolveFound: boolean;
@@ -84,4 +85,4 @@ export const getResolveStatus = () => call<ResolveStatus>('/api/resolve/status')
 export const installResolveScript = () => call<ResolveStatus>('/api/resolve/install', 'POST');
 export const checkUpdate = () => call<UpdateInfo>('/api/update/check', 'GET', 15000);
 export const applyUpdate = () =>
-  call<{ updated: boolean; version: string; message: string }>('/api/update/apply', 'POST', 15 * 60 * 1000);
+  call<UpdateResult>('/api/update/apply', 'POST', 15 * 60 * 1000);

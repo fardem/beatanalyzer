@@ -10,7 +10,6 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { BackendHealth } from '../utils/localBackend';
-import { FfmpegDirControl } from './FfmpegDirControl';
 import { useI18n } from '../i18n';
 import { Dialog } from './Dialog';
 
@@ -18,7 +17,6 @@ interface NonCommercialNoticeModalProps {
   onConfirm: () => void;
   onCancel: () => void;
   backendHealth: BackendHealth | null;
-  onHealthUpdated?: (health: BackendHealth) => void;
   isInstalled?: boolean;
   alreadyConfirmed?: boolean;
 }
@@ -31,7 +29,6 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
   onConfirm,
   onCancel,
   backendHealth,
-  onHealthUpdated,
   isInstalled = false,
   alreadyConfirmed = false,
 }) => {
@@ -118,8 +115,6 @@ export const NonCommercialNoticeModal: React.FC<NonCommercialNoticeModalProps> =
             ) : (
               <p className="text-[12px] text-slate-400">{t('web.nc.install_text')}</p>
             )}
-
-            <FfmpegDirControl backendHealth={backendHealth} onHealthUpdated={onHealthUpdated} />
 
             <div className="space-y-2">
               <div className="space-y-1">

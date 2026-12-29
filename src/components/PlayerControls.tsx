@@ -25,7 +25,7 @@ interface PlayerControlsProps {
   playbackSpeed: PlaybackSpeed;
   metronomeEnabled: boolean;
   metronomeVolume: number;
-  globalBpm: number;
+  globalBpm: number | null;   // null: no beats found
   onPlay: () => void;
   onPause: () => void;
   onSeek: (time: number) => void;
@@ -102,9 +102,10 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
         const calculatedBpm = Math.round(60 / avgInterval);
         setTappedBpm(calculatedBpm);
 
-        const diff = Math.abs(calculatedBpm - globalBpm);
-        const percent = Math.round((1 - diff / globalBpm) * 100);
-        setTapDiffPercent(Math.max(0, percent));
+        if (globalBpm !== null) {
+          const diff = Math.abs(calculatedBpm - globalBpm);
+          setTapDiffPercent(Math.max(0, Math.round((1 - diff / globalBpm) * 100)));
+        }
       }
     }
 
@@ -330,8 +331,12 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           <div className="flex items-center gap-2 bg-slate-950 px-3 py-1 rounded-lg border border-slate-800 font-mono">
             <span className="text-slate-400">{t('web.player.your_tap')}</span>
             <span className="text-cyan-400 font-bold">{tappedBpm} BPM</span>
-            <span className="text-slate-600">vs</span>
-            <span className="text-white font-bold">{num(globalBpm, 0)} BPM</span>
+            {globalBpm !== null && (
+              <>
+                <span className="text-slate-600">vs</span>
+                <span className="text-white font-bold">{num(globalBpm, 0)} BPM</span>
+              </>
+            )}
             {tapDiffPercent !== null && (
               <span
                 className={`text-[12px] px-1.5 py-0.5 rounded font-bold ${

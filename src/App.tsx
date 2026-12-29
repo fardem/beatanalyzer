@@ -26,7 +26,7 @@ import {
   PanelLayout,
   saveLayout,
 } from './utils/panelLayout';
-import { hasTempoDrift } from './utils/beatStats';
+import { hasTempo, hasTempoDrift } from './utils/beatStats';
 import { barFeatures, computeSongStructure, stepBeat } from './utils/songStructure';
 import { CueMark, placeCues } from './utils/cues';
 import { findWork, putWork, removeWork, SavedWork } from './utils/savedWork';
@@ -678,6 +678,13 @@ export default function App() {
               </div>
             )}
 
+            {!hasTempo(result.beats) && (
+              <div role="status" className="px-3.5 py-2 rounded-xl bg-amber-950/35 border border-amber-600/60 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <p className="text-amber-200 font-medium">{t('web.metrics.no_beats')}</p>
+              </div>
+            )}
+
             {/* 1. Metrics & Key Stats */}
             <MetricsCards
               result={result}
@@ -778,7 +785,7 @@ export default function App() {
                         playbackSpeed={playbackSpeed}
                         metronomeEnabled={metronomeEnabled}
                         metronomeVolume={metronomeVolume}
-                        globalBpm={result.globalBpm}
+                        globalBpm={hasTempo(result.beats) ? result.globalBpm : null}
                         onPlay={handlePlay}
                         onPause={handlePause}
                         onSeek={handleSeek}
@@ -961,7 +968,6 @@ export default function App() {
       {showMdSetupModal && (
         <NonCommercialNoticeModal
           backendHealth={backendHealth ?? null}
-          onHealthUpdated={setBackendHealth}
           isInstalled={Boolean(backendHealth?.md_beat_this_installed)}
           alreadyConfirmed={mdConfirmedInSession}
           onConfirm={() => {

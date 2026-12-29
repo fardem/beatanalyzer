@@ -354,6 +354,11 @@ def main_bpm(beats: List[float]) -> float:
     return _bpm_near(gaps, gaps[len(gaps) // 2]) if gaps else 120.0
 
 
+def has_tempo(beats: List[float]) -> bool:
+    """False without a single usable gap (speech, silence): the tempo values are then only placeholders."""
+    return any(map(_usable, _gaps_ms(beats)))
+
+
 def local_bpms(beats: List[float]) -> List[float]:
     """Tempo at each beat, averaged over the beats around it; the first beat has the value of the second."""
     main, gaps = main_bpm(beats), _gaps_ms(beats)

@@ -433,7 +433,7 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
         try:
             result = updater.update()
             self.send_json(200, {"updated": result["updated"], "version": result["version"],
-                                 "message": result["message"]})
+                                 "message": result["message"], "packages": result.get("packages", True)})
         except updater.UpdateError as e:
             self.send_error_json(409, str(e))
         except Exception as e:

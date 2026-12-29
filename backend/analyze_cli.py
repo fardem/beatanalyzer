@@ -10,7 +10,7 @@ import json
 import argparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from analyzer import analyze_audio_file, resolve_marker_data
+from analyzer import analyze_audio_file, has_tempo, resolve_marker_data
 import ffmpeg_utils
 import settings
 
@@ -59,11 +59,14 @@ def main():
 
     print(f" Engine:           {result['engine']}")
     print(f" Duration:         {result['metadata']['duration']} seconds")
-    print(f" Tempo:            {result['globalBpm']} BPM")
-    print(f" Time signature:   {result['timeSignature']['name']}")
-    print(f" Beats:            {result['totalBeats']}")
-    print(f" Bars:             {result['totalBars']} (Downbeats)")
-    print(f" Tempo stability:  {result['tempoStability']}%")
+    if has_tempo([b["time"] for b in result["beats"]]):
+        print(f" Tempo:            {result['globalBpm']} BPM")
+        print(f" Time signature:   {result['timeSignature']['name']}")
+        print(f" Beats:            {result['totalBeats']}")
+        print(f" Bars:             {result['totalBars']} (Downbeats)")
+        print(f" Tempo stability:  {result['tempoStability']}%")
+    else:
+        print(" No beats found (or too few) - no tempo and no time signature.")
     print(f"=======================================================\n")
 
     base_name = os.path.splitext(audio_path)[0]
