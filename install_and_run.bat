@@ -150,7 +150,7 @@ if not exist "venv\Scripts\python.exe" (
 )
 
 set "VENV_PY=venv\Scripts\python.exe"
-:: "-m pip": the program pip holds the old path when the folder was moved
+:: "-m pip": pip alone breaks in a moved folder..
 set "VENV_PIP=!VENV_PY! -m pip"
 
 !VENV_PY! -m pip install --upgrade pip >> "%LOGFILE%" 2>&1

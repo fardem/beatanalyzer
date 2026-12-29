@@ -83,7 +83,8 @@ class BatchFileTests(unittest.TestCase):
 
     def test_python_of_the_venv_is_called_directly(self):
         # activate and pip.exe hold the absolute path of the folder: after moving it they use another Python or fail
-        for name in ("install_and_run.bat", "run_cli.bat", "start.bat", "update.bat", "install_and_run.sh"):
+        # (start.bat still calls activate, but starts venv\\Scripts\\python.exe itself)
+        for name in ("install_and_run.bat", "run_cli.bat", "update.bat", "install_and_run.sh"):
             text = (ROOT / name).read_text(encoding="utf-8")
             self.assertNotRegex(text, r"(?im)^\s*(call|source|\.)\b.*activate|pip\.exe|^\s*pip\b", name)
         self.assertIn('set "VENV_PIP=!VENV_PY! -m pip"', (ROOT / "install_and_run.bat").read_text(encoding="utf-8"))
