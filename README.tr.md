@@ -39,7 +39,7 @@ Resolve içindeki bir pencereden başlatır ya da tarayıcıdaki web uygulaması
 | Python | 3.10 – 3.13 | [python.org](https://www.python.org/downloads/) adresinden en yeni sürümü değil, 3.13'ü alın. Python kurulumunda alttaki *Add python.exe to PATH* kutusunu işaretleyin. BeatAnalyzer kurulumu sürümü denetler |
 | DaVinci Resolve **Studio** | 21 | Yalnızca Resolve'daki pencere için. Ücretsiz sürüm pencereli betiklere izin vermez; web uygulaması Resolve olmadan da çalışır |
 | NVIDIA ekran kartı | isteğe bağlı | İşlemciden çok daha hızlıdır. Sürücü CUDA 12.6 veya daha yenisini desteklemeli, RTX 50 kartları için 12.8 |
-| Disk alanı | NVIDIA kartıyla yaklaşık 8 GB, kartsız 4 GB | Çoğu, `venv\` klasöründeki PyTorch. Kurulum, indirme için 4 GB'a kadar ek alan ister |
+| Disk alanı | NVIDIA kartıyla yaklaşık 8 GB, kartsız 4 GB | Çoğu, `venv\` klasöründeki PyTorch. Kurulum sırasında C: sürücüsünde geçici olarak 7 GB'a kadar ek alan gerekir |
 
 Windows, Python 3.13, GeForce RTX 5080 ve DaVinci Resolve Studio 21 ile denendi. Tüm paket sürümleri
 [docs/tested-environment.md](docs/tested-environment.md) dosyasındadır.
@@ -75,7 +75,8 @@ sakladığı indirmeler kalır.
 ```
 
 Aynı ZIP dosyasını ayıklayın ve betiği o klasörde terminalden çalıştırın; sonraki başlatmalar için de onu kullanın.
-Modeli ilk analiz indirir, bu yüzden o analiz internet ister.
+Modeli ilk analiz indirir, bu yüzden o analiz internet ister. Linux'ta pip her zaman NVIDIA kartları için olan PyTorch
+sürümünü alır: böyle bir kart olmasa da diskte yaklaşık 7 GB.
 
 ## DaVinci Resolve
 
@@ -264,7 +265,7 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | analiz modeli (`md_beat_this` yalnızca ticari olmayan) |
 | `--no-smooth-bars` | düzeltme olmadan |
 | `--protect 0.5…1` | düzeltmenin gücü: 0.95 = %90 (varsayılan), 1 = %100 |
-| `--ffmpeg-dir YOL` | `ffmpeg` klasörü; yalnızca BeatAnalyzer'ın kendisinin okuyamadığı dosyalar için |
+| `--ffmpeg-dir YOL` | `ffmpeg` klasörü; yalnızca PyAV adlı Python paketi eksikse kullanılır |
 
 Linux ve macOS'ta Python yolu `venv/bin/python` olur. Komut satırı ve Resolve penceresi AIFF, ALAC ve WMA da okur.
 

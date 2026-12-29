@@ -38,7 +38,7 @@ startest sie aus einem Fenster in Resolve oder nutzt die Web-App im Browser.
 | Python | 3.10 bis 3.13 | Von [python.org](https://www.python.org/downloads/) 3.13 nehmen, nicht die neueste Version. Im Installer unten das Häkchen bei *Add python.exe to PATH* setzen. Die Installation von BeatAnalyzer prüft die Version |
 | DaVinci Resolve **Studio** | 21 | Nur für das Fenster in Resolve. Die kostenlose Version erlaubt keine Skripte mit Fenster; die Web-App läuft ohne Resolve |
 | NVIDIA-Grafikkarte | optional | Rechnet deutlich schneller als der Prozessor. Der Treiber muss CUDA 12.6 oder neuer können, für RTX-50-Karten 12.8 |
-| Speicherplatz | ca. 8 GB mit NVIDIA-Karte, 4 GB ohne | Hauptsächlich PyTorch im Ordner `venv\`. Die Installation braucht für den Download bis zu 4 GB mehr |
+| Speicherplatz | ca. 8 GB mit NVIDIA-Karte, 4 GB ohne | Hauptsächlich PyTorch im Ordner `venv\`. Die Installation braucht zeitweise bis zu 7 GB mehr auf Laufwerk C: |
 
 Getestet mit Windows, Python 3.13, einer GeForce RTX 5080 und DaVinci Resolve Studio 21. Alle Paketversionen stehen in
 [docs/tested-environment.md](docs/tested-environment.md).
@@ -73,7 +73,8 @@ liegen das Modell (81 MB, siehe [Modelle und Lizenzen](#modelle-und-lizenzen)) u
 ```
 
 Dieselbe ZIP entpacken und das Skript im Terminal in diesem Ordner starten; auch der nächste Start geht damit. Das
-Modell lädt erst die erste Analyse, sie braucht also Internet.
+Modell lädt erst die erste Analyse, sie braucht also Internet. Unter Linux nimmt pip immer die PyTorch-Fassung für
+NVIDIA-Karten: etwa 7 GB auf der Platte, auch ohne solche Karte.
 
 ## DaVinci Resolve
 
@@ -263,7 +264,7 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | Analyse-Modell (`md_beat_this` nur nicht-kommerziell) |
 | `--no-smooth-bars` | ohne Glätten |
 | `--protect 0.5…1` | Stärke des Glättens: 0.95 = 90 % (Standard), 1 = 100 % |
-| `--ffmpeg-dir PFAD` | Ordner mit `ffmpeg`; nur für Dateien, die BeatAnalyzer nicht selbst lesen kann |
+| `--ffmpeg-dir PFAD` | Ordner mit `ffmpeg`; nur benutzt, wenn das Python-Paket PyAV fehlt |
 
 Unter Linux und macOS heißt der Python-Pfad `venv/bin/python`. Kommandozeile und Resolve-Fenster lesen auch AIFF, ALAC
 und WMA.

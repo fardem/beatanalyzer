@@ -1,24 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpCircle, Loader2 } from 'lucide-react';
-import { applyUpdate, checkUpdate, getBackendHealth, UpdateInfo } from '../utils/localBackend';
-import { updateNotice, UpdateResult } from '../utils/updateNotice';
+import { applyUpdate, checkUpdate, UpdateInfo } from '../utils/localBackend';
+import { updateNotice } from '../utils/updateNotice';
 import { useI18n } from '../i18n';
 
 declare const __APP_VERSION__: string;
 
+interface UpdateBadgeProps {
+  running?: string;          // version of the server that answers; undefined: none
+  onAskServer: () => void;   // ask again for that version
+}
+
 /** Version in the header; with the local server it checks GitHub for a newer release and installs it. */
-export const UpdateBadge: React.FC = () => {
+export const UpdateBadge: React.FC<UpdateBadgeProps> = ({ running, onAskServer }) => {
   const { t } = useI18n();
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [busy, setBusy] = useState(false);
-  const [running, setRunning] = useState<string | undefined>(undefined);   // version of the server that answers
-  const [result, setResult] = useState<UpdateResult | undefined>(undefined);
+  const [clicked, setClicked] = useState(false);   // "Update" was clicked and nothing was newer
   const [error, setError] = useState<string | null>(null);
 
+  // again when another version answers: the server was restarted while this page stayed open
   useEffect(() => {
-    checkUpdate().then(setInfo).catch(() => setInfo(null));
-    getBackendHealth().then((h) => setRunning(h?.version));
-  }, []);
+    setInfo(null);
+    setClicked(false);
+    setError(null);
+    if (!running) return;
+    let old = false;
+    checkUpdate().then((i) => !old && setInfo(i)).catch(() => {});
+    return () => { old = true; };
+  }, [running]);
 
   const runUpdate = async () => {
     if (!info?.latest) return;
@@ -31,8 +41,9 @@ export const UpdateBadge: React.FC = () => {
       const r = await applyUpdate();
       if (!r) setError(t('web.error.no_server'));
       else {
-        setResult(r);
-        setInfo({ ...info, available: false, current: r.version });
+        setClicked(!r.updated);
+        setInfo({ ...info, available: false, current: r.version, packages: r.packages });
+        onAskServer();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -41,7 +52,8 @@ export const UpdateBadge: React.FC = () => {
     }
   };
 
-  const message = error ?? updateNotice(info?.current, running, result).map(([key, params]) => t(key, params)).join(' ');
+  const notice = updateNotice(info, running, clicked);
+  const message = error ?? (notice && t(...notice));
 
   return (
     <div className="flex items-center gap-2">

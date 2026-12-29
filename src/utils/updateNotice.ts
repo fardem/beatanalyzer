@@ -1,17 +1,13 @@
-export interface UpdateResult {
-  updated: boolean;
-  version: string;
-  packages?: boolean;   // false: pip failed (an older server does not say)
-}
-
-/**
- * What the header says about the update, as text keys. installed: version of the files on disk, running: version of the
- * server that answers. An update only takes effect with the next start, also when the page was reloaded in between.
- */
-export function updateNotice(installed?: string, running?: string, result?: UpdateResult): [string, { version: string }?][] {
-  const out: [string, { version: string }?][] = [];
-  if (installed && running && installed !== running) out.push(['web.update.restart', { version: installed }]);
-  else if (result && !result.updated) out.push(['web.update.current', { version: result.version }]);
-  if (result?.packages === false) out.push(['web.update.packages']);
-  return out;
+/** What the header says about the update: a text key and its values, or null. info: the answer of the update check
+ * (version of the files on disk); running: version of the server that answers. An update only takes effect with the next
+ * start, also when the page was reloaded in between. clicked: "Update" was clicked and nothing was newer. */
+export function updateNotice(
+  info: { current: string; packages?: boolean } | null,   // packages false: pip failed (an older server does not say)
+  running?: string,
+  clicked = false
+): [string, { version: string }] | null {
+  if (!info || !running) return null;
+  const version = { version: info.current };
+  if (info.current !== running) return [info.packages === false ? 'web.update.packages' : 'web.update.restart', version];
+  return clicked ? ['web.update.current', version] : null;
 }

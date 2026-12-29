@@ -128,6 +128,11 @@ class TestAnalyzeEndpoint(unittest.TestCase):
         with mock.patch.object(server.updater, "update", return_value=done):
             status, data = self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply")
         self.assertEqual((status, data), (200, {"updated": True, "version": "9.9.9", "message": "m", "packages": False}))
+        # still known after reloading the page, until the next start
+        self.addCleanup(setattr, server, "PACKAGES_OK", True)
+        with mock.patch.object(server.updater, "check", return_value={"current": "9.9.9", "available": False, "zip": "z"}), \
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/update/check", timeout=10) as resp:
+            self.assertEqual(json.loads(resp.read()), {"current": "9.9.9", "available": False, "packages": False})
 
     def test_too_large_refused(self):
         with mock.patch.object(server, "MAX_UPLOAD_BYTES", 10):

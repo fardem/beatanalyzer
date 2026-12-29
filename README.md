@@ -38,7 +38,7 @@ app](#web-app) · [Export](#export) · [Update](#update) · [Command line](#comm
 | Python | 3.10 to 3.13 | From [python.org](https://www.python.org/downloads/); take 3.13, not the newest version. Tick *Add python.exe to PATH* at the bottom of its installer. The installation of BeatAnalyzer checks the version |
 | DaVinci Resolve **Studio** | 21 | Only for the window in Resolve. The free version does not allow scripts with a window; the web app runs without Resolve |
 | NVIDIA graphics card | optional | Much faster than the processor. The driver must support CUDA 12.6 or newer, for RTX 50 cards 12.8 |
-| Disk space | about 8 GB with an NVIDIA card, 4 GB without | Mostly PyTorch in the folder `venv\`. The installation needs up to 4 GB more for the download |
+| Disk space | about 8 GB with an NVIDIA card, 4 GB without | Mostly PyTorch in the folder `venv\`. The installation needs up to 7 GB more on drive C: for a while |
 
 Tested with Windows, Python 3.13, a GeForce RTX 5080 and DaVinci Resolve Studio 21. All package versions are in
 [docs/tested-environment.md](docs/tested-environment.md).
@@ -73,7 +73,8 @@ there are the model (81 MB, see [Models and licences](#models-and-licences)) and
 ```
 
 Extract the same ZIP and run the script in a terminal in that folder; use it for every later start too. The model is
-only loaded by the first analysis, so that one needs the internet.
+only loaded by the first analysis, so that one needs the internet. On Linux pip always takes the PyTorch build for NVIDIA
+cards: about 7 GB on the disk, also without such a card.
 
 ## DaVinci Resolve
 
@@ -260,7 +261,7 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | analysis model (`md_beat_this` non-commercial only) |
 | `--no-smooth-bars` | without smoothing |
 | `--protect 0.5…1` | strength of the smoothing: 0.95 = 90% (default), 1 = 100% |
-| `--ffmpeg-dir PATH` | folder with `ffmpeg`; only for files that BeatAnalyzer cannot read itself |
+| `--ffmpeg-dir PATH` | folder with `ffmpeg`; only used when the Python package PyAV is missing |
 
 On Linux and macOS the path of Python is `venv/bin/python`. The command line and the Resolve window also read AIFF,
 ALAC and WMA.

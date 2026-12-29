@@ -216,7 +216,7 @@
       "folder": "ffmpeg klasörü",
       "found": "ffmpeg bulundu ve etkin: {path}",
       "missing": "ffmpeg bulunamadı – normalde gerekmez.",
-      "missing_hint": "BeatAnalyzer dosyaları kendisi okur. Yalnızca bir dosya okunamazsa ffmpeg'in bulunduğu klasörü buraya girin.",
+      "missing_hint": "BeatAnalyzer dosyaları kendisi okur. ffmpeg yalnızca PyAV adlı Python paketi eksikse devreye girer.",
       "no_server": "normalde gerekmez; BeatAnalyzer dosyaları kendisi okur.",
       "placeholder": "ör. C:\\ffmpeg\\bin veya C:\\Tools\\ffmpeg",
       "reset": "Sıfırla",
@@ -438,7 +438,7 @@
       "button": "Güncelle {version}",
       "confirm": "BeatAnalyzer {version} GitHub'dan indirilip kurulsun mu?\nDeğiştirilmiş dosyalar önce update-backup/ klasörüne taşınır.",
       "current": "BeatAnalyzer {version} güncel.",
-      "packages": "Python paketleri kurulamadı: install_and_run.bat'ı çalıştırın.",
+      "packages": "BeatAnalyzer {version} kuruldu, ancak Python paketlerinin tümü kurulamadı. Siyah pencereyi kapatın ve install_and_run.bat'ı çalıştırın.",
       "restart": "BeatAnalyzer {version} kuruldu. Siyah pencereyi kapatın ve start.bat'ı çalıştırın.",
       "running": "Güncelleniyor …",
       "tip": "Yeni sürümü GitHub'dan kur"

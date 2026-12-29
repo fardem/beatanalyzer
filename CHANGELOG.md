@@ -14,18 +14,20 @@ Follow-up of 0.7.0: installation, texts and a few wrong displays. The analysis a
 - A file in which no beats are found (speech, silence) shows "–" and says so, instead of 120 BPM, 4/4 and 100 %
   steady; `run_cli.bat` too.
 - The GitHub button in the header opens the page of BeatAnalyzer.
-- After an update the header says in the chosen language what to do, names packages that could not be installed, and
-  shows the version of the running server until the restart, also after reloading the page.
+- After an update the header says in the chosen language what to do, also when packages could not be installed, and
+  shows the version of the running server until the restart. This also holds after reloading the page and in a tab that
+  stays open.
 - `run_cli.bat`, `install_and_run.bat`, `install_and_run.sh` and the commands for md_beat_this work after the
   BeatAnalyzer folder was moved or renamed.
-- `BEATANALYZER_TORCH` also replaces an installed PyTorch, as the READMEs say.
-- An update that breaks off while copying is offered again.
+- `BEATANALYZER_TORCH` also replaces an installed PyTorch, as the READMEs say. A PyTorch that works is only removed
+  after the new one is downloaded, and stays when that fails.
+- An update that breaks off, while copying or while the packages are installed, is offered again and keeps the backup.
 - A file over 2 GB is refused with the reason; the browser often only saw a lost connection.
 - Linux: an environment left half finished without `python3-venv` is created again instead of failing every time.
 - `debug_system.bat` no longer stops at letters the console cannot show.
 - ffmpeg is no longer called a requirement of md_beat_this: BeatAnalyzer reads the files itself. The folder is an
-  option under *Run locally*, for files that cannot be read otherwise.
-- READMEs: disk space and download size of PyTorch (up to 8 GB and 3.5 GB with an NVIDIA card), what remains after
+  option under *Run locally*, used only when the Python package PyAV is missing.
+- READMEs: disk space and download size of PyTorch (8 GB and 3.5 GB with an NVIDIA card), what remains after
   uninstalling, what the subtitles of md_beat_this name.
 - Help texts: the red line with a number, how to move lines that are off, *Add python.exe to PATH*, one Turkish term.
 

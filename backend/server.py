@@ -107,6 +107,7 @@ def read_app_version():
 
 
 APP_VERSION = read_app_version()
+PACKAGES_OK = True   # False: an update since the start could not install the Python packages
 
 
 MAX_UPLOAD_BYTES = 2 * 1024 ** 3   # 2 GB: a two-hour WAV fits; anything larger is refused before reading
@@ -305,6 +306,8 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/update/check":
             info = updater.check()
             info.pop("zip", None)
+            if not PACKAGES_OK:
+                info["packages"] = False
             self.send_json(200, info)
             return
 
@@ -448,10 +451,12 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
             self.send_error_json(500, f"Installation failed: {e}")
 
     def handle_update(self):
+        global PACKAGES_OK
         try:
             result = updater.update()
+            PACKAGES_OK = result.get("packages", True)
             self.send_json(200, {"updated": result["updated"], "version": result["version"],
-                                 "message": result["message"], "packages": result.get("packages", True)})
+                                 "message": result["message"], "packages": PACKAGES_OK})
         except updater.UpdateError as e:
             self.send_error_json(409, str(e))
         except Exception as e:

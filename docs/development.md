@@ -71,7 +71,8 @@ link in them.
 
 `.github/workflows/release.yml` runs the tests again and attaches `BeatAnalyzer.zip` to the release only when all of
 them pass. The text of the release page comes from `docs/releases/<version>.md` or, without that file, from the
-CHANGELOG.
+CHANGELOG. For a release made by hand on GitHub leave the description empty, then the same text is filled in; pasted by
+hand, the links of the file would not work there (`python scripts/version.py --notes` prints the right text).
 
 ## Screenshots
 

@@ -148,36 +148,50 @@ def read_manifest(folder: Path) -> list:
         return []
 
 
+def requirements_changed(src: Path, dst: Path) -> bool:
+    def text(folder: Path) -> bytes:
+        # CRLF and LF count as equal: an editor on Windows must not trigger a pip install
+        p = folder / "requirements.txt"
+        return p.read_bytes().replace(b"\r\n", b"\n").strip() if p.is_file() else b""
+    return text(src) != text(dst)
+
+
 def copy_program(src: Path, dst: Path, log=print) -> dict:
     """
     Copy the files of the new release to dst. Replaced files and program files of the old release that
     the new one has no more go to update-backup/<old version>/. Without a manifest (first update)
     the old files under dist/ count as program files, because their names change with every build.
+    VERSION is replaced at the very end: when this stops in the middle, the update is offered again.
     """
-    # last: when copying stops in the middle, the update is offered again and pip still runs
-    last = ("requirements.txt", "VERSION")
-    new = sorted(release_files(src), key=lambda rel: last.index(rel) + 1 if rel in last else 0)
+    new = release_files(src)
     old = read_manifest(dst) or [p.relative_to(dst).as_posix() for p in (dst / "dist").rglob("*") if p.is_file()]
     backup = dst / BACKUP_DIR / (read_version(dst) or "old")
-    if backup.exists():
+    unfinished = backup / ".unfinished"   # there only while copying: the backup of a broken-off update goes on
+    if backup.exists() and not unfinished.exists():
         shutil.rmtree(backup)
-    def requirements(folder: Path) -> bytes:
-        # CRLF and LF count as equal: an editor on Windows must not trigger a pip install
-        p = folder / "requirements.txt"
-        return p.read_bytes().replace(b"\r\n", b"\n").strip() if p.is_file() else b""
-
-    changed_requirements = requirements(src) != requirements(dst)
+    backup.mkdir(parents=True, exist_ok=True)
+    unfinished.touch()
+    changed_requirements = requirements_changed(src, dst)
     copied, removed = [], []
-    for rel in new:
+
+    def copy(rel: str):
         s, d = src / rel, dst / rel
         if d.is_file():
             if d.read_bytes() == s.read_bytes():
-                continue
-            (backup / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(d, backup / rel)
+                return
+            if not (backup / rel).exists():   # else d is what a broken-off update left there
+                (backup / rel).parent.mkdir(parents=True, exist_ok=True)
+                part = backup / f"{rel}.part"
+                shutil.copy2(d, part)
+                part.replace(backup / rel)
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(s, d)
         copied.append(rel)
+
+    last = [rel for rel in ("requirements.txt", "VERSION") if rel in new]
+    for rel in new:
+        if rel not in last:
+            copy(rel)
     for rel in sorted(set(old) - set(new)):
         p = dst / rel
         if p.is_file():
@@ -185,14 +199,17 @@ def copy_program(src: Path, dst: Path, log=print) -> dict:
             shutil.move(str(p), str(backup / rel))
             removed.append(rel)
     (dst / MANIFEST).write_text("\n".join(new) + "\n", encoding="utf-8")
+    for rel in last:
+        copy(rel)
+    unfinished.unlink()
     log(f"[Update] {len(copied)} files replaced, {len(removed)} removed. Backup: {backup}")
     return {"copied": copied, "removed": removed, "requirements": changed_requirements, "backup": str(backup)}
 
 
-def install_requirements(root: Path, log=print) -> bool:
+def install_requirements(folder: Path, log=print) -> bool:
     log("[Update] requirements.txt changed - installing Python packages ...")
-    r = subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(root / "requirements.txt")],
-                       cwd=str(root))
+    r = subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(folder / "requirements.txt")],
+                       cwd=str(folder))
     return r.returncode == 0
 
 
@@ -215,11 +232,12 @@ def update(root: Path = PROJECT_ROOT, release: Optional[dict] = None, log=print,
     src = extract_release(zip_path, tmp / "unpacked")
     if read_version(src) != info["latest"]:
         raise UpdateError(f"The ZIP contains version {read_version(src)}, expected {info['latest']}.")
+    # the packages first: pip takes minutes, and a window closed meanwhile leaves the old version as it is
+    pip_ok = True
+    if requirements_changed(src, root):
+        pip_ok = (pip or (lambda folder: install_requirements(folder, log)))(src)
     result = copy_program(src, root, log)
     shutil.rmtree(tmp, ignore_errors=True)
-    pip_ok = True
-    if result["requirements"]:
-        pip_ok = (pip or (lambda r: install_requirements(r, log)))(root)
     plugin = resolve_plugin.status()
     if plugin["state"] == "outdated":
         resolve_plugin.install()

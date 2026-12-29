@@ -61,13 +61,27 @@ def set_version(root: Path, new: str, date: str) -> None:
         log.write_bytes(text.encode("utf-8"))
 
 
+def unwrap(text: str) -> str:
+    """Joins the lines of a paragraph or list item: GitHub shows every line break of a release text."""
+    out, code = [], False
+    for line in text.split("\n"):
+        fence = line.lstrip().startswith("```")
+        starts = fence or not line.strip() or re.match(r"\s*(#+ |[-*+] |\d+\. |\||>)", line)
+        if code or starts or not out or not out[-1].strip() or re.match(r"#+ |\s*```", out[-1]):
+            out.append(line)
+        else:
+            out[-1] += " " + line.strip()
+        code ^= fence
+    return "\n".join(out)
+
+
 def notes(root: Path, version: str) -> str:
     """docs/releases/<version>.md when there is one, else the section of the CHANGELOG."""
     path = root / "docs" / "releases" / f"{version}.md"
     if path.exists():
-        return read(path).replace("](../../", f"]({REPO}/blob/{version}/").strip()
+        return unwrap(read(path).replace("](../../", f"]({REPO}/blob/{version}/").strip())
     found = section(root, version)
-    return found.group(1).strip() if found else ""
+    return unwrap(found.group(1).strip()) if found else ""
 
 
 def main(args: list) -> int:

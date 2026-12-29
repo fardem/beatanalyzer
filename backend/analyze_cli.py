@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--model", choices=["beat_this", "md_beat_this"], default="beat_this",
                         help="Analysis model: beat_this (default) or md_beat_this (CC BY-NC 4.0, non-commercial only)")
     parser.add_argument("--ffmpeg-dir", default=None,
-                        help="Optional folder with a runnable ffmpeg (if ffmpeg is not in the system PATH)")
+                        help="Optional folder with ffmpeg; only used when the Python package PyAV is missing")
 
     args = parser.parse_args()
 

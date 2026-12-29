@@ -215,7 +215,7 @@
       "folder": "ffmpeg-Ordner",
       "found": "ffmpeg gefunden und aktiv: {path}",
       "missing": "Kein ffmpeg gefunden – es wird normalerweise nicht gebraucht.",
-      "missing_hint": "BeatAnalyzer liest die Dateien selbst. Nur wenn sich eine Datei nicht lesen lässt, hier den Ordner mit ffmpeg angeben.",
+      "missing_hint": "BeatAnalyzer liest die Dateien selbst. ffmpeg springt nur ein, wenn das Python-Paket PyAV fehlt.",
       "no_server": "wird normalerweise nicht gebraucht; BeatAnalyzer liest die Dateien selbst.",
       "placeholder": "z. B. C:\\ffmpeg\\bin oder C:\\Tools\\ffmpeg",
       "reset": "Zurücksetzen",
@@ -437,7 +437,7 @@
       "button": "Update {version}",
       "confirm": "BeatAnalyzer {version} von GitHub laden und installieren?\nGeänderte Dateien kommen vorher nach update-backup/.",
       "current": "BeatAnalyzer {version} ist aktuell.",
-      "packages": "Die Python-Pakete ließen sich nicht installieren: install_and_run.bat starten.",
+      "packages": "BeatAnalyzer {version} ist installiert, aber nicht alle Python-Pakete. Schwarzes Fenster schließen und install_and_run.bat starten.",
       "restart": "BeatAnalyzer {version} ist installiert. Schwarzes Fenster schließen und start.bat starten.",
       "running": "Update läuft …",
       "tip": "Neue Version von GitHub installieren"

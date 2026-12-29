@@ -2,18 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { updateNotice } from './updateNotice';
 
-const keys = (...a: Parameters<typeof updateNotice>) => updateNotice(...a).map(([key, params]) => [key, params?.version ?? null]);
-
 test('restart: as long as the running server is older than the installed files', () => {
-  assert.deepEqual(keys('0.7.1', '0.7.0'), [['web.update.restart', '0.7.1']]);   // also after reloading the page
-  assert.deepEqual(keys('0.7.1', '0.7.1'), []);
-  assert.deepEqual(keys(undefined, '0.7.0'), []);                                // no answer from one of them
-  assert.deepEqual(keys('0.7.1', undefined), []);
+  assert.deepEqual(updateNotice({ current: '0.7.1' }, '0.7.0'), ['web.update.restart', { version: '0.7.1' }]);
+  assert.equal(updateNotice({ current: '0.7.1' }, '0.7.1'), null);
+  assert.equal(updateNotice(null, '0.7.0'), null);          // no answer from one of them
+  assert.equal(updateNotice({ current: '0.7.1' }), null);
 });
 
-test('after an update: packages that failed are named, nothing new is said', () => {
-  assert.deepEqual(keys('0.7.1', '0.7.0', { updated: true, version: '0.7.1', packages: false }),
-    [['web.update.restart', '0.7.1'], ['web.update.packages', null]]);
-  assert.deepEqual(keys('0.7.1', '0.7.0', { updated: true, version: '0.7.1', packages: true }), [['web.update.restart', '0.7.1']]);
-  assert.deepEqual(keys('0.7.1', '0.7.1', { updated: false, version: '0.7.1' }), [['web.update.current', '0.7.1']]);
+test('packages that failed: one instruction, the one that installs them', () => {
+  assert.deepEqual(updateNotice({ current: '0.7.1', packages: false }, '0.7.0'), ['web.update.packages', { version: '0.7.1' }]);
+  assert.deepEqual(updateNotice({ current: '0.7.1', packages: true }, '0.7.0'), ['web.update.restart', { version: '0.7.1' }]);
+});
+
+test('update clicked, but there was nothing new', () => {
+  assert.deepEqual(updateNotice({ current: '0.7.1' }, '0.7.1', true), ['web.update.current', { version: '0.7.1' }]);
 });

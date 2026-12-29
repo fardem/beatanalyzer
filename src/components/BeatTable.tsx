@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../i18n';
 import { AnalysisResult, BeatItem } from '../types/analyzer';
+import { hasTempo } from '../utils/beatStats';
 import { Search, Play, ChevronLeft, ChevronRight, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 
 interface BeatTableProps {
@@ -34,6 +35,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
   const [follow, setFollow] = useState<boolean>(true);
   const pageSize = 15;
 
+  const tempo = useMemo(() => hasTempo(result.beats), [result.beats]);
   const filteredBeats = result.beats.filter((b) => {
     if (filterType === 'downbeats' && !b.isDownbeat) return false;
     if (searchTerm) {
@@ -244,7 +246,7 @@ export const BeatTable: React.FC<BeatTableProps> = ({
 
                   <td className="py-2 px-3">
                     <span className="font-semibold text-cyan-400">
-                      {num(b.instantBpm, 1)}
+                      {tempo ? num(b.instantBpm, 1) : '–'}
                     </span>{' '}
                     <span className="text-[12px] text-slate-400">BPM</span>
                   </td>

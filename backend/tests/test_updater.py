@@ -111,8 +111,57 @@ class UpdateTests(unittest.TestCase):
             updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: True)
         calls = []
         result = updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: calls.append(r) or True)
-        self.assertEqual((result["updated"], calls), (True, [self.root]))
+        self.assertEqual((result["updated"], len(calls)), (True, 1))
         self.assertEqual((self.root / "dist/index.html").read_text(), "new html")
+        # the backup still has every old file, also those replaced by the first try
+        backup = self.root / "update-backup" / "0.0.1"
+        self.assertEqual({p.relative_to(backup).as_posix(): p.read_text().strip() for p in backup.rglob("*") if p.is_file()},
+                         {"backend/server.py": "old", "requirements.txt": "numpy", "dist/assets/index-OLD.js": "old js",
+                          "dist/index.html": "old html", "VERSION": "0.0.1"})
+
+    def test_a_file_cut_off_while_copying_does_not_reach_the_backup(self):
+        release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
+        copy = updater.shutil.copy2
+
+        def cut_off(src, dst, *a, **k):
+            if Path(dst) == self.root / "backend/server.py":
+                Path(dst).write_text("n", encoding="utf-8")
+                raise OSError("No space left on device")
+            return copy(src, dst, *a, **k)
+        with mock.patch.object(updater.shutil, "copy2", cut_off), self.assertRaises(OSError):
+            updater.update(self.root, release=release, log=lambda *a: None)
+        updater.update(self.root, release=release, log=lambda *a: None)
+        self.assertEqual((self.root / "backend/server.py").read_text(), "new")
+        self.assertEqual((self.root / "update-backup/0.0.1/backend/server.py").read_text(), "old")
+
+    def test_backup_of_a_finished_update_is_replaced(self):
+        # 0.0.1 -> 0.0.2, back to 0.0.1 by hand, once more: the backup belongs to the last update
+        release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
+        updater.update(self.root, release=release, log=lambda *a: None)
+        (self.root / "VERSION").write_text("0.0.1", encoding="utf-8")
+        (self.root / "backend/server.py").write_text("old, edited", encoding="utf-8")
+        updater.update(self.root, release=release, log=lambda *a: None)
+        backup = self.root / "update-backup" / "0.0.1"
+        self.assertEqual((backup / "backend/server.py").read_text(), "old, edited")
+        self.assertEqual(sorted(p.name for p in backup.rglob("*") if p.is_file()), ["VERSION", "server.py"])
+
+    def test_window_closed_while_pip_runs_or_old_files_go(self):
+        # pip takes minutes: the update must be offered again, and pip must run again
+        self.new_files["requirements.txt"] = "numpy\nscipy\n"
+        release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
+
+        def closed(*a, **k):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            updater.update(self.root, release=release, log=lambda *a: None, pip=closed)
+        self.assertEqual(updater.read_version(self.root), "0.0.1")
+        seen = []
+        with mock.patch.object(updater.shutil, "move", closed), self.assertRaises(KeyboardInterrupt):
+            updater.update(self.root, release=release, log=lambda *a: None,
+                           pip=lambda folder: seen.append((folder / "requirements.txt").read_text().split()) or True)
+        self.assertEqual((updater.read_version(self.root), seen), ("0.0.1", [["numpy", "scipy"]]))
+        updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: True)
+        self.assertFalse((self.root / "dist/assets/index-OLD.js").exists())
 
     def test_failed_pip_is_told_apart(self):
         # the web app writes the sentence in its own language
@@ -124,8 +173,9 @@ class UpdateTests(unittest.TestCase):
         self.new_files["requirements.txt"] = "numpy\nscipy\n"
         release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
         calls = []
-        updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: calls.append(r) or True)
-        self.assertEqual(calls, [self.root])
+        updater.update(self.root, release=release, log=lambda *a: None,
+                       pip=lambda folder: calls.append((folder / "requirements.txt").read_text().split()) or True)
+        self.assertEqual(calls, [["numpy", "scipy"]])
 
     def test_requirements_with_other_line_endings_do_not_run_pip(self):
         (self.root / "requirements.txt").write_bytes(b"numpy\r\n")

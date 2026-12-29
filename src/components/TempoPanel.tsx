@@ -136,7 +136,7 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
     return () => ro.disconnect();
   }, []);
 
-  if (beats.length < 2) return null;
+  if (beats.length < 2 || !hasTempo(result.beats)) return null;
 
   const duration = result.metadata.duration || 1;
   const minBpm = Math.max(40, Math.floor(result.minBpm - 8));

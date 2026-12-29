@@ -569,6 +569,8 @@ export default function App() {
         result={result}
         selectedModel={selectedModel}
         serverEngine={backendHealth && (backendHealth.models?.[selectedModel] ?? backendHealth.engineInfo ?? null)}
+        serverVersion={backendHealth?.version}
+        onAskServer={askServer}
         onReset={handleReset}
         onOpenExport={() => setShowExportModal(true)}
         onOpenModelInfo={() => setShowModelInfoModal(true)}
