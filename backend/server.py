@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import json
+import socket
 import http.client
 import tempfile
 import mimetypes
@@ -362,6 +363,23 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
             self.send_error(500, f"Error loading the file: {e}")
 
     def do_POST(self):
+        try:
+            self.answer_post()
+        finally:
+            self.discard_rest()
+
+    def discard_rest(self):
+        """Take in what the browser still sends after the answer (a refused upload, a body nobody read). Closing with
+        unread data resets the connection, and the browser reports that instead of the answer."""
+        try:
+            self.connection.shutdown(socket.SHUT_WR)   # the answer is complete
+            self.connection.settimeout(5)
+            while self.connection.recv(1 << 16):
+                pass
+        except OSError:
+            pass   # already closed, or silent for 5 s
+
+    def answer_post(self):
         if self.refuse_foreign():
             return
         parsed = urlparse(self.path)

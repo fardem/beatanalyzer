@@ -20,6 +20,7 @@ Follow-up of 0.7.0: installation, texts and a few wrong displays. The analysis a
   BeatAnalyzer folder was moved or renamed.
 - `BEATANALYZER_TORCH` also replaces an installed PyTorch, as the READMEs say.
 - An update that breaks off while copying is offered again.
+- A file over 2 GB is refused with the reason; the browser often only saw a lost connection.
 - Linux: an environment left half finished without `python3-venv` is created again instead of failing every time.
 - `debug_system.bat` no longer stops at letters the console cannot show.
 - ffmpeg is no longer called a requirement of md_beat_this: BeatAnalyzer reads the files itself. The folder is an

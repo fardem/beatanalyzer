@@ -74,10 +74,10 @@ class TestAnalyzeEndpoint(unittest.TestCase):
         self.httpd.shutdown()
         self.httpd.server_close()
 
-    def post(self, filename, origin=None, length=None, path="/api/analyze"):
+    def post(self, filename, origin=None, length=None, path="/api/analyze", content=b"RIFFdata"):
         boundary = "XyZ"
         body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"{filename}\"\r\n"
-                f"Content-Type: audio/wav\r\n\r\n").encode("utf-8") + b"RIFFdata" + f"\r\n--{boundary}--\r\n".encode()
+                f"Content-Type: audio/wav\r\n\r\n").encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode()
         headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
         if origin:
             headers["Origin"] = origin
@@ -134,6 +134,15 @@ class TestAnalyzeEndpoint(unittest.TestCase):
             status, data = self.post("a.wav", origin=f"http://127.0.0.1:{self.port}")
         self.assertEqual(status, 413)
         self.assertIn("larger", data.get("error", ""))
+
+    def test_refusal_reaches_the_browser_while_it_still_sends(self):
+        # closing with unread data resets the connection: the answer was lost, on Windows even for small requests
+        big = bytes(8 << 20)
+        with mock.patch.object(server, "MAX_UPLOAD_BYTES", 10):
+            status, data = self.post("a.wav", origin=f"http://127.0.0.1:{self.port}", content=big)
+        self.assertEqual(status, 413)
+        self.assertIn("larger", data.get("error", ""))
+        self.assertEqual(self.post("a.wav", origin="https://evil.example", content=big)[0], 403)
 
 
 if __name__ == "__main__":
