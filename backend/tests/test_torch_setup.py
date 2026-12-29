@@ -57,6 +57,12 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(ts.plan("cpu", "cu128"), "keep")
         self.assertEqual(ts.plan("cpu", "cpu"), "keep")
 
+    def test_a_build_asked_for_replaces_another_one(self):
+        # BEATANALYZER_TORCH after a change of the card: cu126 stayed, and the window said OK
+        for build, current, step in (("cu128", "cu126", "replace"), ("cpu", "cu128", "replace"), ("cu126", "cpu", "replace"),
+                                     ("cu128", "cu128", "keep"), ("cpu", "cpu", "keep"), ("cpu", None, "install")):
+            self.assertEqual(ts.plan(build, current, asked=True), step, (build, current))
+
     def test_pip_command_pins_the_tested_version(self):
         calls = []
         ok = ts.pip_install("cu128", log=None, run=lambda cmd, log: calls.append(cmd) or 0, python="py")
@@ -92,6 +98,12 @@ class MainTests(unittest.TestCase):
     def test_working_cuda_build_is_kept(self):
         code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (13, 5), "cu128", [])
         self.assertEqual((code, calls), (0, []))
+
+    def test_another_cuda_build_is_installed_when_asked_for(self):
+        code, calls = self.run_main({"BEATANALYZER_TORCH": "cu128"}, (13, 5), "cu126", [0, 0])
+        self.assertEqual((code, len(calls)), (0, 2))
+        self.assertIn("uninstall", calls[0])
+        self.assertIn("https://download.pytorch.org/whl/cu128", calls[1])
 
     def test_failed_cuda_install_falls_back_to_cpu(self):
         code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (12, 8), None, [1, 1, 0])

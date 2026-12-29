@@ -24,7 +24,7 @@ jobs:
     needs: tests   # the updater offers every published ZIP: no ZIP from a commit whose tests fail
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Tag and version match
         run: test "$(cat VERSION)" = "$GITHUB_REF_NAME"
       - name: Build the ZIP

@@ -163,6 +163,13 @@ class TestStaticAndFallback(unittest.TestCase):
         status, body = self.raw_get("/%2e%2e/VERSION")
         self.assertNotEqual(body.strip(), (Path(server.PROJECT_ROOT) / "VERSION").read_bytes().strip())
 
+    def test_network_path_is_never_opened(self):
+        # Windows: joined with dist/, "\\\\host\\share" stays a network path. Opening it sends the login name and hash
+        # to that host, and any website could ask for it (an <img> has no Origin).
+        with mock.patch.object(server.os.path, "realpath", side_effect=AssertionError("opened")):
+            for path in ("/%5c%5chost%5cshare%5cx.png", "/%5C%5Chost/x", "/C:/Windows/win.ini", "/a%00b"):
+                self.assertEqual(self.raw_get(path)[0], 404, path)
+
     def test_foreign_host_refused_on_get(self):
         status, _ = self.raw_get("/api/settings", host="evil.example:8000")
         self.assertEqual(status, 403)

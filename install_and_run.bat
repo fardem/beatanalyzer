@@ -135,11 +135,11 @@ if not exist "venv\Scripts\activate.bat" (
 )
 
 :: ----------------------------------------------------------------------
-:: 3. ACTIVATE VENV & UPDATE PIP
+:: 3. UPDATE PIP IN VENV
 :: ----------------------------------------------------------------------
 echo.
-echo [3/6] Activating venv and updating pip...
-echo [3/6] Activating venv... >> "%LOGFILE%"
+echo [3/6] Updating pip in venv...
+echo [3/6] Updating pip... >> "%LOGFILE%"
 
 if not exist "venv\Scripts\python.exe" (
     color 0C
@@ -150,9 +150,9 @@ if not exist "venv\Scripts\python.exe" (
 )
 
 set "VENV_PY=venv\Scripts\python.exe"
-set "VENV_PIP=venv\Scripts\pip.exe"
+:: "-m pip": the program pip holds the old path when the folder was moved
+set "VENV_PIP=!VENV_PY! -m pip"
 
-echo Updating pip in venv...
 !VENV_PY! -m pip install --upgrade pip >> "%LOGFILE%" 2>&1
 echo [OK] pip is up to date.
 echo [OK] pip updated. >> "%LOGFILE%"
@@ -162,7 +162,7 @@ echo [OK] pip updated. >> "%LOGFILE%"
 :: ----------------------------------------------------------------------
 echo.
 echo [4/6] Installing audio, PyTorch and server packages...
-echo (The first download of PyTorch can take 1-3 minutes, depending on the connection)
+echo (The first download of PyTorch takes several minutes: up to 3.5 GB with an NVIDIA card)
 echo [4/6] Installing packages... >> "%LOGFILE%"
 
 echo   - Web server: built-in Python HTTP server (no web framework needed)

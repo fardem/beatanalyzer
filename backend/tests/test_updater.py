@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
@@ -95,6 +96,29 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse(result["requirements"])
         self.assertFalse((self.root / "update-temp").exists())
         self.assertIn("dist/index.html", (self.root / updater.MANIFEST).read_text())
+
+    def test_update_that_stops_in_the_middle_is_offered_again(self):
+        # the version (and requirements.txt, which starts pip) must not be new while other files are still old
+        self.new_files["requirements.txt"] = "numpy\nscipy\n"
+        release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
+        copy = updater.shutil.copy2
+
+        def full(src, dst, *a, **k):
+            if Path(dst) == self.root / "dist/index.html":
+                raise OSError("No space left on device")
+            return copy(src, dst, *a, **k)
+        with mock.patch.object(updater.shutil, "copy2", full), self.assertRaises(OSError):
+            updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: True)
+        calls = []
+        result = updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: calls.append(r) or True)
+        self.assertEqual((result["updated"], calls), (True, [self.root]))
+        self.assertEqual((self.root / "dist/index.html").read_text(), "new html")
+
+    def test_failed_pip_is_told_apart(self):
+        # the web app writes the sentence in its own language
+        self.new_files["requirements.txt"] = "numpy\nscipy\n"
+        release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
+        self.assertFalse(updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: False)["packages"])
 
     def test_changed_requirements_run_pip(self):
         self.new_files["requirements.txt"] = "numpy\nscipy\n"

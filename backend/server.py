@@ -311,6 +311,11 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
         index_file = os.path.join(DIST_DIR, "index.html")
         if os.path.isdir(DIST_DIR) and os.path.exists(index_file):
             clean_path = unquote(path).lstrip("/")
+            # Windows: "\\host\share" and "C:" do not stay inside dist/ when joined, and only looking at a network
+            # path already sends the login name and hash to that host
+            if any(c in clean_path for c in "\\:\0"):
+                self.send_error(404, "Not found")
+                return
             file_path = os.path.realpath(os.path.join(DIST_DIR, clean_path))
             inside = os.path.commonpath([file_path, os.path.realpath(DIST_DIR)]) == os.path.realpath(DIST_DIR)
             if clean_path and not inside:   # "/../" – never a file outside dist/

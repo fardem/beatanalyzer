@@ -154,7 +154,9 @@ def copy_program(src: Path, dst: Path, log=print) -> dict:
     the new one has no more go to update-backup/<old version>/. Without a manifest (first update)
     the old files under dist/ count as program files, because their names change with every build.
     """
-    new = release_files(src)
+    # last: when copying stops in the middle, the update is offered again and pip still runs
+    last = ("requirements.txt", "VERSION")
+    new = sorted(release_files(src), key=lambda rel: last.index(rel) + 1 if rel in last else 0)
     old = read_manifest(dst) or [p.relative_to(dst).as_posix() for p in (dst / "dist").rglob("*") if p.is_file()]
     backup = dst / BACKUP_DIR / (read_version(dst) or "old")
     if backup.exists():
@@ -225,7 +227,7 @@ def update(root: Path = PROJECT_ROOT, release: Optional[dict] = None, log=print,
     msg = f"BeatAnalyzer {info['latest']} installed. Restart BeatAnalyzer (start.bat)."
     if not pip_ok:
         msg += " Warning: the Python packages could not be installed - run install_and_run.bat."
-    return {"updated": True, "version": info["latest"], "message": msg, **result}
+    return {"updated": True, "version": info["latest"], "message": msg, "packages": pip_ok, **result}
 
 
 def main(argv) -> int:
