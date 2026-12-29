@@ -52,24 +52,30 @@ export const UpdateBadge: React.FC<UpdateBadgeProps> = ({ running, onAskServer }
     }
     setBusy(true);
     setError(null);
+    setInfo({ ...info, packagesFailed: false });
     try {
       const r = await applyUpdate();
       if (!r) setError(t('web.error.no_server'));
       else {
         setClicked(!r.updated);
-        setInfo({ ...info, available: false, current: r.version });
+        setInfo({ ...info, available: false, current: r.version, packagesFailed: false });
         onAskServer();
       }
     } catch (err) {
       const { code, message: text } = err as { code?: string; message: string };
-      setError(code === 'packages' || code === 'busy' ? t(`web.update.${code}`, { version: info.latest }) : text);
+      if (code === 'packages') setInfo({ ...info, packagesFailed: true });
+      else setError(code === 'busy' ? t('web.update.busy') : text);
     } finally {
       setBusy(false);
     }
   };
 
   const notice = updateNotice(info?.current, version, clicked);
-  const message = error ?? (notice && t(notice, { version: info?.current ?? '' }));
+  const message =
+    error ??
+    (info?.packagesFailed && info.latest
+      ? t('web.update.packages', { version: info.latest })
+      : notice && t(notice, { version: info?.current ?? '' }));
   const updating = busy || Boolean(info?.busy);
 
   return (

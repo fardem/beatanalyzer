@@ -279,7 +279,8 @@ def install_release(info: dict, root: Path, log, pip: Callable[[Path], bool]) ->
     if requirements_changed(src, root) and not pip(src):
         shutil.rmtree(tmp, ignore_errors=True)
         raise UpdateError(f"The Python packages of BeatAnalyzer {info['latest']} could not be installed, version "
-                          f"{info['current']} stays. Close the window of BeatAnalyzer and run update.bat.", "packages")
+                          f"{info['current']} stays. The reason is in the lines above. Try again later, with all "
+                          "windows of BeatAnalyzer closed.", "packages")
     result = copy_program(src, root, log)
     shutil.rmtree(tmp, ignore_errors=True)
     plugin = resolve_plugin.status()

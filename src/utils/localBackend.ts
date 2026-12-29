@@ -16,7 +16,8 @@ export interface UpdateInfo {
   current: string;
   latest: string | null;
   available: boolean;
-  busy?: boolean;   // an update runs right now
+  busy?: boolean;             // an update runs right now
+  packagesFailed?: boolean;   // the last update stopped at the Python packages
   page?: string;
   error?: string;
 }

@@ -131,6 +131,16 @@ class TestAnalyzeEndpoint(unittest.TestCase):
             with mock.patch.object(server.updater, "update", side_effect=[result]):
                 self.assertEqual(self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply"), answer)
 
+    def test_packages_that_failed_are_known_after_reloading_the_page(self):
+        self.addCleanup(setattr, server, "PACKAGES_FAILED", False)
+        done, failed, busy = {"updated": True, "version": "9", "message": "m"}, *(server.updater.UpdateError("e", c) for c in ("packages", "busy"))
+        for result, known in ((failed, True), (busy, True), (done, False)):   # until an update works
+            with mock.patch.object(server.updater, "update", side_effect=[result]), \
+                    mock.patch.object(server.updater, "check", return_value={"current": "8", "zip": "z"}):
+                self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply")
+                with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/update/check", timeout=10) as resp:
+                    self.assertEqual(json.loads(resp.read()), {"current": "8", "packagesFailed": known})
+
     def test_a_running_update_is_known_after_reloading_the_page(self):
         # without asking GitHub: the page asks again every few seconds
         with mock.patch.object(server.updater, "busy", True), \

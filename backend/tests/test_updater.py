@@ -170,6 +170,7 @@ class UpdateTests(unittest.TestCase):
         with self.assertRaises(updater.UpdateError) as failed:
             updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: False)
         self.assertEqual(failed.exception.code, "packages")   # the web app writes the sentence in its own language
+        self.assertNotIn("update.bat", str(failed.exception))   # this text stands in the window of update.bat
         self.assertEqual((updater.read_version(self.root), (self.root / "backend/server.py").read_text()), ("0.0.1", "old"))
         self.assertFalse((self.root / "update-temp").exists())
         self.assertTrue(updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: True)["updated"])

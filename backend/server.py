@@ -107,6 +107,7 @@ def read_app_version():
 
 
 APP_VERSION = read_app_version()
+PACKAGES_FAILED = False   # the last update from the web app stopped because pip failed
 
 
 MAX_UPLOAD_BYTES = 2 * 1024 ** 3   # 2 GB: a two-hour WAV fits; anything larger is refused before reading
@@ -306,7 +307,7 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
             if updater.busy:   # clicked before the page was reloaded; the page asks again every few seconds
                 info = {"current": APP_VERSION, "latest": None, "available": False, "busy": True}
             else:
-                info = updater.check()
+                info = {**updater.check(), "packagesFailed": PACKAGES_FAILED}
             info.pop("zip", None)
             self.send_json(200, info)
             return
@@ -451,11 +452,14 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
             self.send_error_json(500, f"Installation failed: {e}")
 
     def handle_update(self):
+        global PACKAGES_FAILED
         try:
             result = updater.update()
+            PACKAGES_FAILED = False
             self.send_json(200, {"updated": result["updated"], "version": result["version"],
                                  "message": result["message"]})
         except updater.UpdateError as e:
+            PACKAGES_FAILED = PACKAGES_FAILED or e.code == "packages"
             self.send_json(409, {"error": str(e), "code": e.code})
         except Exception as e:
             traceback.print_exc()
