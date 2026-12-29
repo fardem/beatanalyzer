@@ -14,15 +14,14 @@ Follow-up of 0.7.0: installation, texts and a few wrong displays. The analysis a
 - A file in which no beats are found (speech, silence) shows "–" and says so, instead of 120 BPM, 4/4 and 100 %
   steady; `run_cli.bat` too.
 - The GitHub button in the header opens the page of BeatAnalyzer.
-- After an update the header says in the chosen language what to do, also when packages could not be installed, and
-  shows the version of the running server until the restart. This also holds after reloading the page and in a tab that
-  stays open.
+- During and after an update the header says in the chosen language what happens and what to do, and shows the version of
+  the running server until the restart, also after reloading the page and in a tab that stays open.
 - `run_cli.bat`, `install_and_run.bat`, `install_and_run.sh` and the commands for md_beat_this work after the
   BeatAnalyzer folder was moved or renamed.
 - `BEATANALYZER_TORCH` also replaces an installed PyTorch, as the READMEs say. A PyTorch that works is only removed
   after the new one is downloaded, and stays when that fails.
-- An update that breaks off, while copying or while the packages are installed, is offered again and keeps the backup.
-- A file over 2 GB is refused with the reason; the browser often only saw a lost connection.
+- An update that breaks off while copying is offered again and keeps the backup. The Python packages come first: when
+  they cannot be installed, the old version stays as it is. Only one update runs at a time.
 - Linux: an environment left half finished without `python3-venv` is created again instead of failing every time.
 - `debug_system.bat` no longer stops at letters the console cannot show.
 - ffmpeg is no longer called a requirement of md_beat_this: BeatAnalyzer reads the files itself. The folder is an

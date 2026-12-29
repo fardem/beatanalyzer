@@ -119,11 +119,13 @@ def pip_install(build, log=None, run=None, python=sys.executable):
 
 
 def pip_swap(build, log=None):
-    """The tested version with its build name: pip takes "2.8.0" as already installed when only the build differs.
-    pip removes the present build itself, after the download – not before: up to 3.5 GB can fail on the way."""
+    """Like pip_install, for a PC that has another build: pip takes "2.8.0" as already installed when only the build
+    differs. pip removes the present build itself, after the download – not before: up to 3.5 GB can fail on the way."""
+    pip, index = [sys.executable, "-m", "pip", "install"], ["--index-url", INDEX.format(build=build)]
     exact = f"{TORCH_VERSION}+{build}"
-    return _run([sys.executable, "-m", "pip", "install", f"torch=={exact}", f"torchaudio=={exact}",
-                 "--index-url", INDEX.format(build=build)], log) == 0
+    if _run([*pip, f"torch=={exact}", f"torchaudio=={exact}", *index], log) == 0:
+        return True
+    return _run([*pip, "--force-reinstall", "--no-deps", "torch", "torchaudio", *index], log) == 0
 
 
 def main(argv=None):

@@ -434,10 +434,11 @@
       "main": "main"
     },
     "update": {
+      "busy": "An update is already running. Press F5 when it is done.",
       "button": "Update {version}",
       "confirm": "Download and install BeatAnalyzer {version} from GitHub?\nChanged files are moved to update-backup/ first.",
       "current": "BeatAnalyzer {version} is up to date.",
-      "packages": "BeatAnalyzer {version} is installed, but not all Python packages. Close the black window and run install_and_run.bat.",
+      "packages": "The Python packages of {version} could not be installed, the old version stays. Close the black window and run update.bat.",
       "restart": "BeatAnalyzer {version} is installed. Close the black window and run start.bat.",
       "running": "Updating …",
       "tip": "Install the new version from GitHub"

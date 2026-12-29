@@ -38,7 +38,7 @@ app](#web-app) · [Export](#export) · [Update](#update) · [Command line](#comm
 | Python | 3.10 to 3.13 | From [python.org](https://www.python.org/downloads/); take 3.13, not the newest version. Tick *Add python.exe to PATH* at the bottom of its installer. The installation of BeatAnalyzer checks the version |
 | DaVinci Resolve **Studio** | 21 | Only for the window in Resolve. The free version does not allow scripts with a window; the web app runs without Resolve |
 | NVIDIA graphics card | optional | Much faster than the processor. The driver must support CUDA 12.6 or newer, for RTX 50 cards 12.8 |
-| Disk space | about 8 GB with an NVIDIA card, 4 GB without | Mostly PyTorch in the folder `venv\`. The installation needs up to 7 GB more on drive C: for a while |
+| Disk space | about 8 GB with an NVIDIA card, 4 GB without | Mostly PyTorch in the folder `venv\`. The installation needs up to 7 GB more on drive C:; half of it stays there in pip's cache |
 
 Tested with Windows, Python 3.13, a GeForce RTX 5080 and DaVinci Resolve Studio 21. All package versions are in
 [docs/tested-environment.md](docs/tested-environment.md).

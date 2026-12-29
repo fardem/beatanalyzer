@@ -38,7 +38,7 @@ startest sie aus einem Fenster in Resolve oder nutzt die Web-App im Browser.
 | Python | 3.10 bis 3.13 | Von [python.org](https://www.python.org/downloads/) 3.13 nehmen, nicht die neueste Version. Im Installer unten das Häkchen bei *Add python.exe to PATH* setzen. Die Installation von BeatAnalyzer prüft die Version |
 | DaVinci Resolve **Studio** | 21 | Nur für das Fenster in Resolve. Die kostenlose Version erlaubt keine Skripte mit Fenster; die Web-App läuft ohne Resolve |
 | NVIDIA-Grafikkarte | optional | Rechnet deutlich schneller als der Prozessor. Der Treiber muss CUDA 12.6 oder neuer können, für RTX-50-Karten 12.8 |
-| Speicherplatz | ca. 8 GB mit NVIDIA-Karte, 4 GB ohne | Hauptsächlich PyTorch im Ordner `venv\`. Die Installation braucht zeitweise bis zu 7 GB mehr auf Laufwerk C: |
+| Speicherplatz | ca. 8 GB mit NVIDIA-Karte, 4 GB ohne | Hauptsächlich PyTorch im Ordner `venv\`. Die Installation braucht bis zu 7 GB mehr auf Laufwerk C:; die Hälfte davon bleibt dort im Cache von pip |
 
 Getestet mit Windows, Python 3.13, einer GeForce RTX 5080 und DaVinci Resolve Studio 21. Alle Paketversionen stehen in
 [docs/tested-environment.md](docs/tested-environment.md).

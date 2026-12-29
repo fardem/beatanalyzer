@@ -435,10 +435,11 @@
       "main": "ana tempo"
     },
     "update": {
+      "busy": "Zaten bir güncelleme sürüyor. Bitince F5'e basın.",
       "button": "Güncelle {version}",
       "confirm": "BeatAnalyzer {version} GitHub'dan indirilip kurulsun mu?\nDeğiştirilmiş dosyalar önce update-backup/ klasörüne taşınır.",
       "current": "BeatAnalyzer {version} güncel.",
-      "packages": "BeatAnalyzer {version} kuruldu, ancak Python paketlerinin tümü kurulamadı. Siyah pencereyi kapatın ve install_and_run.bat'ı çalıştırın.",
+      "packages": "{version} sürümünün Python paketleri kurulamadı, eski sürüm kalıyor. Siyah pencereyi kapatın ve update.bat'ı çalıştırın.",
       "restart": "BeatAnalyzer {version} kuruldu. Siyah pencereyi kapatın ve start.bat'ı çalıştırın.",
       "running": "Güncelleniyor …",
       "tip": "Yeni sürümü GitHub'dan kur"

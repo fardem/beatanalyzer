@@ -16,7 +16,7 @@ export interface UpdateInfo {
   current: string;
   latest: string | null;
   available: boolean;
-  packages?: boolean;   // false: the last update could not install the Python packages
+  busy?: boolean;   // an update runs right now
   page?: string;
   error?: string;
 }
@@ -40,7 +40,7 @@ async function call<T>(
     });
     const data = await resp.json();
     if (!resp.ok) {
-      throw new Error(data?.error || `HTTP ${resp.status}`);
+      throw Object.assign(new Error(data?.error || `HTTP ${resp.status}`), { code: data?.code });
     }
     return data as T;
   } catch (err) {
@@ -85,4 +85,4 @@ export const getResolveStatus = () => call<ResolveStatus>('/api/resolve/status')
 export const installResolveScript = () => call<ResolveStatus>('/api/resolve/install', 'POST');
 export const checkUpdate = () => call<UpdateInfo>('/api/update/check', 'GET', 15000);
 export const applyUpdate = () =>
-  call<{ updated: boolean; version: string; packages?: boolean }>('/api/update/apply', 'POST', 15 * 60 * 1000);
+  call<{ updated: boolean; version: string }>('/api/update/apply', 'POST', 15 * 60 * 1000);

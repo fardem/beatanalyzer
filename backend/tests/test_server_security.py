@@ -123,16 +123,20 @@ class TestAnalyzeEndpoint(unittest.TestCase):
             status, _ = self.post("a.wav", origin="https://evil.example", path=path)
             self.assertEqual(status, 403, path)
 
-    def test_update_answer_tells_failed_packages(self):
-        done = {"updated": True, "version": "9.9.9", "message": "m", "packages": False, "copied": ["x"]}
-        with mock.patch.object(server.updater, "update", return_value=done):
-            status, data = self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply")
-        self.assertEqual((status, data), (200, {"updated": True, "version": "9.9.9", "message": "m", "packages": False}))
-        # still known after reloading the page, until the next start
-        self.addCleanup(setattr, server, "PACKAGES_OK", True)
-        with mock.patch.object(server.updater, "check", return_value={"current": "9.9.9", "available": False, "zip": "z"}), \
+    def test_update_answers(self):
+        done = {"updated": True, "version": "9.9.9", "message": "m", "copied": ["x"]}
+        for result, answer in ((done, (200, {"updated": True, "version": "9.9.9", "message": "m"})),
+                               (server.updater.UpdateError("pip", "packages"), (409, {"error": "pip", "code": "packages"})),
+                               (server.updater.UpdateError("GitHub"), (409, {"error": "GitHub", "code": ""}))):
+            with mock.patch.object(server.updater, "update", side_effect=[result]):
+                self.assertEqual(self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply"), answer)
+
+    def test_a_running_update_is_known_after_reloading_the_page(self):
+        # without asking GitHub: the page asks again every few seconds
+        with mock.patch.object(server.updater, "busy", True), \
+                mock.patch.object(server.updater, "check", side_effect=AssertionError), \
                 urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/update/check", timeout=10) as resp:
-            self.assertEqual(json.loads(resp.read()), {"current": "9.9.9", "available": False, "packages": False})
+            self.assertEqual(json.loads(resp.read()), {"current": server.APP_VERSION, "latest": None, "available": False, "busy": True})
 
     def test_too_large_refused(self):
         with mock.patch.object(server, "MAX_UPLOAD_BYTES", 10):

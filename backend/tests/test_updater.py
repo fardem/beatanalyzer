@@ -1,6 +1,7 @@
 """Tests for backend/updater.py and backend/resolve_plugin.py (no network: the release ZIP is a local file)."""
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -163,11 +164,55 @@ class UpdateTests(unittest.TestCase):
         updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: True)
         self.assertFalse((self.root / "dist/assets/index-OLD.js").exists())
 
-    def test_failed_pip_is_told_apart(self):
-        # the web app writes the sentence in its own language
+    def test_failed_pip_changes_nothing(self):
         self.new_files["requirements.txt"] = "numpy\nscipy\n"
         release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
-        self.assertFalse(updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: False)["packages"])
+        with self.assertRaises(updater.UpdateError) as failed:
+            updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: False)
+        self.assertEqual(failed.exception.code, "packages")   # the web app writes the sentence in its own language
+        self.assertEqual((updater.read_version(self.root), (self.root / "backend/server.py").read_text()), ("0.0.1", "old"))
+        self.assertFalse((self.root / "update-temp").exists())
+        self.assertTrue(updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: True)["updated"])
+
+    def test_only_one_update_at_a_time(self):
+        # clicked again (after F5) while pip ran: the second run emptied the unpacked release, the first one then
+        # removed every program file and reported success
+        self.new_files["requirements.txt"] = "numpy\nscipy\n"
+        release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
+        seen = []
+
+        def pip(folder):
+            seen.append(updater.busy)
+            with self.assertRaises(updater.UpdateError) as second:
+                updater.update(self.root, release=release, log=lambda *a: None, pip=lambda r: True)
+            seen.append(second.exception.code)
+            return True
+        self.assertTrue(updater.update(self.root, release=release, log=lambda *a: None, pip=pip)["updated"])
+        self.assertEqual((seen, updater.busy), ([True, "busy"], False))
+        self.assertEqual((updater.read_version(self.root), (self.root / "backend/server.py").read_text()), ("0.0.2", "new"))
+
+    def test_update_bat_next_to_the_web_app(self):
+        # another process holds the lock; it is free again as soon as that process is gone, however it ended
+        release = make_zip(self.tmp / "BeatAnalyzer.zip", "0.0.2", self.new_files)
+        code = ("import sys, time, pathlib; sys.path.insert(0, sys.argv[1]); import updater\n"
+                "with updater.only_one(pathlib.Path(sys.argv[2])):\n    print('locked', flush=True); time.sleep(60)")
+        other = subprocess.Popen([sys.executable, "-c", code, str(Path(updater.__file__).parent), str(self.root)],
+                                 stdout=subprocess.PIPE, text=True)
+        try:
+            self.assertEqual(other.stdout.readline().strip(), "locked")
+            with self.assertRaises(updater.UpdateError) as second:
+                updater.update(self.root, release=release, log=lambda *a: None)
+            self.assertEqual(second.exception.code, "busy")
+        finally:
+            other.kill()
+            other.communicate()
+        self.assertTrue(updater.update(self.root, release=release, log=lambda *a: None)["updated"])
+
+    def test_an_empty_source_removes_nothing(self):
+        (self.tmp / "empty").mkdir()
+        with self.assertRaises(updater.UpdateError):
+            updater.copy_program(self.tmp / "empty", self.root, log=lambda *a: None)
+        self.assertTrue((self.root / "dist/index.html").exists())
 
     def test_changed_requirements_run_pip(self):
         self.new_files["requirements.txt"] = "numpy\nscipy\n"

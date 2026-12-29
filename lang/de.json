@@ -434,10 +434,11 @@
       "main": "Haupttempo"
     },
     "update": {
+      "busy": "Es läuft schon ein Update. Danach F5 drücken.",
       "button": "Update {version}",
       "confirm": "BeatAnalyzer {version} von GitHub laden und installieren?\nGeänderte Dateien kommen vorher nach update-backup/.",
       "current": "BeatAnalyzer {version} ist aktuell.",
-      "packages": "BeatAnalyzer {version} ist installiert, aber nicht alle Python-Pakete. Schwarzes Fenster schließen und install_and_run.bat starten.",
+      "packages": "Die Python-Pakete von {version} ließen sich nicht installieren, die alte Version bleibt. Schwarzes Fenster schließen und update.bat starten.",
       "restart": "BeatAnalyzer {version} ist installiert. Schwarzes Fenster schließen und start.bat starten.",
       "running": "Update läuft …",
       "tip": "Neue Version von GitHub installieren"

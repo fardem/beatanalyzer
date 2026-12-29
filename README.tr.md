@@ -39,7 +39,7 @@ Resolve içindeki bir pencereden başlatır ya da tarayıcıdaki web uygulaması
 | Python | 3.10 – 3.13 | [python.org](https://www.python.org/downloads/) adresinden en yeni sürümü değil, 3.13'ü alın. Python kurulumunda alttaki *Add python.exe to PATH* kutusunu işaretleyin. BeatAnalyzer kurulumu sürümü denetler |
 | DaVinci Resolve **Studio** | 21 | Yalnızca Resolve'daki pencere için. Ücretsiz sürüm pencereli betiklere izin vermez; web uygulaması Resolve olmadan da çalışır |
 | NVIDIA ekran kartı | isteğe bağlı | İşlemciden çok daha hızlıdır. Sürücü CUDA 12.6 veya daha yenisini desteklemeli, RTX 50 kartları için 12.8 |
-| Disk alanı | NVIDIA kartıyla yaklaşık 8 GB, kartsız 4 GB | Çoğu, `venv\` klasöründeki PyTorch. Kurulum sırasında C: sürücüsünde geçici olarak 7 GB'a kadar ek alan gerekir |
+| Disk alanı | NVIDIA kartıyla yaklaşık 8 GB, kartsız 4 GB | Çoğu, `venv\` klasöründeki PyTorch. Kurulum sırasında C: sürücüsünde 7 GB'a kadar ek alan gerekir; bunun yarısı orada pip'in önbelleğinde kalır |
 
 Windows, Python 3.13, GeForce RTX 5080 ve DaVinci Resolve Studio 21 ile denendi. Tüm paket sürümleri
 [docs/tested-environment.md](docs/tested-environment.md) dosyasındadır.

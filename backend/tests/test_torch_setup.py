@@ -110,14 +110,21 @@ class MainTests(unittest.TestCase):
     def test_a_working_build_stays_when_the_other_one_cannot_be_installed(self):
         # connection lost during the download of 3.5 GB: PyTorch was gone
         for env, current in (("cu128", "cu126"), ("auto", "cpu")):
-            code, calls = self.run_main({"BEATANALYZER_TORCH": env}, (13, 5), current, [1])
-            self.assertEqual((code, len(calls)), (0, 1))
+            code, calls = self.run_main({"BEATANALYZER_TORCH": env}, (13, 5), current, [1, 1])
+            self.assertEqual((code, len(calls)), (0, 2))
             self.assertEqual(self.last_line, f"[WARNING] The cu128 build could not be installed, the {current} build stays.")
 
     def test_a_swap_that_leaves_nothing_installs_the_cpu_build(self):
-        code, calls = self.run_main({"BEATANALYZER_TORCH": "cu128"}, (13, 5), ("cu126", None), [1, 0])
-        self.assertEqual((code, len(calls)), (0, 2))
-        self.assertIn("https://download.pytorch.org/whl/cpu", calls[1])
+        code, calls = self.run_main({"BEATANALYZER_TORCH": "cu128"}, (13, 5), ("cu126", None), [1, 1, 0])
+        self.assertEqual((code, len(calls)), (0, 3))
+        self.assertIn("https://download.pytorch.org/whl/cpu", calls[2])
+
+    def test_newest_build_replaces_the_cpu_build_on_a_newer_python(self):
+        # Python 3.14: 2.8.0 does not exist there. --force-reinstall: 2.11.0+cpu may already be installed
+        code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (13, 5), "cpu", [1, 0], "2.11.0+cu128")
+        self.assertEqual((code, self.last_line), (0, "[OK] PyTorch 2.11.0+cu128 installed (tested is 2.8.0)."))
+        self.assertEqual(calls[1][3:], ["install", "--force-reinstall", "--no-deps", "torch", "torchaudio",
+                                        "--index-url", "https://download.pytorch.org/whl/cu128"])
 
     def test_failed_cuda_install_falls_back_to_cpu(self):
         code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (12, 8), None, [1, 1, 0])

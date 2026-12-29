@@ -64,7 +64,7 @@ def set_version(root: Path, new: str, date: str) -> None:
 def unwrap(text: str) -> str:
     """Joins the lines of a paragraph or list item: GitHub shows every line break of a release text."""
     out, code = [], False
-    for line in text.split("\n"):
+    for line in text.splitlines():
         fence = line.lstrip().startswith("```")
         starts = fence or not line.strip() or re.match(r"\s*(#+ |[-*+] |\d+\. |\||>)", line)
         if code or starts or not out or not out[-1].strip() or re.match(r"#+ |\s*```", out[-1]):
