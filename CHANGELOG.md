@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.7.1] – 2026-12-29
+## [0.7.1] – 2026-12-30
 
 Follow-up of 0.7.0: installation, texts and a few wrong displays. The analysis and the Resolve window work as before.
 
@@ -24,11 +24,15 @@ Follow-up of 0.7.0: installation, texts and a few wrong displays. The analysis a
   they cannot be installed, the old version stays as it is. Only one update runs at a time.
 - Linux: an environment left half finished without `python3-venv` is created again instead of failing every time.
 - `debug_system.bat` no longer stops at letters the console cannot show.
-- ffmpeg is no longer called a requirement of md_beat_this: BeatAnalyzer reads the files itself. The folder is an
-  option under *Run locally*, used only when the Python package PyAV is missing.
+- An `.opus` file dropped on the page is taken even when the browser does not know its type.
 - READMEs: disk space and download size of PyTorch (8 GB and 3.5 GB with an NVIDIA card), what remains after
   uninstalling, what the subtitles of md_beat_this name.
 - Help texts: the red line with a number, how to move lines that are off, *Add python.exe to PATH*, one Turkish term.
+
+### Removed
+- Everything about an own ffmpeg: the folder in the web app and in `settings.json`, the option `--ffmpeg-dir`, the
+  warning at md_beat_this. It is not needed: soundfile and PyAV read the files, for both models. If PyAV is missing, the
+  message says to run `install_and_run` again.
 
 ## [0.7.0] – 2026-12-25
 

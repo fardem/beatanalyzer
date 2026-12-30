@@ -265,7 +265,6 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | analiz modeli (`md_beat_this` yalnızca ticari olmayan) |
 | `--no-smooth-bars` | düzeltme olmadan |
 | `--protect 0.5…1` | düzeltmenin gücü: 0.95 = %90 (varsayılan), 1 = %100 |
-| `--ffmpeg-dir YOL` | `ffmpeg` klasörü; yalnızca PyAV adlı Python paketi eksikse kullanılır |
 
 Linux ve macOS'ta Python yolu `venv/bin/python` olur. Komut satırı ve Resolve penceresi AIFF, ALAC ve WMA da okur.
 
@@ -284,7 +283,7 @@ Linux ve macOS'ta Python yolu `venv/bin/python` olur. Komut satırı ve Resolve 
 | *Workspace → Scripts* altında `BeatAnalyzer_Markers` yok | Resolve yeniden başlatılmadı | Resolve'u yeniden başlatın; olmazsa `install_and_run.bat`'ı yeniden çalıştırın |
 | Resolve'da “BeatAnalyzer'ın Python'u bulunamadı” | betik elle kopyalandı ya da BeatAnalyzer klasörü taşındı | `start.bat`'ı çalıştırın: klasörü ve Python'u betiğe yeniden yazar. Sonra pencereyi yeniden açın |
 | Resolve'da hiçbir şey olmuyor | ücretsiz sürüm betik pencerelerine izin vermiyor | DaVinci Resolve Studio kullanın |
-| “… FLAC dosyası bir ID3 etiketiyle başlıyor” | bir etiketleme programı verinin önüne MP3 etiketi yazmış; tarayıcılar ve Resolve bunu reddeder | etiketi kaldırın: `ffmpeg -i "song.flac" -map 0 -c copy yeni.flac` |
+| “… FLAC dosyası bir ID3 etiketiyle başlıyor” | bir etiketleme programı verinin önüne MP3 etiketi yazmış; tarayıcılar ve Resolve bunu reddeder | dosyayı bir ses programıyla (örn. Audacity) yeniden FLAC olarak kaydedin |
 | Güncelleme “No release found” diyor | henüz sürüm yok ya da depo özel | özel depoda `BEATANALYZER_GITHUB_TOKEN` değişkenine okuma token'ı atayın |
 
 `debug_system.bat`, `debug_report.txt` dosyasına Python, paketler ve ekran kartı hakkında bir rapor yazar.

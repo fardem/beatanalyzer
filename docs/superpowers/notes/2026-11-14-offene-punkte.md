@@ -306,8 +306,11 @@ steht in `docs/development.md`. Demo-Songs der Startseite entfernt (Wunsch des N
 `python scripts/version.py x.y.z`. Vom Nutzer getestet und veröffentlicht am 2026-12-26.
 Offen: seine vier Bilder aus Resolve für die READMEs (Task F2).
 
-**0.7.1 (2026-12-29), Prüfung des Repos nach dem Release:** Netzwerkpfad über den lokalen Server, verschobener Ordner, Datei ohne
-Beats, GitHub-Knopf, Update-Meldung, ffmpeg-Hinweis, Größenangaben in den READMEs. Testliste: `docs/resolve-test-0.7.1.md`.
+**0.7.1 (2026-12-30), Prüfung des Repos nach dem Release:** Netzwerkpfad über den lokalen Server, verschobener Ordner, Datei ohne
+Beats, GitHub-Knopf, Update-Meldung, Größenangaben in den READMEs. Testliste: `docs/resolve-test-0.7.1.md`.
+Eigenes ffmpeg ganz entfernt (Wunsch des Nutzers, 2026-12-30): soundfile und PyAV lesen alles, auch für md_beat_this.
+Die Web-App nimmt nur, was der Browser dekodiert (kein ALAC, WMA, AIFF …; der Server könnte es) – erst bei Bedarf.
+Danach in einem eigenen PR: seine vier Bilder aus Resolve und die drei der Web-App.
 
 **Beim Prüfbericht gefunden, nicht gebaut, auf Zuruf:**
 

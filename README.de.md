@@ -264,7 +264,6 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | Analyse-Modell (`md_beat_this` nur nicht-kommerziell) |
 | `--no-smooth-bars` | ohne Glätten |
 | `--protect 0.5…1` | Stärke des Glättens: 0.95 = 90 % (Standard), 1 = 100 % |
-| `--ffmpeg-dir PFAD` | Ordner mit `ffmpeg`; nur benutzt, wenn das Python-Paket PyAV fehlt |
 
 Unter Linux und macOS heißt der Python-Pfad `venv/bin/python`. Kommandozeile und Resolve-Fenster lesen auch AIFF, ALAC
 und WMA.
@@ -284,7 +283,7 @@ und WMA.
 | `BeatAnalyzer_Markers` fehlt unter *Workspace → Scripts* | Resolve wurde nicht neu gestartet | Resolve neu starten; sonst `install_and_run.bat` noch einmal starten |
 | „Python von BeatAnalyzer nicht gefunden“ in Resolve | das Skript wurde von Hand kopiert, oder der BeatAnalyzer-Ordner wurde verschoben | `start.bat` starten: Das trägt Ordner und Python neu ein. Dann das Fenster neu öffnen |
 | In Resolve passiert nichts | die kostenlose Version erlaubt keine Skript-Fenster | DaVinci Resolve Studio verwenden |
-| „Die FLAC-Datei … beginnt mit einem ID3-Tag“ | ein Tag-Programm hat einen MP3-Tag vor die Daten geschrieben; Browser und Resolve lehnen das ab | Tag entfernen: `ffmpeg -i "song.flac" -map 0 -c copy neu.flac` |
+| „Die FLAC-Datei … beginnt mit einem ID3-Tag“ | ein Tag-Programm hat einen MP3-Tag vor die Daten geschrieben; Browser und Resolve lehnen das ab | die Datei mit einem Audioprogramm (z. B. Audacity) neu als FLAC speichern |
 | Update meldet „No release found“ | noch kein Release, oder das Repository ist privat | bei privatem Repository `BEATANALYZER_GITHUB_TOKEN` mit einem Lese-Token setzen |
 
 `debug_system.bat` schreibt einen Bericht über Python, Pakete und Grafikkarte nach `debug_report.txt`.

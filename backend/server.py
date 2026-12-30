@@ -41,7 +41,6 @@ try:
         engine_status,
         clamp_protect,
         normalize_model,
-        ffmpeg_available,
         BEAT_THIS_AVAILABLE,
         MD_BEAT_THIS_AVAILABLE,
     )
@@ -67,32 +66,19 @@ except Exception as _err:   # the name of an except variable is deleted after th
     def normalize_model(value):
         return "md_beat_this" if value == "md_beat_this" else "beat_this"
 
-    def ffmpeg_available():
-        return False
-
-import ffmpeg_utils
 import i18n
 import resolve_plugin
 import settings
 import updater
 
-ffmpeg_utils.apply_ffmpeg_dir(settings.load().get("ffmpegDir"))
-
 
 def settings_payload() -> dict:
-    """Body of GET /api/settings: language settings and optional custom ffmpeg directory."""
-    cfg = settings.load()
-    language = cfg["language"]
-    ffmpeg_dir = str(cfg.get("ffmpegDir") or "")
-    ff = ffmpeg_utils.apply_ffmpeg_dir(ffmpeg_dir)
+    """Body of GET /api/settings: the chosen language and the languages there are."""
+    language = settings.load()["language"]
     return {
         "language": language,
         "resolvedLanguage": i18n.resolve_language(language),
         "languages": [{"code": code, "name": name} for code, name in i18n.available()],
-        "ffmpegDir": ffmpeg_dir,
-        "ffmpegAvailable": ff["available"],
-        "ffmpegPath": ff["path"],
-        "ffmpegSource": ff["source"],
     }
 
 TEMP_DIR = tempfile.mkdtemp(prefix="beatthis_")
@@ -265,17 +251,10 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
 
             md_status = engine_status("md_beat_this")
             md_installed = md_status["id"] == "md_beat_this"
-            cfg = settings.load()
-            ffmpeg_dir = str(cfg.get("ffmpegDir") or "")
-            ff = ffmpeg_utils.apply_ffmpeg_dir(ffmpeg_dir)
             response_data = {
                 "status": "online",
                 "beat_this_installed": BEAT_THIS_AVAILABLE,
                 "md_beat_this_installed": md_installed,
-                "ffmpeg_available": ff["available"],
-                "ffmpeg_path": ff["path"],
-                "ffmpeg_dir": ffmpeg_dir,
-                "ffmpeg_source": ff["source"],
                 "cuda_available": cuda_avail,
                 "engine": "CPJKU beat_this Transformer" if BEAT_THIS_AVAILABLE else "Librosa MIR Fallback",
                 "engineInfo": engine_status(),
@@ -466,24 +445,18 @@ class BeatThisRequestHandler(BaseHTTPRequestHandler):
             self.send_error_json(500, f"Update failed: {e}")
 
     def handle_settings(self):
-        """POST {"language"?: ..., "ffmpegDir"?: ...}: validate, persist, and apply settings."""
+        """POST {"language": ...}: check, save and apply it."""
         try:
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
-            if not isinstance(body, dict) or ("language" not in body and "ffmpegDir" not in body):
-                raise ValueError('Expected: {"language": "auto" | "en" | "de" | "tr"} or {"ffmpegDir": "..."}')
+            if not isinstance(body, dict) or "language" not in body:
+                raise ValueError('Expected: {"language": "auto" | "en" | "de" | "tr"}')
 
-            if "language" in body and str(body["language"]) not in settings.LANGUAGE_CHOICES:
+            if str(body["language"]) not in settings.LANGUAGE_CHOICES:
                 raise ValueError(f"Unknown language: {body['language']!r} (allowed: {', '.join(settings.LANGUAGE_CHOICES)})")
 
-            if "ffmpegDir" in body:
-                normalized_dir, _ = ffmpeg_utils.validate_and_resolve_ffmpeg_dir(body["ffmpegDir"])
-                settings.save({"ffmpegDir": normalized_dir})
-
-            plugin_updated = False
-            if "language" in body:
-                result = resolve_plugin.set_language(str(body["language"]))
-                plugin_updated = bool(result.get("pluginUpdated"))
+            result = resolve_plugin.set_language(str(body["language"]))
+            plugin_updated = bool(result.get("pluginUpdated"))
         except ValueError as e:   # json.JSONDecodeError is a ValueError
             self.send_error_json(400, str(e))
             return

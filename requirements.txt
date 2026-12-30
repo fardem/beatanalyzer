@@ -6,7 +6,7 @@ numpy>=1.24  # no <2: there are no numpy 1.x wheels for Python 3.13+
 scipy>=1.10.0
 librosa>=0.10.0
 soundfile>=0.12.1
-# reads m4a/AAC, ALAC, Opus, WMA ... with its own FFmpeg libraries (no installed ffmpeg needed)
+# reads m4a/AAC, ALAC, WMA, the sound of videos ... (brings its own decoders)
 av>=12.0
 
 # Deep Learning / PyTorch Engine

@@ -56,10 +56,6 @@ export interface BackendHealth {
   status: string;
   beat_this_installed: boolean;
   md_beat_this_installed?: boolean;
-  ffmpeg_available?: boolean;
-  ffmpeg_path?: string | null;
-  ffmpeg_dir?: string;
-  ffmpeg_source?: 'custom' | 'system' | null;
   cuda_available: boolean;
   engine: string;
   engineInfo?: EngineInfo;
@@ -71,17 +67,8 @@ export interface BackendHealth {
   python_version?: string;
 }
 
-export interface FfmpegSettingsResponse {
-  ffmpegDir: string;
-  ffmpegAvailable: boolean;
-  ffmpegPath: string | null;
-  ffmpegSource: 'custom' | 'system' | null;
-}
-
 /** State of the local server; null: it does not answer. */
 export const getBackendHealth = () => call<BackendHealth>('/api/health', 'GET', 3000).catch(() => null);
-export const saveFfmpegDir = (ffmpegDir: string) =>
-  call<FfmpegSettingsResponse>('/api/settings', 'POST', 8000, { ffmpegDir });
 export const getResolveStatus = () => call<ResolveStatus>('/api/resolve/status');
 export const installResolveScript = () => call<ResolveStatus>('/api/resolve/install', 'POST');
 export const checkUpdate = () => call<UpdateInfo>('/api/update/check', 'GET', 15000);

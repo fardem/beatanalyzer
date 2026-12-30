@@ -16,7 +16,7 @@ def id3_tag(size: int, footer: bool = False) -> bytes:
 
 
 def frame(version_bits=0b11, rate_index=0, mono=False, tag=b"Info", lame_delay=576, id3=0):
-    """First frame of an MP3: header, side info, Xing/Info header with a LAME tag (as LAME and ffmpeg write it)."""
+    """First frame of an MP3: header, side info, Xing/Info header with a LAME tag (as LAME writes it)."""
     head = bytes([0xFF, 0xE0 | (version_bits << 3) | (0b01 << 1) | 1, 0x90 | (rate_index << 2),
                   0xC0 if mono else 0x00])
     side = (17 if mono else 32) if version_bits == 0b11 else (9 if mono else 17)

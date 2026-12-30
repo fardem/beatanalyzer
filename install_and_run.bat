@@ -175,10 +175,10 @@ if !errorlevel! neq 0 (
     echo   [OK] Audio packages installed.
 )
 
-echo   - Installing PyAV (reads m4a/AAC, ALAC, Opus ... without an own ffmpeg)...
+echo   - Installing PyAV (reads m4a/AAC, WMA, ALAC, the sound of video files) ...
 !VENV_PIP! install "av>=12.0" >> "%LOGFILE%" 2>&1
 if !errorlevel! neq 0 (
-    echo   [NOTE] PyAV not installed: m4a/AAC only with ffmpeg set up, see install_log.txt
+    echo   [NOTE] PyAV not installed: m4a/AAC and videos not readable, see install_log.txt
 ) else (
     echo   [OK] PyAV installed.
 )

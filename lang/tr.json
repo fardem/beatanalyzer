@@ -176,7 +176,7 @@
     },
     "error": {
       "decode": "“{file}” ses dosyası tarayıcıda çözülemiyor. Desteklenenler: MP3, WAV, AAC/M4A, FLAC ve OGG.",
-      "decode_flac_id3": "“{file}” FLAC dosyası bir ID3 etiketiyle başlıyor (MP3’teki gibi). FLAC biçimi buna izin vermez; tarayıcılar ve DaVinci Resolve bu dosyaları reddeder. Etiketi kaldırın, örn.: ffmpeg -i \"{file}\" -map 0 -c copy yeni.flac",
+      "decode_flac_id3": "“{file}” FLAC dosyası bir ID3 etiketiyle başlıyor (MP3’teki gibi). FLAC biçimi buna izin vermez; tarayıcılar ve DaVinci Resolve bu dosyaları reddeder. Dosyayı bir ses programıyla (örn. Audacity) yeniden FLAC olarak kaydedin.",
       "no_server": "Yerel sunucu yanıt vermiyor.",
       "server_failed": "Yerel sunucuda analiz başarısız: {message}",
       "unexpected": "Beklenmeyen bir hata oluştu.",
@@ -209,24 +209,6 @@
       "step_select": "Resolve'da Media Pool'daki ses klibini seçin. Seçim yoksa betik şu dosya adlı klibi arar:",
       "title": "Sonuçları ve marker'ları dışa aktar",
       "resolve_extras": "Dahil: {cues} cue işareti (sarı) ve {sections} bölüm değişimi (mor)."
-    },
-    "ffmpeg": {
-      "available": "ffmpeg çalıştırılabilir ({source})",
-      "change": "Klasör belirt",
-      "folder": "ffmpeg klasörü",
-      "found": "ffmpeg bulundu ve etkin: {path}",
-      "missing": "ffmpeg bulunamadı – normalde gerekmez.",
-      "missing_hint": "BeatAnalyzer dosyaları kendisi okur. ffmpeg yalnızca PyAV adlı Python paketi eksikse devreye girer.",
-      "no_server": "normalde gerekmez; BeatAnalyzer dosyaları kendisi okur.",
-      "placeholder": "ör. C:\\ffmpeg\\bin veya C:\\Tools\\ffmpeg",
-      "reset": "Sıfırla",
-      "reset_none": "Özel klasör kaldırıldı (sistem PATH'inde ffmpeg yok).",
-      "reset_system": "Sistemin ffmpeg'ine dönüldü: {path}",
-      "reset_tip": "Özel ffmpeg klasörünü sıfırla",
-      "save": "Kaydet ve denetle",
-      "save_failed": "ffmpeg klasörü kaydedilemedi.",
-      "source_custom": "seçilen klasör",
-      "source_system": "sistem PATH"
     },
     "header": {
       "export": "Dışa aktar",

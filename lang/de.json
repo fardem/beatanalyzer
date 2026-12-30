@@ -175,7 +175,7 @@
     },
     "error": {
       "decode": "Die Audiodatei „{file}“ lässt sich im Browser nicht dekodieren. Unterstützt werden MP3, WAV, AAC/M4A, FLAC und OGG.",
-      "decode_flac_id3": "Die FLAC-Datei „{file}“ beginnt mit einem ID3-Tag (wie bei MP3). Das ist im FLAC-Format nicht vorgesehen; Browser und DaVinci Resolve lehnen solche Dateien ab. Tag entfernen, z. B.: ffmpeg -i \"{file}\" -map 0 -c copy neu.flac",
+      "decode_flac_id3": "Die FLAC-Datei „{file}“ beginnt mit einem ID3-Tag (wie bei MP3). Das ist im FLAC-Format nicht vorgesehen; Browser und DaVinci Resolve lehnen solche Dateien ab. Die Datei mit einem Audioprogramm (z. B. Audacity) neu als FLAC speichern.",
       "no_server": "Der lokale Server antwortet nicht.",
       "server_failed": "Analyse im lokalen Server fehlgeschlagen: {message}",
       "unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
@@ -208,24 +208,6 @@
       "step_select": "In Resolve den Audio-Clip im Media Pool auswählen. Ohne Auswahl sucht das Skript den Clip mit dem Dateinamen",
       "title": "Ergebnisse und Marker exportieren",
       "resolve_extras": "Enthalten: {cues} Cue-Marke(n) (gelb) und {sections} Abschnittswechsel (lila)."
-    },
-    "ffmpeg": {
-      "available": "ffmpeg ausführbar ({source})",
-      "change": "Ordner angeben",
-      "folder": "ffmpeg-Ordner",
-      "found": "ffmpeg gefunden und aktiv: {path}",
-      "missing": "Kein ffmpeg gefunden – es wird normalerweise nicht gebraucht.",
-      "missing_hint": "BeatAnalyzer liest die Dateien selbst. ffmpeg springt nur ein, wenn das Python-Paket PyAV fehlt.",
-      "no_server": "wird normalerweise nicht gebraucht; BeatAnalyzer liest die Dateien selbst.",
-      "placeholder": "z. B. C:\\ffmpeg\\bin oder C:\\Tools\\ffmpeg",
-      "reset": "Zurücksetzen",
-      "reset_none": "Eigener Ordner entfernt (kein ffmpeg im System-PATH).",
-      "reset_system": "Zurückgesetzt auf ffmpeg des Systems: {path}",
-      "reset_tip": "Eigenen ffmpeg-Ordner zurücksetzen",
-      "save": "Speichern und prüfen",
-      "save_failed": "ffmpeg-Ordner konnte nicht gespeichert werden.",
-      "source_custom": "gewählter Ordner",
-      "source_system": "System-PATH"
     },
     "header": {
       "export": "Exportieren",

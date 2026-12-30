@@ -1,20 +1,14 @@
 import React, { useState } from 'react';
 import { X, Terminal, Check, Copy, Laptop, FolderGit2, PlayCircle, Cpu } from 'lucide-react';
-import { BackendHealth } from '../utils/localBackend';
-import { FfmpegDirControl } from './FfmpegDirControl';
 import { useI18n } from '../i18n';
 import { Dialog } from './Dialog';
 
 interface LocalSetupModalProps {
   onClose: () => void;
-  backendHealth: BackendHealth | null;
-  onHealthUpdated?: (health: BackendHealth) => void;
 }
 
 export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
   onClose,
-  backendHealth,
-  onHealthUpdated,
 }) => {
   const { t } = useI18n();
   const [copiedBatch, setCopiedBatch] = useState(false);
@@ -155,8 +149,6 @@ export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
               venv/bin/python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
             </code>
           </div>
-
-          <FfmpegDirControl backendHealth={backendHealth} onHealthUpdated={onHealthUpdated} />
         </div>
 
         {/* Footer */}

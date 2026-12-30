@@ -175,7 +175,7 @@
     },
     "error": {
       "decode": "The browser cannot decode the audio file “{file}”. Supported: MP3, WAV, AAC/M4A, FLAC and OGG.",
-      "decode_flac_id3": "The FLAC file “{file}” starts with an ID3 tag (as used in MP3). FLAC does not allow this; browsers and DaVinci Resolve reject such files. Remove the tag, e.g.: ffmpeg -i \"{file}\" -map 0 -c copy fixed.flac",
+      "decode_flac_id3": "The FLAC file “{file}” starts with an ID3 tag (as used in MP3). FLAC does not allow this; browsers and DaVinci Resolve reject such files. Save the file again as FLAC with an audio program (e.g. Audacity).",
       "no_server": "The local server does not answer.",
       "server_failed": "Analysis in the local server failed: {message}",
       "unexpected": "An unexpected error occurred.",
@@ -208,24 +208,6 @@
       "step_select": "In Resolve, select the audio clip in the Media Pool. Without a selection the script looks for the clip with the file name",
       "title": "Export results and markers",
       "resolve_extras": "Included: {cues} cue mark(s) (yellow) and {sections} section change(s) (purple)."
-    },
-    "ffmpeg": {
-      "available": "ffmpeg runnable ({source})",
-      "change": "Set folder",
-      "folder": "ffmpeg folder",
-      "found": "ffmpeg found and active: {path}",
-      "missing": "No ffmpeg found – normally it is not needed.",
-      "missing_hint": "BeatAnalyzer reads the files itself. ffmpeg only steps in when the Python package PyAV is missing.",
-      "no_server": "normally not needed; BeatAnalyzer reads the files itself.",
-      "placeholder": "e.g. C:\\ffmpeg\\bin or C:\\Tools\\ffmpeg",
-      "reset": "Reset",
-      "reset_none": "Own folder removed (no ffmpeg in the system PATH).",
-      "reset_system": "Reset to the system's ffmpeg: {path}",
-      "reset_tip": "Reset the own ffmpeg folder",
-      "save": "Save and check",
-      "save_failed": "The ffmpeg folder could not be saved.",
-      "source_custom": "chosen folder",
-      "source_system": "system PATH"
     },
     "header": {
       "export": "Export",

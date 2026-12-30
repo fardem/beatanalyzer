@@ -1,4 +1,4 @@
-const EXTENSIONS = ['.mp3', '.wav', '.flac', '.aac', '.m4a', '.ogg'];
+const EXTENSIONS = ['.mp3', '.wav', '.flac', '.aac', '.m4a', '.ogg', '.opus'];
 
 /** for the file dialog */
 export const AUDIO_ACCEPT = [...EXTENSIONS, 'audio/*'].join(',');

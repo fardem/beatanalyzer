@@ -261,7 +261,6 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | analysis model (`md_beat_this` non-commercial only) |
 | `--no-smooth-bars` | without smoothing |
 | `--protect 0.5…1` | strength of the smoothing: 0.95 = 90% (default), 1 = 100% |
-| `--ffmpeg-dir PATH` | folder with `ffmpeg`; only used when the Python package PyAV is missing |
 
 On Linux and macOS the path of Python is `venv/bin/python`. The command line and the Resolve window also read AIFF,
 ALAC and WMA.
@@ -281,7 +280,7 @@ ALAC and WMA.
 | `BeatAnalyzer_Markers` missing under *Workspace → Scripts* | Resolve was not restarted | restart Resolve; otherwise run `install_and_run.bat` again |
 | "Python of BeatAnalyzer not found" in Resolve | the script was copied by hand, or the BeatAnalyzer folder was moved | run `start.bat`: it writes folder and Python into the script. Then open the window again |
 | Nothing happens in Resolve | the free version does not allow script windows | use DaVinci Resolve Studio |
-| "The FLAC file … starts with an ID3 tag" | a tagging program wrote an MP3 tag in front of the data; browsers and Resolve refuse that | remove the tag: `ffmpeg -i "song.flac" -map 0 -c copy fixed.flac` |
+| "The FLAC file … starts with an ID3 tag" | a tagging program wrote an MP3 tag in front of the data; browsers and Resolve refuse that | save the file again as FLAC with an audio program (e.g. Audacity) |
 | Update reports "No release found" | no release yet, or the repository is private | for a private repository set `BEATANALYZER_GITHUB_TOKEN` to a read token |
 
 `debug_system.bat` writes a report on Python, packages and graphics card to `debug_report.txt`.

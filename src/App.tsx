@@ -960,11 +960,7 @@ export default function App() {
       )}
 
       {showLocalSetupModal && (
-        <LocalSetupModal
-          backendHealth={backendHealth ?? null}
-          onHealthUpdated={setBackendHealth}
-          onClose={() => setShowLocalSetupModal(false)}
-        />
+        <LocalSetupModal onClose={() => setShowLocalSetupModal(false)} />
       )}
 
       {showMdSetupModal && (
