@@ -56,8 +56,8 @@ class AnalyzerTests(unittest.TestCase):
         for name in ("beat_this", "beat_this.inference", "md_beat_this", "md_beat_this.inference", "analyzer"):
             sys.modules.pop(name, None)
 
-    def test_m4a_is_read_without_ffmpeg(self):
-        # Resolve test 0.2.2: m4a (AAC) failed without an installed ffmpeg; PyAV brings its own decoders
+    def test_m4a_is_read_without_other_programs(self):
+        # Resolve test 0.2.2: m4a (AAC) failed on a computer without extra software; PyAV brings its own decoders
         try:
             import av
         except ImportError:
@@ -76,53 +76,30 @@ class AnalyzerTests(unittest.TestCase):
         sys.modules.pop("analyzer", None)
         analyzer = importlib.import_module("analyzer")
         old_path = os.environ.get("PATH", "")
-        os.environ["PATH"] = ""                                  # no ffmpeg anywhere
+        os.environ["PATH"] = ""
         try:
             m, msr = analyzer.load_audio_safely(m4a)
         finally:
             os.environ["PATH"] = old_path
         self.assertEqual(msr, 44100)
         self.assertAlmostEqual(len(m) / msr, len(y) / SR, delta=0.05)
-        # (whether the AAC encoder delay is dropped depends on the edit list the encoder writes; with an m4a from
-        # ffmpeg the start matched the WAV to the sample, checked by hand)
+        # (whether the AAC encoder delay is dropped depends on the edit list the encoder writes)
 
-    def test_without_pyav_an_installed_ffmpeg_is_used(self):
-        import shutil
-        if not shutil.which("ffmpeg"):
-            self.skipTest("no ffmpeg on this machine")
-        ogg_free = os.path.join(self.tmp, "click.m4a")
-        import subprocess
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", self.wav, "-c:a", "aac", ogg_free], check=True)
-        sys.modules["beat_this"] = None
-        sys.modules["av"] = None                                  # PyAV missing
-        try:
-            sys.modules.pop("analyzer", None)
-            analyzer = importlib.import_module("analyzer")
-            m, msr = analyzer.load_audio_safely(ogg_free)
-            w, _ = analyzer.load_audio_safely(self.wav)
-        finally:
-            sys.modules.pop("av", None)
-        self.assertEqual(msr, 44100)
-        first = lambda a: int(np.argmax(np.abs(a) > 0.3))
-        self.assertLess(abs(first(m) - first(w)) / 44100, 0.005)   # ffmpeg drops the AAC encoder delay
-
-    def test_unreadable_format_names_the_remedy(self):
-        bad = os.path.join(self.tmp, "kaputt.m4a")
+    def test_without_pyav_the_message_names_the_remedy(self):
+        bad = os.path.join(self.tmp, "song.m4a")
         with open(bad, "wb") as f:
             f.write(b"no audio")
         sys.modules["beat_this"] = None
-        sys.modules["av"] = None
-        old_path = os.environ.get("PATH", "")
-        os.environ["PATH"] = ""
+        sys.modules["av"] = None                                  # PyAV missing
         try:
             sys.modules.pop("analyzer", None)
             analyzer = importlib.import_module("analyzer")
             with self.assertRaises(RuntimeError) as ctx:
                 analyzer.load_audio_safely(bad)
         finally:
-            os.environ["PATH"] = old_path
             sys.modules.pop("av", None)
-        self.assertIn("pip install av", str(ctx.exception))
+        self.assertRegex(str(ctx.exception), r"^Cannot read song\.m4a \(.+\)\. The Python package PyAV is missing: "
+                                             r"run install_and_run again\.$")
 
     def test_resolve_offset_goes_into_the_marker_json(self):
         from analyzer import resolve_marker_data
@@ -194,7 +171,7 @@ class AnalyzerTests(unittest.TestCase):
 
         class ExplodingFile2Beats(FakeBeatThis):
             def __call__(self, audio_path):
-                raise AssertionError("File2Beats must not be used (torchaudio/FFmpeg dependency)")
+                raise AssertionError("File2Beats must not be used (torchaudio needs TorchCodec for it)")
 
         fake = types.ModuleType("beat_this.inference")
         fake.Audio2Beats = FakeBeatThis

@@ -74,10 +74,10 @@ class TestAnalyzeEndpoint(unittest.TestCase):
         self.httpd.shutdown()
         self.httpd.server_close()
 
-    def post(self, filename, origin=None, length=None, path="/api/analyze"):
+    def post(self, filename, origin=None, length=None, path="/api/analyze", content=b"RIFFdata"):
         boundary = "XyZ"
         body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"{filename}\"\r\n"
-                f"Content-Type: audio/wav\r\n\r\n").encode("utf-8") + b"RIFFdata" + f"\r\n--{boundary}--\r\n".encode()
+                f"Content-Type: audio/wav\r\n\r\n").encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode()
         headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
         if origin:
             headers["Origin"] = origin
@@ -123,11 +123,45 @@ class TestAnalyzeEndpoint(unittest.TestCase):
             status, _ = self.post("a.wav", origin="https://evil.example", path=path)
             self.assertEqual(status, 403, path)
 
+    def test_update_answers(self):
+        done = {"updated": True, "version": "9.9.9", "message": "m", "copied": ["x"]}
+        for result, answer in ((done, (200, {"updated": True, "version": "9.9.9", "message": "m"})),
+                               (server.updater.UpdateError("pip", "packages"), (409, {"error": "pip", "code": "packages"})),
+                               (server.updater.UpdateError("GitHub"), (409, {"error": "GitHub", "code": ""}))):
+            with mock.patch.object(server.updater, "update", side_effect=[result]):
+                self.assertEqual(self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply"), answer)
+
+    def test_packages_that_failed_are_known_after_reloading_the_page(self):
+        self.addCleanup(setattr, server, "PACKAGES_FAILED", False)
+        done, failed, busy = {"updated": True, "version": "9", "message": "m"}, *(server.updater.UpdateError("e", c) for c in ("packages", "busy"))
+        for result, known in ((failed, True), (busy, True), (done, False)):   # until an update works
+            with mock.patch.object(server.updater, "update", side_effect=[result]), \
+                    mock.patch.object(server.updater, "check", return_value={"current": "8", "zip": "z"}):
+                self.post("", origin=f"http://127.0.0.1:{self.port}", path="/api/update/apply")
+                with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/update/check", timeout=10) as resp:
+                    self.assertEqual(json.loads(resp.read()), {"current": "8", "packagesFailed": known})
+
+    def test_a_running_update_is_known_after_reloading_the_page(self):
+        # without asking GitHub: the page asks again every few seconds
+        with mock.patch.object(server.updater, "busy", True), \
+                mock.patch.object(server.updater, "check", side_effect=AssertionError), \
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/update/check", timeout=10) as resp:
+            self.assertEqual(json.loads(resp.read()), {"current": server.APP_VERSION, "latest": None, "available": False, "busy": True})
+
     def test_too_large_refused(self):
         with mock.patch.object(server, "MAX_UPLOAD_BYTES", 10):
             status, data = self.post("a.wav", origin=f"http://127.0.0.1:{self.port}")
         self.assertEqual(status, 413)
         self.assertIn("larger", data.get("error", ""))
+
+    def test_refusal_reaches_the_browser_while_it_still_sends(self):
+        # closing with unread data resets the connection: the answer was lost, on Windows even for small requests
+        big = bytes(8 << 20)
+        with mock.patch.object(server, "MAX_UPLOAD_BYTES", 10):
+            status, data = self.post("a.wav", origin=f"http://127.0.0.1:{self.port}", content=big)
+        self.assertEqual(status, 413)
+        self.assertIn("larger", data.get("error", ""))
+        self.assertEqual(self.post("a.wav", origin="https://evil.example", content=big)[0], 403)
 
 
 if __name__ == "__main__":
@@ -162,6 +196,13 @@ class TestStaticAndFallback(unittest.TestCase):
         self.assertNotIn(b"BeatThisRequestHandler", body)
         status, body = self.raw_get("/%2e%2e/VERSION")
         self.assertNotEqual(body.strip(), (Path(server.PROJECT_ROOT) / "VERSION").read_bytes().strip())
+
+    def test_network_path_is_never_opened(self):
+        # Windows: joined with dist/, "\\\\host\\share" stays a network path. Opening it sends the login name and hash
+        # to that host, and any website could ask for it (an <img> has no Origin).
+        with mock.patch.object(server.os.path, "realpath", side_effect=AssertionError("opened")):
+            for path in ("/%5c%5chost%5cshare%5cx.png", "/%5C%5Chost/x", "/C:/Windows/win.ini", "/a%00b"):
+                self.assertEqual(self.raw_get(path)[0], 404, path)
 
     def test_foreign_host_refused_on_get(self):
         status, _ = self.raw_get("/api/settings", host="evil.example:8000")

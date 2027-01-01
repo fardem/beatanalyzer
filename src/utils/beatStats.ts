@@ -37,6 +37,11 @@ function bpmNear(gaps: number[], reference: number): number {
   return Math.round((600000 * near.length) / near.reduce((a, g) => a + g, 0)) / 10;
 }
 
+/** false without a single usable gap (speech, silence): the tempo values are then only placeholders. */
+export function hasTempo(beats: BeatItem[]): boolean {
+  return gapsOf(beats.map((b) => b.time)).some(usable);
+}
+
 function mainBpm(times: number[], fallback: number): number {
   const gaps = gapsOf(times).filter(usable).sort((a, b) => a - b);
   return gaps.length ? bpmNear(gaps, gaps[gaps.length >> 1]) : fallback;

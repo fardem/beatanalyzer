@@ -1,20 +1,14 @@
 import React, { useState } from 'react';
 import { X, Terminal, Check, Copy, Laptop, FolderGit2, PlayCircle, Cpu } from 'lucide-react';
-import { BackendHealth } from '../utils/localBackend';
-import { FfmpegDirControl } from './FfmpegDirControl';
 import { useI18n } from '../i18n';
 import { Dialog } from './Dialog';
 
 interface LocalSetupModalProps {
   onClose: () => void;
-  backendHealth: BackendHealth | null;
-  onHealthUpdated?: (health: BackendHealth) => void;
 }
 
 export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
   onClose,
-  backendHealth,
-  onHealthUpdated,
 }) => {
   const { t } = useI18n();
   const [copiedBatch, setCopiedBatch] = useState(false);
@@ -149,12 +143,11 @@ export const LocalSetupModal: React.FC<LocalSetupModalProps> = ({
               {t('web.setup.md_text2')}
             </p>
             <code className="block text-[12px] font-mono text-cyan-300 bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800 overflow-x-auto">
-              venv\Scripts\pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+              venv\Scripts\python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
             </code>
             <code className="block text-[12px] font-mono text-cyan-300 bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800 overflow-x-auto">
-              venv/bin/pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+              venv/bin/python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
             </code>
-            <FfmpegDirControl backendHealth={backendHealth} onHealthUpdated={onHealthUpdated} />
           </div>
         </div>
 

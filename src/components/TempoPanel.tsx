@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { AnalysisResult, BeatItem } from '../types/analyzer';
+import { hasTempo } from '../utils/beatStats';
 import { computeTempoHistogram } from '../utils/beatEvidence';
 import { DiagramInfoTooltip, ValueTooltip } from './DiagramInfoTooltip';
 
@@ -13,6 +14,7 @@ interface TempoPanelProps {
 /** short tempo info for the title bar of the panel (also visible when folded) */
 export const TempoRangeLabel: React.FC<{ result: AnalysisResult }> = ({ result }) => {
   const { t, num } = useI18n();
+  if (!hasTempo(result.beats)) return null;
   return (
     <ValueTooltip
       title={`${t('web.tempo.range')} ${num(result.minBpm, 1)} – ${num(result.maxBpm, 1)} BPM`}
@@ -134,7 +136,7 @@ export const TempoPanel: React.FC<TempoPanelProps> = ({ result, currentTime, onS
     return () => ro.disconnect();
   }, []);
 
-  if (beats.length < 2) return null;
+  if (beats.length < 2 || !hasTempo(result.beats)) return null;
 
   const duration = result.metadata.duration || 1;
   const minBpm = Math.max(40, Math.floor(result.minBpm - 8));

@@ -6,6 +6,8 @@ Checks all Python modules and prints system information.
 import importlib.metadata
 import sys
 
+sys.stdout.reconfigure(errors="backslashreplace")   # redirected: the code page may lack letters of the folder name
+
 print("--- System ---")
 print(f"Python version:   {sys.version}")
 print(f"Python path:      {sys.executable}")

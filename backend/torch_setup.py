@@ -8,8 +8,8 @@ This script:
   drivers, "CUDA UMD Version: 13.5"),
 - picks the build: cu128 when the driver supports CUDA 12.8 or newer (needed by RTX 50 cards), cu126 for 12.6,
   otherwise cpu. BEATANALYZER_TORCH=cpu|cu126|cu128 overrides the choice,
-- leaves a working CUDA build alone, replaces a CPU build when a CUDA build is wanted, and falls back to the CPU
-  build when the CUDA install fails.
+- leaves a working CUDA build alone unless BEATANALYZER_TORCH asks for another one, and replaces a CPU build when a CUDA
+  build is wanted. A build that works stays when the other one cannot be installed; without any, the CPU build is next.
 
 Only the venv of BeatAnalyzer is changed; other Python environments (e.g. Whisper) and the NVIDIA driver are not
 touched. The PyTorch packages bring their own CUDA runtime; only the driver must be new enough.
@@ -83,13 +83,19 @@ def report_installed():
         print(f"  [OK] PyTorch {version} installed (tested is {TORCH_VERSION}).")
 
 
-def plan(build, current):
-    """What to do: 'keep', 'install' or 'replace' (uninstall the CPU build first)."""
+def asked_for(requested) -> bool:
+    """BEATANALYZER_TORCH names a build"""
+    return (requested or "").strip().lower() in CHOICES
+
+
+def plan(build, current, asked=False):
+    """What to do: 'keep', 'install' or 'replace' (swap the present build for this one).
+    asked: the user named the build with BEATANALYZER_TORCH."""
     if current is None:
         return "install"
-    if current == "cpu" and build != "cpu":
+    if build != current and (asked or current == "cpu"):
         return "replace"
-    return "keep"   # a CUDA build that works is never replaced; a wanted CPU build is never forced either
+    return "keep"   # chosen automatically: a CUDA build that works stays
 
 
 def _run(cmd, log):
@@ -112,23 +118,40 @@ def pip_install(build, log=None, run=None, python=sys.executable):
     return run([python, "-m", "pip", "install", "torch", "torchaudio"] + index, log) == 0
 
 
+def pip_swap(build, log=None):
+    """Like pip_install, for a PC that has another build: pip takes "2.8.0" as already installed when only the build
+    differs. pip removes the present build itself, after the download – not before: up to 3.5 GB can fail on the way."""
+    pip, index = [sys.executable, "-m", "pip", "install"], ["--index-url", INDEX.format(build=build)]
+    exact = f"{TORCH_VERSION}+{build}"
+    if _run([*pip, f"torch=={exact}", f"torchaudio=={exact}", *index], log) == 0:
+        return True
+    return _run([*pip, "--force-reinstall", "--no-deps", "torch", "torchaudio", *index], log) == 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     log = argv[argv.index("--log") + 1] if "--log" in argv and argv.index("--log") + 1 < len(argv) else None
-    build, reason = choose_build(os.environ.get("BEATANALYZER_TORCH"), driver_cuda_version())
+    requested = os.environ.get("BEATANALYZER_TORCH")
+    build, reason = choose_build(requested, driver_cuda_version())
     current = installed_build()
-    step = plan(build, current)
+    step = plan(build, current, asked_for(requested))
     print(f"  PyTorch: wanted {build} ({reason}), installed: {current or 'none'}")
     if step == "keep":
         print(f"  [OK] PyTorch {current} build kept.")
         return 0
     if step == "replace":
-        print("  Replacing the CPU build of PyTorch with the CUDA build ...")
-        _run([sys.executable, "-m", "pip", "uninstall", "-y", "torch", "torchaudio"], log)
-    print(f"  Installing PyTorch ({build}) ...")
-    if pip_install(build, log):
-        report_installed()
-        return 0
+        print(f"  Replacing the {current} build of PyTorch with {build} ...")
+        if pip_swap(build, log):
+            report_installed()
+            return 0
+        if installed_build():
+            print(f"  [WARNING] The {build} build could not be installed, the {current} build stays.")
+            return 0
+    else:
+        print(f"  Installing PyTorch ({build}) ...")
+        if pip_install(build, log):
+            report_installed()
+            return 0
     if build != "cpu":
         print(f"  [WARNING] The {build} build could not be installed, installing the CPU build "
               "(analysis works, only slower).")

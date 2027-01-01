@@ -55,7 +55,7 @@ npm test
 venv/bin/python -m unittest discover -s backend/tests -v
 ```
 
-The tests of the Lua script run against a fake Resolve and need the package `lupa` (`venv/bin/pip install lupa`);
+The tests of the Lua script run against a fake Resolve and need the package `lupa` (`venv/bin/python -m pip install lupa`);
 without it they are skipped. They do not replace a test in Resolve.
 
 The three READMEs have the same outline and the same pictures; `backend/tests/test_readme.py` checks that and every
@@ -71,7 +71,8 @@ link in them.
 
 `.github/workflows/release.yml` runs the tests again and attaches `BeatAnalyzer.zip` to the release only when all of
 them pass. The text of the release page comes from `docs/releases/<version>.md` or, without that file, from the
-CHANGELOG.
+CHANGELOG. For a release made by hand on GitHub leave the description empty, then the same text is filled in; pasted by
+hand, the links of the file would not work there (`python scripts/version.py --notes` prints the right text).
 
 ## Screenshots
 

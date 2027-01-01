@@ -18,6 +18,7 @@ import sys
 import urllib.error
 import urllib.request
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -35,7 +36,10 @@ KEEP = {"venv", TEMP_DIR, BACKUP_DIR, "install_log.txt", ".git"}
 
 
 class UpdateError(Exception):
-    pass
+    """code: "packages" or "busy" – the web app has its own sentence for these"""
+    def __init__(self, message: str, code: str = ""):
+        super().__init__(message)
+        self.code = code
 
 
 def version_key(v: str) -> tuple:
@@ -148,34 +152,52 @@ def read_manifest(folder: Path) -> list:
         return []
 
 
+def requirements_changed(src: Path, dst: Path) -> bool:
+    def text(folder: Path) -> bytes:
+        # CRLF and LF count as equal: an editor on Windows must not trigger a pip install
+        p = folder / "requirements.txt"
+        return p.read_bytes().replace(b"\r\n", b"\n").strip() if p.is_file() else b""
+    return text(src) != text(dst)
+
+
 def copy_program(src: Path, dst: Path, log=print) -> dict:
     """
     Copy the files of the new release to dst. Replaced files and program files of the old release that
     the new one has no more go to update-backup/<old version>/. Without a manifest (first update)
     the old files under dist/ count as program files, because their names change with every build.
+    VERSION is replaced at the very end: when this stops in the middle, the update is offered again.
     """
+    if not (src / "VERSION").is_file():
+        raise UpdateError("The unpacked release is incomplete, nothing was changed.")
     new = release_files(src)
     old = read_manifest(dst) or [p.relative_to(dst).as_posix() for p in (dst / "dist").rglob("*") if p.is_file()]
     backup = dst / BACKUP_DIR / (read_version(dst) or "old")
-    if backup.exists():
+    unfinished = backup / ".unfinished"   # there only while copying: the backup of a broken-off update goes on
+    if backup.exists() and not unfinished.exists():
         shutil.rmtree(backup)
-    def requirements(folder: Path) -> bytes:
-        # CRLF and LF count as equal: an editor on Windows must not trigger a pip install
-        p = folder / "requirements.txt"
-        return p.read_bytes().replace(b"\r\n", b"\n").strip() if p.is_file() else b""
-
-    changed_requirements = requirements(src) != requirements(dst)
+    backup.mkdir(parents=True, exist_ok=True)
+    unfinished.touch()
+    changed_requirements = requirements_changed(src, dst)
     copied, removed = [], []
-    for rel in new:
+
+    def copy(rel: str):
         s, d = src / rel, dst / rel
         if d.is_file():
             if d.read_bytes() == s.read_bytes():
-                continue
-            (backup / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(d, backup / rel)
+                return
+            if not (backup / rel).exists():   # else d is what a broken-off update left there
+                (backup / rel).parent.mkdir(parents=True, exist_ok=True)
+                part = backup / f"{rel}.part"
+                shutil.copy2(d, part)
+                part.replace(backup / rel)
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(s, d)
         copied.append(rel)
+
+    last = [rel for rel in ("requirements.txt", "VERSION") if rel in new]
+    for rel in new:
+        if rel not in last:
+            copy(rel)
     for rel in sorted(set(old) - set(new)):
         p = dst / rel
         if p.is_file():
@@ -183,14 +205,46 @@ def copy_program(src: Path, dst: Path, log=print) -> dict:
             shutil.move(str(p), str(backup / rel))
             removed.append(rel)
     (dst / MANIFEST).write_text("\n".join(new) + "\n", encoding="utf-8")
+    for rel in last:
+        copy(rel)
+    unfinished.unlink()
     log(f"[Update] {len(copied)} files replaced, {len(removed)} removed. Backup: {backup}")
     return {"copied": copied, "removed": removed, "requirements": changed_requirements, "backup": str(backup)}
 
 
-def install_requirements(root: Path, log=print) -> bool:
+busy = False   # an update runs in this process
+
+
+@contextmanager
+def only_one(root: Path):
+    """One update at a time, also with update.bat next to the web app: a second one would empty update-temp under the
+    first. The system frees the lock when the process ends, whatever way it ends."""
+    global busy
+    path = root / BACKUP_DIR / ".lock"
+    path.parent.mkdir(exist_ok=True)
+    with open(path, "a") as f:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise UpdateError("An update is already running.", "busy") from None
+        busy = True
+        try:
+            yield
+        finally:
+            busy = False
+            if os.name == "nt":
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def install_requirements(folder: Path, log=print) -> bool:
     log("[Update] requirements.txt changed - installing Python packages ...")
-    r = subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(root / "requirements.txt")],
-                       cwd=str(root))
+    r = subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(folder / "requirements.txt")],
+                       cwd=str(folder))
     return r.returncode == 0
 
 
@@ -204,8 +258,15 @@ def update(root: Path = PROJECT_ROOT, release: Optional[dict] = None, log=print,
                                                  "zip": release["zip"]}
     if info.get("error"):
         raise UpdateError(info["error"])
-    if not info["available"]:
-        return {"updated": False, "version": info["current"], "message": f"BeatAnalyzer {info['current']} is up to date."}
+    if info["available"]:
+        with only_one(root):
+            if newer(info["latest"], read_version(root)):   # still: another update may just have finished
+                return install_release(info, root, log, pip or (lambda folder: install_requirements(folder, log)))
+    current = read_version(root)
+    return {"updated": False, "version": current, "message": f"BeatAnalyzer {current} is up to date."}
+
+
+def install_release(info: dict, root: Path, log, pip: Callable[[Path], bool]) -> dict:
     tmp = root / TEMP_DIR
     zip_path = tmp / RELEASE_ASSET
     log(f"[Update] Downloading BeatAnalyzer {info['latest']} ...")
@@ -213,18 +274,20 @@ def update(root: Path = PROJECT_ROOT, release: Optional[dict] = None, log=print,
     src = extract_release(zip_path, tmp / "unpacked")
     if read_version(src) != info["latest"]:
         raise UpdateError(f"The ZIP contains version {read_version(src)}, expected {info['latest']}.")
+    # the packages first: pip takes minutes. If it fails or the window is closed meanwhile, the old version stays as it
+    # is and the update is offered again
+    if requirements_changed(src, root) and not pip(src):
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise UpdateError(f"The Python packages of BeatAnalyzer {info['latest']} could not be installed, version "
+                          f"{info['current']} stays. The reason is in the lines above. Try again later, with all "
+                          "windows of BeatAnalyzer closed.", "packages")
     result = copy_program(src, root, log)
     shutil.rmtree(tmp, ignore_errors=True)
-    pip_ok = True
-    if result["requirements"]:
-        pip_ok = (pip or (lambda r: install_requirements(r, log)))(root)
     plugin = resolve_plugin.status()
     if plugin["state"] == "outdated":
         resolve_plugin.install()
         log(f"[Update] Resolve script updated: {plugin['path']}")
     msg = f"BeatAnalyzer {info['latest']} installed. Restart BeatAnalyzer (start.bat)."
-    if not pip_ok:
-        msg += " Warning: the Python packages could not be installed - run install_and_run.bat."
     return {"updated": True, "version": info["latest"], "message": msg, **result}
 
 

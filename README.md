@@ -1,6 +1,6 @@
 # BeatAnalyzer
 
-**Version 0.7.0** · [Changelog](CHANGELOG.md) · [Licence](LICENSE) · **English** · [Deutsch](README.de.md) · [Türkçe](README.tr.md)
+**Version 0.7.1** · [Changelog](CHANGELOG.md) · [Licence](LICENSE) · **English** · [Deutsch](README.de.md) · [Türkçe](README.tr.md)
 
 BeatAnalyzer finds the **beats, downbeats, tempo and time signature** of a song and puts them into **DaVinci Resolve**
 as **coloured markers on your audio clip** and as a **subtitle track** under the song. The analysis runs on your PC. You
@@ -38,7 +38,7 @@ app](#web-app) · [Export](#export) · [Update](#update) · [Command line](#comm
 | Python | 3.10 to 3.13 | From [python.org](https://www.python.org/downloads/); take 3.13, not the newest version. Tick *Add python.exe to PATH* at the bottom of its installer. The installation of BeatAnalyzer checks the version |
 | DaVinci Resolve **Studio** | 21 | Only for the window in Resolve. The free version does not allow scripts with a window; the web app runs without Resolve |
 | NVIDIA graphics card | optional | Much faster than the processor. The driver must support CUDA 12.6 or newer, for RTX 50 cards 12.8 |
-| Disk space | about 5 GB | Mostly PyTorch in the folder `venv\` |
+| Disk space | about 8 GB with an NVIDIA card, 4 GB without | Mostly PyTorch in the folder `venv\`. The installation needs up to 7 GB more on drive C:; half of it stays there in pip's cache |
 
 Tested with Windows, Python 3.13, a GeForce RTX 5080 and DaVinci Resolve Studio 21. All package versions are in
 [docs/tested-environment.md](docs/tested-environment.md).
@@ -51,7 +51,8 @@ Tested with Windows, Python 3.13, a GeForce RTX 5080 and DaVinci Resolve Studio 
 2. Right-click the ZIP → *Extract All*, best into a folder without spaces, e.g. `C:\BeatAnalyzer`.
 3. Double-click `install_and_run.bat`. If Windows warns because the file comes from the internet: *More info* → *Run
    anyway*.
-4. Wait until the browser opens <http://localhost:8000>. The first run takes a few minutes (PyTorch is about 2 GB).
+4. Wait until the browser opens <http://localhost:8000>. The first run takes several minutes: PyTorch is a
+   download of up to 3.5 GB with an NVIDIA card, 0.6 GB without.
 5. Restart DaVinci Resolve. The script is then under **Workspace → Scripts → BeatAnalyzer_Markers**.
 
 **From then on** start BeatAnalyzer with `start.bat`. If it is already running, a second start only opens the web app.
@@ -61,7 +62,9 @@ PyTorch, beat_this and the other Python packages go into the folder `venv\`; the
 log of the installation is in `install_log.txt`.
 
 **Uninstall:** delete the BeatAnalyzer folder and the Resolve script
-`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\BeatAnalyzer_Markers.lua`.
+`%APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility\BeatAnalyzer_Markers.lua`. Outside of them
+there are the model (81 MB, see [Models and licences](#models-and-licences)) and the downloads that pip keeps in
+`%LOCALAPPDATA%\pip\cache`.
 
 ### Linux / macOS
 
@@ -70,7 +73,8 @@ log of the installation is in `install_log.txt`.
 ```
 
 Extract the same ZIP and run the script in a terminal in that folder; use it for every later start too. The model is
-only loaded by the first analysis, so that one needs the internet.
+only loaded by the first analysis, so that one needs the internet. On Linux pip always takes the PyTorch build for NVIDIA
+cards: about 7 GB on the disk, also without such a card.
 
 ## DaVinci Resolve
 
@@ -257,7 +261,6 @@ venv\Scripts\python.exe backend\analyze_cli.py song.mp3
 | `--model beat_this\|md_beat_this` | analysis model (`md_beat_this` non-commercial only) |
 | `--no-smooth-bars` | without smoothing |
 | `--protect 0.5…1` | strength of the smoothing: 0.95 = 90% (default), 1 = 100% |
-| `--ffmpeg-dir PATH` | folder with `ffmpeg` when it is not in the `PATH` |
 
 On Linux and macOS the path of Python is `venv/bin/python`. The command line and the Resolve window also read AIFF,
 ALAC and WMA.
@@ -277,7 +280,7 @@ ALAC and WMA.
 | `BeatAnalyzer_Markers` missing under *Workspace → Scripts* | Resolve was not restarted | restart Resolve; otherwise run `install_and_run.bat` again |
 | "Python of BeatAnalyzer not found" in Resolve | the script was copied by hand, or the BeatAnalyzer folder was moved | run `start.bat`: it writes folder and Python into the script. Then open the window again |
 | Nothing happens in Resolve | the free version does not allow script windows | use DaVinci Resolve Studio |
-| "The FLAC file … starts with an ID3 tag" | a tagging program wrote an MP3 tag in front of the data; browsers and Resolve refuse that | remove the tag: `ffmpeg -i "song.flac" -map 0 -c copy fixed.flac` |
+| "The FLAC file … starts with an ID3 tag" | a tagging program wrote an MP3 tag in front of the data; browsers and Resolve refuse that | save the file again as FLAC with an audio program (e.g. Audacity) |
 | Update reports "No release found" | no release yet, or the repository is private | for a private repository set `BEATANALYZER_GITHUB_TOKEN` to a read token |
 
 `debug_system.bat` writes a report on Python, packages and graphics card to `debug_report.txt`.
@@ -316,13 +319,13 @@ you install it yourself in the BeatAnalyzer folder and then restart BeatAnalyzer
 
 ```bash
 # Windows
-venv\Scripts\pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+venv\Scripts\python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
 # Linux / macOS
-venv/bin/pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+venv/bin/python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
 ```
 
-md_beat_this needs `ffmpeg`. If it is not in the `PATH`, set its folder in the web app: the gear on the card of the
-model. The JSON files and subtitles name the licence and the authors.
+The gear on the card of the model opens these steps in the web app. The JSON files name the licence and the authors, the
+subtitles the model and its licence.
 
 ## Credits
 

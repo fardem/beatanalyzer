@@ -81,6 +81,49 @@ class BatchFileTests(unittest.TestCase):
             self.assertNotIn("Done.", run("broken (1).mp3"))
             self.assertIn("File not found", run("missing (1).mp3", there=False))
 
+    def test_python_of_the_venv_is_called_directly(self):
+        # activate and pip.exe hold the absolute path of the folder: after moving it they use another Python or fail
+        # (start.bat still calls activate, but starts venv\\Scripts\\python.exe itself)
+        for name in ("install_and_run.bat", "run_cli.bat", "update.bat", "install_and_run.sh"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"(?im)^\s*(call|source|\.)\b.*activate|pip\.exe|^\s*pip\b", name)
+        self.assertIn('set "VENV_PIP=!VENV_PY! -m pip"', (ROOT / "install_and_run.bat").read_text(encoding="utf-8"))
+
+    @unittest.skipIf(os.name == "nt", "needs bash")
+    def test_install_script_for_linux(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp, "Beat Analyzer")
+            Path(home, "dist").mkdir(parents=True)
+            Path(home, "dist", "index.html").write_text("x")
+            shutil.copy(ROOT / "install_and_run.sh", home)
+            log, bin_dir, venv_module = Path(tmp, "log"), Path(tmp, "bin"), Path(tmp, "venv-package")
+            bin_dir.mkdir()
+            python = f"""#!/bin/bash
+echo "$0 $*" >> "{log}"
+if [ "$1 $2" = "-m venv" ]; then
+  mkdir -p venv/bin; cp "$0" venv/bin/python; cp "$0" venv/bin/python3
+  [ -e "{venv_module}" ] || exit 1   # Debian without python3-venv: a folder without activate stays behind
+  touch venv/bin/activate
+fi
+"""
+            for name in ("python3", "pip"):
+                Path(bin_dir, name).write_text(python)
+                Path(bin_dir, name).chmod(0o755)
+
+            def run():
+                log.write_text("")
+                code = subprocess.run(["bash", "install_and_run.sh"], cwd=home, capture_output=True,
+                                      env={**os.environ, "PATH": f"{bin_dir}:/usr/bin:/bin"}).returncode
+                return code, log.read_text()
+            code, _ = run()
+            self.assertNotEqual(code, 0)
+            venv_module.touch()                       # the package is installed, the script is started again
+            code, calls = run()
+            self.assertEqual(code, 0, calls)
+            self.assertIn("venv/bin/python -m pip install -r requirements.txt", calls)
+            self.assertIn("venv/bin/python backend/server.py --open-browser", calls)
+            self.assertNotIn(f"{bin_dir}/pip", calls)
+
     def test_install_checks_beat_this_and_numpy(self):
         text = (ROOT / "install_and_run.bat").read_text(encoding="utf-8")
         self.assertIn("import numpy", text)

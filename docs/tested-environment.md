@@ -18,6 +18,8 @@ NVIDIA driver supports CUDA 12.8 or newer, the CUDA 12.6 build from CUDA 12.6 on
 installer keeps the existing CUDA build (tested with 0.3.2); a fresh installation with the new installer has not been run
 yet.
 
+0.7.0 was tested on this PC in December 2026. The published release was installed with *Update* in the web app.
+
 Since 0.7.0 beat_this comes from PyPI (`beat-this==1.1.0`, the same code as `main` on GitHub in December 2026); Git is no
 longer needed. An environment that already has version 1.1.0 from GitHub stays as it is.
 

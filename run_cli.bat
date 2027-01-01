@@ -20,9 +20,11 @@ set "AUDIO_FILE=%AUDIO_FILE:"=%"
 
 :check
 if not exist "%AUDIO_FILE%" goto :not_found
-if exist "venv\Scripts\activate.bat" call venv\Scripts\activate.bat
+:: Called directly: activate.bat holds the old path when the folder was moved
+set "PY=python"
+if exist "venv\Scripts\python.exe" set "PY=venv\Scripts\python.exe"
 
-python backend\analyze_cli.py "%AUDIO_FILE%"
+%PY% backend\analyze_cli.py "%AUDIO_FILE%"
 if %errorlevel% neq 0 goto :failed
 
 echo.

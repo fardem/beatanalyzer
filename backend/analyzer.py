@@ -14,9 +14,7 @@ import numpy as np
 import soundfile as sf
 import librosa
 from typing import Any, Dict, List, Optional, Tuple
-import ffmpeg_utils
 import mp3_offset
-import settings
 
 BEAT_THIS_AVAILABLE = False
 MD_BEAT_THIS_AVAILABLE = False
@@ -37,7 +35,7 @@ ENGINE_LABELS = {
 try:
     # official CPJKU beat_this
     # Audio2Beats instead of File2Beats: we pass the signal we have already decoded.
-    # File2Beats loads with torchaudio.load, which needs TorchCodec + FFmpeg from torchaudio 2.9 on
+    # File2Beats loads with torchaudio.load, which needs more programs from torchaudio 2.9 on
     # (usually missing on Windows -> MP3/AAC fail).
     from beat_this.inference import Audio2Beats
     BEAT_THIS_AVAILABLE = True
@@ -88,10 +86,6 @@ MD_BEAT_THIS_ATTRIBUTION = (
     "Masked Diffusion (md_beat_this) by Francesco Foscarin, Filip Korzeniowski, Richard Vogl "
     "(https://github.com/fosfrancesco/md_beat_this) — Licensed under CC BY-NC 4.0 (Non-Commercial Use Only)."
 )
-
-
-def ffmpeg_available() -> bool:
-    return bool(ffmpeg_utils.apply_ffmpeg_dir(settings.load().get("ffmpegDir"))["available"])
 
 
 def get_md_predictor():
@@ -168,10 +162,10 @@ def engine_status(model: str = "beat_this") -> Dict[str, Any]:
 
 
 def decode_with_av(file_path: str):
-    """Decode any format FFmpeg knows (m4a/AAC, ALAC, Opus, WMA, ...) with PyAV, which brings its own FFmpeg
-    libraries: no ffmpeg needs to be installed. Float samples at the file's own sample rate (no loss from a 16-bit
-    step), mono; the original file is only read. FFmpeg drops the encoder delay (gapless info) like soundfile does."""
-    import av   # optional: without it librosa.load (needs ffmpeg in PATH) is the last resort
+    """Decode m4a/AAC, ALAC, Opus, WMA, the sound of videos ... with PyAV, which brings its own decoders: no other
+    program is needed. Float samples at the file's own sample rate (no loss from a 16-bit step), mono; the original
+    file is only read. PyAV drops the encoder delay (gapless info) like soundfile does."""
+    import av   # here, not at the top: without PyAV everything soundfile knows still works
     with av.open(file_path) as container:
         stream = next(s for s in container.streams if s.type == "audio")
         sr = stream.codec_context.sample_rate or stream.rate
@@ -187,26 +181,9 @@ def decode_with_av(file_path: str):
     return np.concatenate(chunks).astype(np.float32), int(sr)
 
 
-def decode_with_ffmpeg(file_path: str, target_sr: int):
-    """Decode with an installed ffmpeg (the folder from settings.json or the system PATH), mono float at target_sr.
-    Used when PyAV is missing; on Windows without a console window (the Resolve job runs under pythonw)."""
-    import subprocess
-    status = ffmpeg_utils.apply_ffmpeg_dir(settings.load().get("ffmpegDir"))
-    if not status["available"]:
-        raise RuntimeError("no ffmpeg found")
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    proc = subprocess.run([status["path"], "-v", "error", "-nostdin", "-i", file_path, "-map", "0:a:0",
-                           "-f", "f32le", "-ac", "1", "-ar", str(target_sr), "-"],
-                          capture_output=True, creationflags=flags)
-    if proc.returncode != 0 or not proc.stdout:
-        detail = proc.stderr.decode("utf-8", "replace").strip().splitlines()
-        raise RuntimeError(f"ffmpeg: {detail[-1] if detail else 'no audio data'}")
-    return np.frombuffer(proc.stdout, dtype=np.float32).copy(), target_sr
-
-
 def load_audio_safely(file_path: str, target_sr: int = 44100):
-    """WAV/FLAC/MP3/OGG with soundfile; other formats (m4a/AAC, ALAC, Opus, WMA, ...) with PyAV, without PyAV with an
-    installed ffmpeg. All of them drop the encoder delay of MP3/AAC (gapless info). The original file is only read."""
+    """WAV/FLAC/MP3/OGG with soundfile; other formats (m4a/AAC, ALAC, WMA, videos, ...) with PyAV. Both drop the
+    encoder delay of MP3/AAC (gapless info). The original file is only read."""
     try:
         data, sr = sf.read(file_path, always_2d=True)
         mono = np.mean(data, axis=1)
@@ -214,12 +191,8 @@ def load_audio_safely(file_path: str, target_sr: int = 44100):
         try:
             mono, sr = decode_with_av(file_path)
         except ImportError:
-            try:
-                return decode_with_ffmpeg(file_path, target_sr)
-            except Exception as ff_err:
-                raise RuntimeError(
-                    f"Cannot read the format of {os.path.basename(file_path)} ({sf_err}; {ff_err}). "
-                    "Install PyAV (in venv: pip install av) or set up ffmpeg.") from ff_err
+            raise RuntimeError(f"Cannot read {os.path.basename(file_path)} ({str(sf_err).rstrip('.')}). "
+                               "The Python package PyAV is missing: run install_and_run again.") from sf_err
     if sr != target_sr:
         mono = librosa.resample(np.asarray(mono, dtype=np.float32), orig_sr=sr, target_sr=target_sr)
     return np.asarray(mono, dtype=np.float32), target_sr
@@ -352,6 +325,11 @@ def main_bpm(beats: List[float]) -> float:
     115 BPM). 120 without a usable gap."""
     gaps = sorted(filter(_usable, _gaps_ms(beats)))
     return _bpm_near(gaps, gaps[len(gaps) // 2]) if gaps else 120.0
+
+
+def has_tempo(beats: List[float]) -> bool:
+    """False without a single usable gap (speech, silence): the tempo values are then only placeholders."""
+    return any(map(_usable, _gaps_ms(beats)))
 
 
 def local_bpms(beats: List[float]) -> List[float]:
@@ -493,7 +471,6 @@ def analyze_audio_file(file_path: str, original_filename: str, smooth: bool = Tr
     tempo, time signature and the BAF/DAF activation curves.
     """
     model_id = normalize_model(model)
-    ffmpeg_utils.apply_ffmpeg_dir(settings.load().get("ffmpegDir"))
     if model_id == "md_beat_this":
         predictor = get_md_predictor()
         available = MD_BEAT_THIS_AVAILABLE

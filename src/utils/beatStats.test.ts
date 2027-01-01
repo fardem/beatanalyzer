@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BeatItem } from '../types/analyzer';
-import { hasTempoDrift, intervalJitterMs, localBpms, tempoStats } from './beatStats';
+import { hasTempo, hasTempoDrift, intervalJitterMs, localBpms, tempoStats } from './beatStats';
 import { computeTempoHistogram } from './beatEvidence';
 
 const beats = (times: number[]): BeatItem[] =>
@@ -92,6 +92,11 @@ const song = (times: number[]) => {
   const bpms = localBpms(times);
   return { globalBpm: tempoStats(times).globalBpm, beats: beats(times).map((b, i) => ({ ...b, instantBpm: bpms[i] })) };
 };
+
+test('no beats, one beat or only breaks give no tempo: the 120 of tempoStats is only a placeholder', () => {
+  for (const times of [[], [1], [1, 9], [1, 1.05]]) assert.equal(hasTempo(beats(times)), false, String(times));
+  assert.equal(hasTempo(beats([1, 9, 9.5])), true);
+});
 
 test('no drift: steady songs on the 20 ms raster, also with beats one frame off', () => {
   for (let bpm = 70; bpm <= 180; bpm++) {

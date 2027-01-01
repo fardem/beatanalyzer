@@ -57,6 +57,12 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(ts.plan("cpu", "cu128"), "keep")
         self.assertEqual(ts.plan("cpu", "cpu"), "keep")
 
+    def test_a_build_asked_for_replaces_another_one(self):
+        # BEATANALYZER_TORCH after a change of the card: cu126 stayed, and the window said OK
+        for build, current, step in (("cu128", "cu126", "replace"), ("cpu", "cu128", "replace"), ("cu126", "cpu", "replace"),
+                                     ("cu128", "cu128", "keep"), ("cpu", "cpu", "keep"), ("cpu", None, "install")):
+            self.assertEqual(ts.plan(build, current, asked=True), step, (build, current))
+
     def test_pip_command_pins_the_tested_version(self):
         calls = []
         ok = ts.pip_install("cu128", log=None, run=lambda cmd, log: calls.append(cmd) or 0, python="py")
@@ -67,15 +73,17 @@ class PlanTests(unittest.TestCase):
 
 class MainTests(unittest.TestCase):
     def run_main(self, env, cuda, current, results, version="2.8.0+cpu"):
-        """results: return codes of the pip calls in order; version: what is installed afterwards"""
+        """results: return codes of the pip calls in order; version: what is installed afterwards;
+        current: the installed build, or (before, after the first pip call)"""
         calls = []
 
         def fake_run(cmd, log):
             calls.append(cmd)
             return results.pop(0) if results else 0
+        builds = list(current) if isinstance(current, tuple) else [current, current]
         with mock.patch.dict(ts.os.environ, env, clear=False), \
                 mock.patch.object(ts, "driver_cuda_version", return_value=cuda), \
-                mock.patch.object(ts, "installed_build", return_value=current), \
+                mock.patch.object(ts, "installed_build", side_effect=builds), \
                 mock.patch.object(ts, "installed_version", return_value=version), \
                 mock.patch.object(ts, "_run", side_effect=fake_run), \
                 mock.patch("builtins.print") as printed:
@@ -84,14 +92,39 @@ class MainTests(unittest.TestCase):
         return code, calls
 
     def test_cpu_build_is_replaced_on_an_nvidia_pc(self):
-        code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (13, 5), "cpu", [0, 0])
-        self.assertEqual(code, 0)
-        self.assertEqual(calls[0][-4:], ["uninstall", "-y", "torch", "torchaudio"])
-        self.assertIn("https://download.pytorch.org/whl/cu128", calls[1])
+        code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (13, 5), "cpu", [0])
+        self.assertEqual((code, len(calls)), (0, 1))
+        # with "+cu128": for pip 2.8.0+cpu already is "2.8.0". Nothing is uninstalled first: pip does it after the download
+        self.assertEqual(calls[0][3:], ["install", "torch==2.8.0+cu128", "torchaudio==2.8.0+cu128",
+                                        "--index-url", "https://download.pytorch.org/whl/cu128"])
 
     def test_working_cuda_build_is_kept(self):
         code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (13, 5), "cu128", [])
         self.assertEqual((code, calls), (0, []))
+
+    def test_another_cuda_build_is_installed_when_asked_for(self):
+        code, calls = self.run_main({"BEATANALYZER_TORCH": "cu128"}, (13, 5), "cu126", [0])
+        self.assertEqual((code, len(calls)), (0, 1))
+        self.assertIn("torch==2.8.0+cu128", calls[0])
+
+    def test_a_working_build_stays_when_the_other_one_cannot_be_installed(self):
+        # connection lost during the download of 3.5 GB: PyTorch was gone
+        for env, current in (("cu128", "cu126"), ("auto", "cpu")):
+            code, calls = self.run_main({"BEATANALYZER_TORCH": env}, (13, 5), current, [1, 1])
+            self.assertEqual((code, len(calls)), (0, 2))
+            self.assertEqual(self.last_line, f"[WARNING] The cu128 build could not be installed, the {current} build stays.")
+
+    def test_a_swap_that_leaves_nothing_installs_the_cpu_build(self):
+        code, calls = self.run_main({"BEATANALYZER_TORCH": "cu128"}, (13, 5), ("cu126", None), [1, 1, 0])
+        self.assertEqual((code, len(calls)), (0, 3))
+        self.assertIn("https://download.pytorch.org/whl/cpu", calls[2])
+
+    def test_newest_build_replaces_the_cpu_build_on_a_newer_python(self):
+        # Python 3.14: 2.8.0 does not exist there. --force-reinstall: 2.11.0+cpu may already be installed
+        code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (13, 5), "cpu", [1, 0], "2.11.0+cu128")
+        self.assertEqual((code, self.last_line), (0, "[OK] PyTorch 2.11.0+cu128 installed (tested is 2.8.0)."))
+        self.assertEqual(calls[1][3:], ["install", "--force-reinstall", "--no-deps", "torch", "torchaudio",
+                                        "--index-url", "https://download.pytorch.org/whl/cu128"])
 
     def test_failed_cuda_install_falls_back_to_cpu(self):
         code, calls = self.run_main({"BEATANALYZER_TORCH": "auto"}, (12, 8), None, [1, 1, 0])

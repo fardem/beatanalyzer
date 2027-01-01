@@ -1,7 +1,7 @@
 """
 Offset of MP3 files in DaVinci Resolve.
 
-BeatAnalyzer decodes MP3 gapless (soundfile/mpg123, ffmpeg and PyAV drop the Xing/Info frame and the encoder delay
+BeatAnalyzer decodes MP3 gapless (soundfile/mpg123 and PyAV drop the Xing/Info frame and the encoder delay
 from the LAME tag), so beat times count from the first real sample. Resolve plays the file without that: the
 Xing/Info frame (silence) and the delay come first, the music starts later (test 0.2.2: about 50 ms). Markers in
 Resolve have to be moved by this offset.

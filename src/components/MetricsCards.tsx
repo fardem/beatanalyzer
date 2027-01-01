@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnalysisResult } from '../types/analyzer';
 import { Gauge, Clock, Radio, Music, Zap, Disc3 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { hasTempoDrift, intervalJitterMs } from '../utils/beatStats';
+import { hasTempo, hasTempoDrift, intervalJitterMs } from '../utils/beatStats';
 import { toProtect, toSlider } from '../utils/prefs';
 import { ValueTooltip } from './DiagramInfoTooltip';
 
@@ -84,6 +84,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
   const jitterText = jitter === 0 ? t('web.metrics.jitter_even') : t('web.metrics.jitter', { ms: num(jitter ?? 0, 1) });
   const drift = useMemo(() => hasTempoDrift(result), [result]);
   const beatGapMs = Math.round(60000 / result.globalBpm);
+  const tempo = useMemo(() => hasTempo(result.beats), [result.beats]);   // without: "–" instead of the placeholders
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -98,12 +99,12 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-            {num(result.globalBpm, 1)}
+            {tempo ? num(result.globalBpm, 1) : '–'}
           </span>
           <span className="text-xs font-semibold text-cyan-400">BPM</span>
         </div>
         <div className="text-[12px] text-slate-400 mt-1 leading-snug line-clamp-2">
-          {getTempoCategory(result.globalBpm)}
+          {tempo && getTempoCategory(result.globalBpm)}
         </div>
       </div>
 
@@ -121,12 +122,12 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
           <span
             className={`${meterText.length > 5 ? 'text-2xl' : 'text-2xl lg:text-3xl'} font-extrabold text-white tracking-tight whitespace-nowrap`}
           >
-            {meterText}
+            {tempo ? meterText : '–'}
           </span>
           {/* one line, so it sits on the same baseline as the time signature (test 0.2.7: Turkish wrapped) */}
-          <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60 whitespace-nowrap shrink-0">
+          {tempo && <span className="text-[12px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60 whitespace-nowrap shrink-0">
             {result.timeSignature.barShare === null ? '–' : t('web.metrics.bar_share', { share: pctValue(result.timeSignature.barShare) })}
-          </span>
+          </span>}
         </div>
         {/* only with smoothing; without it nothing (test 0.2.9: the time signature stood here a second time).
             Always two lines high, so the tile does not change its height while the slider is moved */}
@@ -214,11 +215,13 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-            {pctValue(result.tempoStability)}
+            {tempo ? pctValue(result.tempoStability) : '–'}
           </span>
         </div>
         <div className="text-[12px] text-slate-400 mt-1 leading-snug line-clamp-2">
-          {drift
+          {!tempo
+            ? null
+            : drift
             ? t('web.metrics.stability_varies')
             : result.tempoStability > 92
             ? t('web.metrics.stability_click')
@@ -237,7 +240,7 @@ export const MetricsCards: React.FC<MetricsCardsProps> = ({ result, smoothBars, 
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-            {beatGapMs}
+            {tempo ? beatGapMs : '–'}
           </span>
           <span className="text-xs font-semibold text-amber-400">ms</span>
         </div>

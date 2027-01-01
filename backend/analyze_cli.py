@@ -10,9 +10,7 @@ import json
 import argparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from analyzer import analyze_audio_file, resolve_marker_data
-import ffmpeg_utils
-import settings
+from analyzer import analyze_audio_file, has_tempo, resolve_marker_data
 
 
 def main():
@@ -28,19 +26,8 @@ def main():
                         help="Protection of clear 1s: a 1 that beat_this hears this surely stays (0.5 to 1.0, 1.0 = no protection)")
     parser.add_argument("--model", choices=["beat_this", "md_beat_this"], default="beat_this",
                         help="Analysis model: beat_this (default) or md_beat_this (CC BY-NC 4.0, non-commercial only)")
-    parser.add_argument("--ffmpeg-dir", default=None,
-                        help="Optional folder with a runnable ffmpeg (if ffmpeg is not in the system PATH)")
 
     args = parser.parse_args()
-
-    if args.ffmpeg_dir is not None:
-        try:
-            ffmpeg_utils.validate_and_resolve_ffmpeg_dir(args.ffmpeg_dir)
-        except ValueError as err:
-            print(f"Error in --ffmpeg-dir: {err}")
-            sys.exit(1)
-    else:
-        ffmpeg_utils.apply_ffmpeg_dir(settings.load().get("ffmpegDir"))
 
     audio_path = args.audio_path
     if not os.path.exists(audio_path):
@@ -59,11 +46,14 @@ def main():
 
     print(f" Engine:           {result['engine']}")
     print(f" Duration:         {result['metadata']['duration']} seconds")
-    print(f" Tempo:            {result['globalBpm']} BPM")
-    print(f" Time signature:   {result['timeSignature']['name']}")
-    print(f" Beats:            {result['totalBeats']}")
-    print(f" Bars:             {result['totalBars']} (Downbeats)")
-    print(f" Tempo stability:  {result['tempoStability']}%")
+    if has_tempo([b["time"] for b in result["beats"]]):
+        print(f" Tempo:            {result['globalBpm']} BPM")
+        print(f" Time signature:   {result['timeSignature']['name']}")
+        print(f" Beats:            {result['totalBeats']}")
+        print(f" Bars:             {result['totalBars']} (Downbeats)")
+        print(f" Tempo stability:  {result['tempoStability']}%")
+    else:
+        print(" No beats found (or too few) - no tempo and no time signature.")
     print(f"=======================================================\n")
 
     base_name = os.path.splitext(audio_path)[0]

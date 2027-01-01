@@ -73,7 +73,7 @@ export const ModelInfoModal: React.FC<ModelInfoModalProps> = ({ onClose }) => {
             <p className="text-slate-300">
               {t('web.info.md_text')}{' '}
               <code className="text-cyan-300 font-mono bg-slate-950 px-1.5 py-0.5 rounded">
-                venv\Scripts\pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
+                venv\Scripts\python -m pip install https://github.com/fosfrancesco/md_beat_this/archive/main.zip
               </code>
             </p>
           </div>

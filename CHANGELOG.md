@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+## [0.7.1] – 2026-12-30
+
+Follow-up of 0.7.0: installation, texts and a few wrong displays. The analysis and the Resolve window work as before.
+
+### Security
+- Windows: a web page open in the same browser could make the local server open a network path. Such addresses are now
+  refused before the file system sees them.
+
+### Fixed
+- A file in which no beats are found (speech, silence) shows "–" and says so, instead of 120 BPM, 4/4 and 100 %
+  steady; `run_cli.bat` too.
+- The GitHub button in the header opens the page of BeatAnalyzer.
+- During and after an update the header says in the chosen language what happens and what to do, and shows the version of
+  the running server until the restart, also after reloading the page and in a tab that stays open.
+- `run_cli.bat`, `install_and_run.bat`, `install_and_run.sh` and the commands for md_beat_this work after the
+  BeatAnalyzer folder was moved or renamed.
+- `BEATANALYZER_TORCH` also replaces an installed PyTorch, as the READMEs say. A PyTorch that works is only removed
+  after the new one is downloaded, and stays when that fails.
+- An update that breaks off while copying is offered again and keeps the backup. The Python packages come first: when
+  they cannot be installed, the old version stays as it is. Only one update runs at a time.
+- Linux: an environment left half finished without `python3-venv` is created again instead of failing every time.
+- `debug_system.bat` no longer stops at letters the console cannot show.
+- An `.opus` file dropped on the page is taken even when the browser does not know its type.
+- READMEs: disk space and download size of PyTorch (8 GB and 3.5 GB with an NVIDIA card), what remains after
+  uninstalling, what the subtitles of md_beat_this name.
+- Help texts: the red line with a number, how to move lines that are off, *Add python.exe to PATH*, one Turkish term.
+
+### Removed
+- Everything about an own ffmpeg: the folder in the web app and in `settings.json`, the option `--ffmpeg-dir`, the
+  warning at md_beat_this. It is not needed: soundfile and PyAV read the files, for both models. If PyAV is missing, the
+  message says to run `install_and_run` again.
+
 ## [0.7.0] – 2026-12-25
 
 Result of a review of 0.6.5, in the analysis, the Resolve window, the web app and the installation.

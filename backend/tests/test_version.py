@@ -55,6 +55,23 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(version.notes(self.tmp, "1.2.0"),
                          "See the [CHANGELOG](https://github.com/fardem/beatanalyzer/blob/1.2.0/CHANGELOG.md).")
 
+    def test_notes_have_no_line_breaks_inside_sentences(self):
+        # GitHub shows every line break of a release text
+        (self.tmp / "docs" / "releases").mkdir(parents=True)
+        (self.tmp / "docs" / "releases" / "1.2.0.md").write_text(
+            "# Title\n\nA text over\ntwo lines.\n\n## Fixed\n- One\n  and more.\n- **Two** –\n  last.\n***Three*** is\ntext.\n\n"
+            "1. First\n   step.\n2. Second.\n\n| a | b |\n|---|---|\n| c | d |\n\n```\ncode\n  stays\n```\n", encoding="utf-8")
+        self.assertEqual(version.notes(self.tmp, "1.2.0"),
+                         "# Title\n\nA text over two lines.\n\n## Fixed\n- One and more.\n- **Two** – last. ***Three*** is text.\n\n"
+                         "1. First step.\n2. Second.\n\n| a | b |\n|---|---|\n| c | d |\n\n```\ncode\n  stays\n```")
+
+    def test_notes_from_a_checkout_with_windows_line_endings(self):
+        self.assertEqual(version.unwrap("- One\r\n  more.\r\n\r\nText"), "- One more.\n\nText")
+
+    def test_a_release_made_by_hand_without_text_gets_the_notes(self):
+        release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        self.assertIn("gh release edit", release)
+
     def test_a_release_waits_for_the_tests(self):
         release, tests = ((ROOT / ".github" / "workflows" / f"{name}.yml").read_text(encoding="utf-8") for name in ("release", "tests"))
         self.assertIn("uses: ./.github/workflows/tests.yml", release)

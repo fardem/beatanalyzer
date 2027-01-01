@@ -9,6 +9,8 @@ interface HeaderProps {
   selectedModel: AnalysisModel;
   // what the server would use for the next analysis (null: no server; undefined: not asked yet)
   serverEngine?: EngineInfo | null;
+  serverVersion?: string;
+  onAskServer: () => void;
   onReset: () => void;
   onOpenExport: () => void;
   onOpenModelInfo: () => void;
@@ -19,6 +21,8 @@ export const Header: React.FC<HeaderProps> = ({
   result,
   selectedModel,
   serverEngine,
+  serverVersion,
+  onAskServer,
   onReset,
   onOpenExport,
   onOpenModelInfo,
@@ -59,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
               <p className="text-xs text-slate-400">
                 {t('web.header.subtitle')}
               </p>
-              <UpdateBadge />
+              <UpdateBadge running={serverVersion} onAskServer={onAskServer} />
             </div>
           </div>
         </div>
@@ -107,7 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <a
-            href="https://github.com/CPJKU/beat_this"
+            href="https://github.com/fardem/beatanalyzer"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-cyan-300 hover:bg-slate-800 transition-colors"

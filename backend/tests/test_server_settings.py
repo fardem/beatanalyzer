@@ -52,6 +52,7 @@ class ServerSettingsTests(unittest.TestCase):
         self.assertIn(data["resolvedLanguage"], ("en", "de", "tr"))
         self.assertEqual(data["languages"], [{"code": "en", "name": "English"}, {"code": "de", "name": "Deutsch"},
                                              {"code": "tr", "name": "Türkçe"}])
+        self.assertEqual(set(data), {"language", "resolvedLanguage", "languages"})
 
     def test_post_language(self):
         status, data = self.request("/api/settings", {"language": "tr"})
@@ -72,6 +73,10 @@ class ServerSettingsTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("xx", data["error"])
         self.assertEqual(settings.load()["language"], "auto")
+
+    def test_post_without_a_known_setting(self):
+        status, data = self.request("/api/settings", {"other": "x"})
+        self.assertEqual((status, data["error"]), (400, 'Expected: {"language": "auto" | "en" | "de" | "tr"}'))
 
     def test_post_broken_body(self):
         req = urllib.request.Request(self.base + "/api/settings", data=b"{kaputt", method="POST")

@@ -24,7 +24,7 @@ jobs:
     needs: tests   # the updater offers every published ZIP: no ZIP from a commit whose tests fail
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Tag and version match
         run: test "$(cat VERSION)" = "$GITHUB_REF_NAME"
       - name: Build the ZIP
@@ -34,6 +34,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "$(python3 scripts/version.py --notes)"
+          python3 scripts/version.py --notes > notes.md
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          elif [ -z "$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)" ]; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md   # made by hand on GitHub, without a text
+          fi
           gh release upload "$GITHUB_REF_NAME" BeatAnalyzer.zip --clobber
